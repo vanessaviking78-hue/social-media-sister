@@ -75,6 +75,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "desc": "Give it a spin and see what you have won."
  },
  {
+  "id": "decwheel",
+  "paths": [
+   "/decwheel"
+  ],
+  "title": "Spin the wheel",
+  "desc": "Pop your email in, give it a spin and see what you have won."
+ },
+ {
   "id": "joingroup",
   "paths": [
    "/joingroup"

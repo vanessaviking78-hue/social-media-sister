@@ -95,6 +95,7 @@ import DmAutomations from "@/pages/dm-automations";
 import Intake from "@/pages/intake";
 import Privacy from "@/pages/privacy";
 import Prizes from "@/pages/prizes";
+import DecWheel from "@/pages/decwheel";
 import JoinGroup from "@/pages/joingroup";
 import Terms from "@/pages/terms";
 import DataDeletion from "@/pages/data-deletion";
@@ -424,6 +425,7 @@ function AppContent() {
   const [isOnboard, onboardParams] = useRoute("/onboard/:token");
   const [isPrivacy] = useRoute("/privacy");
   const [isPrizes] = useRoute("/prizes");
+  const [isDecWheel] = useRoute("/decwheel");
   const [isRyderShare, ryderShareParams] = useRoute("/ryderclinic/:token");
   const [isSalesDashboard] = useRoute("/salesdashboard");
   const [isSalesSignup] = useRoute("/signup");
@@ -581,6 +583,9 @@ function AppContent() {
   }
   if (isPrizes) {
     return <Prizes />;
+  }
+  if (isDecWheel) {
+    return <DecWheel />;
   }
   if (isRyderShare && ryderShareParams?.token) {
     return <RyderDashboard shareToken={ryderShareParams.token} />;

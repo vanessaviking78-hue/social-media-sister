@@ -17,8 +17,10 @@ function getTransporter() {
 }
 
 router.post("/prize-spins", async (req: Request, res: Response) => {
-  const { email, postcode, prize, price, claimed } = req.body as {
+  const { email, postcode, prize, price, claimed, instagram, source } = req.body as {
     email?: string;
+    instagram?: string;
+    source?: string;
     postcode?: string;
     prize?: string;
     price?: string;
@@ -37,11 +39,12 @@ router.post("/prize-spins", async (req: Request, res: Response) => {
     await transporter.sendMail({
       from: process.env.EMAIL_FROM || process.env.SMTP_USER,
       to: NOTIFY_EMAIL,
-      subject: `${claimed ? "Prize CLAIMED" : "Wheel spin"}: ${prize.trim()}`,
+      subject: `${source?.trim() ? `[${source.trim()}] ` : ""}${claimed ? "Prize CLAIMED" : "Wheel spin"}: ${prize.trim()}`,
       text: [
         claimed ? "Someone has claimed their prize." : "Someone has spun the wheel.",
         "",
         `Email: ${email.trim()}`,
+        `Instagram: ${instagram?.trim() || "-"}`,
         `Postcode: ${postcode?.trim() || "-"}`,
         `Prize: ${prize.trim()}`,
         `Price: ${price?.trim() || "-"}`,
