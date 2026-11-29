@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { usePresets } from "@/lib/use-presets";
+import { NotesWorkspace } from "@/pages/notes";
 import { useEffect, useState } from "react";
 import { Users, Image as ImageIcon, User, Grid, BookOpen, Film, Play, Palette, MessageSquareText, Library, CalendarDays, BarChart3, ShieldCheck, ImagePlus, Sparkles, Bot, Wand2, MessageSquare, ScrollText, Package, Inbox, UploadCloud, Layers, CalendarRange, TableProperties, Eye, Send, FileText, CalendarClock, Twitter, TrendingUp, Newspaper, Camera, Sun, ListChecks, AlertTriangle, Target, Activity, Gift, Smartphone, PenSquare, Megaphone, BookImage, Video, Clapperboard, Captions, Trophy, Rows3, RotateCw, Search, ClipboardCheck, Grid3x3, Mail, Star, Heart, CalendarCheck, PackageOpen, BatteryCharging } from "lucide-react";
 import { Crown, Gem, LogOut, TreePine, Scissors, LayoutTemplate, Flame, Ghost, Syringe } from "lucide-react";
@@ -1279,7 +1280,7 @@ const [freeWaiting, setFreeWaiting] = useState(0);
 const [creditLow, setCreditLow] = useState(false);
 const [query, setQuery] = useState("");
 const [showTucked, setShowTucked] = useState(false);
-const [activeGroup, setActiveGroup] = useState<"today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">("today");
+const [activeGroup, setActiveGroup] = useState<"notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">("notes");
 useEffect(() => {
 const pw = localStorage.getItem("cybersuite-pw") || "";
 if (!pw) return;
@@ -1416,8 +1417,9 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 <p className="mb-10" style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "clamp(2rem,5vw,3.6rem)", lineHeight: 0.95, textTransform: "uppercase", letterSpacing: "-0.02em", color: "#000" }}>Pick a tool. <span className="" style={{ color: "#ff1f8e", display: "inline-block", transform: "rotate(-2deg)" }}>Make it loud.</span></p>
 
 {/* Group tabs */}
-<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-8">
+<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
 {[
+{ key: "notes", label: "Notes", icon: FileText },
 { key: "today", label: "Today & Clients" },
 { key: "admin", label: "Admin" },
 { key: "content", label: "Content Creation", icon: Wand2 },
@@ -1445,17 +1447,19 @@ style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", bo
 })}
 </div>
 
+{activeGroup === "notes" && <NotesWorkspace />}
+
 {/* Search */}
-<input
+{activeGroup !== "notes" && <input
   value={query}
   onChange={(e) => setQuery(e.target.value)}
   placeholder="Search every tool..."
   className="w-full mb-8 px-4 py-3 outline-none"
   style={{ border: "4px solid #000", borderRadius: 4, fontFamily: "'League Spartan', sans-serif", fontWeight: 800, fontSize: "1.1rem", textTransform: "uppercase" }}
-/>
+/>}
 
 {/* Filtered grid */}
-{(() => {
+{activeGroup !== "notes" && (() => {
   const q = query.trim().toLowerCase();
   const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
   if (q) {
