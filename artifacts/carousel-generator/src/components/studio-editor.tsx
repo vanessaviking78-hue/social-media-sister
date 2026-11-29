@@ -49,6 +49,8 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   const [ribbon, setRibbon] = useState<RibbonId>("horizontal");
   const [ribbonColour, setRibbonColour] = useState("#c1121f");
   const [textColour, setTextColour] = useState("#ffffff");
+  const [frameOpen, setFrameOpen] = useState(false);
+  const [frameSrc, setFrameSrc] = useState<"approved" | "treatment">(tray.length ? "approved" : "treatment");
   const [treatId, setTreatId] = useState("");
   const [bank, setBank] = useState<string[]>([]);
   const [bankBusy, setBankBusy] = useState(false);
@@ -365,6 +367,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
         <section className="space-y-2">
           <h3 className="text-sm font-semibold text-white/80">Add to the post</h3>
           <div className="flex flex-wrap gap-2">
+            <button className={btn} onClick={() => setFrameOpen((v) => !v)}>Framed photo</button>
             <button className={btn} onClick={addText}>Text</button>
             <button className={btn} onClick={addCard}>Paper card</button>
             <button className={btn} onClick={addTape}>Tape</button>
@@ -374,6 +377,31 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
             <button className={btn} onClick={addPin}>Pin</button>
             {logo && <button className={btn} onClick={() => void addLogo(logo)}>Logo</button>}
           </div>
+          {frameOpen && (
+            <div className="rounded border border-white/20 p-2 space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-white/60">Framed photo from</span>
+                <button className={`${small} ${frameSrc === "approved" ? "bg-white/15" : ""}`} onClick={() => setFrameSrc("approved")}>Approved photos</button>
+                <button className={`${small} ${frameSrc === "treatment" ? "bg-white/15" : ""}`} onClick={() => setFrameSrc("treatment")}>Treatment bank</button>
+                {frameSrc === "treatment" && (
+                  <select value={treatId} onChange={(e) => void pickTreatment(e.target.value)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
+                    <option value="">Which treatment?</option>
+                    {U_TREATMENTS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                )}
+                <button className={small} onClick={() => setFrameOpen(false)}>Close</button>
+              </div>
+              {frameSrc === "approved" && tray.length === 0 && <p className="text-xs text-white/50">No approved photos were picked for this client. Use the treatment bank instead.</p>}
+              {frameSrc === "treatment" && bankBusy && <p className="text-xs text-white/50">Loading the images...</p>}
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {(frameSrc === "approved" ? tray : bank).map((u) => (
+                  <button key={u} type="button" onClick={() => void addPhoto(u, "frame")} className="shrink-0" title="Add as a framed photo">
+                    <img src={u} alt="" className="w-20 h-24 object-cover rounded border border-white/15 hover:border-pink-400" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-white/60">Bow</span>
             <select value={ribbon} onChange={(e) => setRibbon(e.target.value as RibbonId)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
