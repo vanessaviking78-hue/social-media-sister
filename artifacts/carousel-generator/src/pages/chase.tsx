@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePresets } from "@/lib/use-presets";
+
+// cybersuite.com/chase : admin only. One row per client with their WhatsApp number and a button for every thing I ever need from them.
+// A button opens WhatsApp with the message already typed, so I read it, tweak it if I want and press send. Nothing is ever sent for me.
+
+const PINK = "#ff2d95";
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const API = `${import.meta.env.BASE_URL}api`;
+
+type Saved = { phone: string; firstName: string };
+
+// 07123 456789 or +44 7123 456789 both become 447123456789, the form WhatsApp links need.
+export function waNumber(raw: string): string {
+  let d = raw.replace(/[^\d]/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = "44" + d.slice(1);
+  return d;
+}
+
+const authHeaders = (): Record<string, string> => {
+  let pw = "";
+  try { pw = localStorage.getItem("cybersuite-pw") || ""; } catch { /* private mode */ }
+  return { "Content-Type": "application/json", "x-app-password": pw };
+};
+
+type Ask = { id: string; label: string; needsLink?: "welcome" | "treatments" | "font"; build: (o: { hi: string; link: string; amount: string; invoiceLink: string }) => string };
+
+const ASKS: Ask[] = [
+  {
+    id: "welcome",
+    label: "Your form",
+    needsLink: "welcome",
+    build: ({ hi, link }) => `${hi}, it is Vanessa. Your form still needs filling in and it is the thing that makes your posts sound like you and not like everyone else. It takes about five minutes and it is all in one place: ${link}\n\nTell me once you have done it and I will crack on.`,
+  },
+  {
+    id: "treatments",
+    label: "Treatments",
+    needsLink: "treatments",
+    build: ({ hi, link }) => `${hi}, it is Vanessa. I need to know which treatments you offer so I only post about the ones you actually do. Just tick them here: ${link}\n\nTwo minutes, I promise.`,
+  },
+  {
+    id: "font",
+    label: "Font",
+    needsLink: "font",
+    build: ({ hi, link }) => `${hi}, it is Vanessa. Choose the font you would like for your posts here: ${link}\n\nGo with your gut, it is hard to get this one wrong.`,
+  },
+  {
+    id: "photos",
+    label: "Photos and Instagram",
+    needsLink: "welcome",
+    build: ({ hi, link }) => `${hi}, it is Vanessa. I am short of photos of you and your clinic, and I would also like to connect your Instagram so I can post for you. Both are on your page, near the end: ${link}\n\nReal photos beat stock every time.`,
+  },
+  {
+    id: "invoice",
+    label: "Invoice nudge",
+    build: ({ hi, amount, invoiceLink }) => `${hi}, it is Vanessa. A quick nudge about your invoice${amount ? ` for ${amount}` : ""}, which is still showing as unpaid on my side.${invoiceLink ? ` You can pay it here: ${invoiceLink}` : ""}\n\nIf you have already sent it, ignore me and I will check my bank. Thank you.`,
+  },
+  {
+    id: "overdue",
+    label: "Overdue invoice",
+    build: ({ hi, amount, invoiceLink }) => `${hi}, it is Vanessa. Your invoice${amount ? ` for ${amount}` : ""} is now overdue and I need it settled so I can keep your posts going out.${invoiceLink ? ` Here is the link: ${invoiceLink}` : ""}\n\nIf something has gone wrong, tell me today and we will sort it out together.`,
+  },
+];
+
+export default function ChasePage() {
+  const { presets } = usePresets();
+  const [saved, setSaved] = useState<Record<string, Saved>>({});
+  const [q, setQ] = useState("");
+  const [amount, setAmount] = useState("");
+  const [invoiceLink, setInvoiceLink] = useState("");
+  const [note, setNote] = useState("");
+
+  useEffect(() => { document.title = "Chase"; }, []);
+
+  // The signed in tools flip the whole page (invert + hue rotate) for the white theme. This page is already white, black and pink,
+  // so the flip is switched off here only, and put back when I leave.
+  useEffect(() => {
+    const root = document.documentElement;
+    const hadFlip = root.classList.contains("cs-light");
+    const drop = () => { if (root.classList.contains("cs-light")) root.classList.remove("cs-light"); };
+    drop();
+    const watcher = new MutationObserver(drop);
+    watcher.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => { watcher.disconnect(); if (hadFlip) root.classList.add("cs-light"); };
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/client-whatsapp`, { headers: authHeaders() });
+      if (!r.ok) throw new Error(r.status === 401 ? "Please log in to your tools first." : "Could not load the numbers.");
+      const d = (await r.json()) as { numbers: { clientName: string; phone: string; firstName: string }[] };
+      const m: Record<string, Saved> = {};
+      for (const n of d.numbers) m[n.clientName.toLowerCase()] = { phone: n.phone, firstName: n.firstName };
+      setSaved(m);
+    } catch (e) {
+      setNote((e as Error).message);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const save = async (name: string, next: Saved) => {
+    setSaved((s) => ({ ...s, [name.toLowerCase()]: next }));
+    try {
+      const r = await fetch(`${API}/client-whatsapp/${encodeURIComponent(name)}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify(next) });
+      if (!r.ok) throw new Error();
+    } catch {
+      setNote(`I could not save the details for ${name}. Try again.`);
+    }
+  };
+
+  const list = useMemo(
+    () => presets.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)),
+    [presets, q],
+  );
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+  const send = async (name: string, ask: Ask) => {
+    const s = saved[name.toLowerCase()] ?? { phone: "", firstName: "" };
+    const num = waNumber(s.phone);
+    if (num.length < 11) { setNote(`Add a mobile number for ${name} first.`); return; }
+    // Open the tab straight away so the browser does not block it while the personal link is fetched.
+    const tab = window.open("", "_blank");
+    try {
+      let link = "";
+      if (ask.needsLink === "welcome") {
+        const r = await fetch(`${API}/welcome-link/${encodeURIComponent(name)}`, { method: "POST", headers: authHeaders() });
+        if (!r.ok) throw new Error("Could not make their link.");
+        const { token } = (await r.json()) as { token: string };
+        link = `${origin}${BASE}/welcome/${token}`;
+      } else if (ask.needsLink === "treatments") link = `${origin}${BASE}/treatments-form`;
+      else if (ask.needsLink === "font") link = `${origin}${BASE}/fontlab-form`;
+      const hi = s.firstName.trim() ? `Hi ${s.firstName.trim()}` : "Hi";
+      const text = ask.build({ hi, link, amount: amount.trim(), invoiceLink: invoiceLink.trim() });
+      const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+      if (tab) tab.location.href = url; else window.location.href = url;
+      setNote("");
+    } catch (e) {
+      tab?.close();
+      setNote((e as Error).message);
+    }
+  };
+
+  const field: React.CSSProperties = { border: "2px solid #000", borderRadius: 8, padding: "8px 10px", fontSize: 14, background: "#fff", color: "#000", minWidth: 0 };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#fff", color: "#000", fontFamily: "League Spartan, sans-serif" }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 16px 80px" }}>
+        <h1 style={{ fontSize: 34, fontWeight: 900, margin: 0 }}>Chase</h1>
+        <p style={{ margin: "6px 0 18px", fontSize: 15 }}>
+          Add a mobile number and a first name once. Then every button opens WhatsApp with the message already typed. You read it, change it if you like, and press send.
+        </p>
+
+        <div style={{ border: `2px solid ${PINK}`, borderRadius: 12, padding: 14, marginBottom: 18 }}>
+          <div style={{ fontWeight: 900, color: PINK, marginBottom: 8 }}>For the invoice buttons</div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount, e.g. £222" style={{ ...field, width: 160 }} />
+            <input value={invoiceLink} onChange={(e) => setInvoiceLink(e.target.value)} placeholder="Invoice or payment link (optional)" style={{ ...field, flex: 1, minWidth: 220 }} />
+          </div>
+        </div>
+
+        {note && <div style={{ background: "#000", color: "#fff", borderRadius: 8, padding: "10px 12px", marginBottom: 14, fontSize: 14 }}>{note}</div>}
+
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a client" style={{ ...field, width: "100%", marginBottom: 14 }} />
+
+        <div style={{ display: "grid", gap: 12 }}>
+          {list.map((p) => {
+            const s = saved[p.name.toLowerCase()] ?? { phone: "", firstName: "" };
+            const ok = waNumber(s.phone).length >= 11;
+            return (
+              <div key={p.id} style={{ border: "2px solid #000", borderRadius: 12, padding: 12 }}>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <div style={{ fontWeight: 900, fontSize: 17, minWidth: 180, flex: "1 1 180px" }}>{p.name}</div>
+                  <input
+                    defaultValue={s.firstName}
+                    key={`f-${p.id}-${s.firstName}`}
+                    placeholder="First name"
+                    onBlur={(e) => { if (e.target.value !== s.firstName) void save(p.name, { ...s, firstName: e.target.value }); }}
+                    style={{ ...field, width: 130 }}
+                  />
+                  <input
+                    defaultValue={s.phone}
+                    key={`p-${p.id}-${s.phone}`}
+                    placeholder="Mobile, e.g. 07123 456789"
+                    inputMode="tel"
+                    onBlur={(e) => { if (e.target.value !== s.phone) void save(p.name, { ...s, phone: e.target.value }); }}
+                    style={{ ...field, width: 190 }}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                  {ASKS.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => void send(p.name, a)}
+                      style={{ border: `2px solid ${ok ? PINK : "#bbb"}`, background: ok ? PINK : "#f2f2f2", color: ok ? "#fff" : "#777", borderRadius: 999, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
