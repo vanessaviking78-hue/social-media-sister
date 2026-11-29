@@ -1,298 +1,523 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, FabricImage, Rect, Shadow, Textbox, type FabricObject } from "fabric";
-import { DEFAULT_BOW, RIBBON_IDS, RIBBON_LABELS, prepareBow, type RibbonId } from "@/lib/bows";
-import { SPARKLE_AMOUNT_LABELS, SPARKLE_STYLE_LABELS, sparkleSlides, type SparkleAmount, type SparkleStyle } from "@/lib/sparkle";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { usePresets } from "@/lib/use-presets";
+import { sameClientName, useApprovedImages } from "@/lib/use-approval";
+import { HOOKS, fillArea, fillName, fillTreatment } from "@/lib/hook-bank";
+import { StudioEditor, type StudioEditorHandle } from "@/components/studio-editor";
+import { applyLook, buildDefaultJson, makeStoryCanvas, renderJson, thumbOf, type StudioJson } from "@/lib/studio-render";
+import { uploadPngs } from "@/lib/month-engine";
+import { makeRiseReel } from "@/lib/reel";
+import { fontById } from "@/lib/suite-fonts";
+import { SPARKLE_STYLE_LABELS, sparkleSlides, type SparkleStyle } from "@/lib/sparkle";
+import { POST_TIME, nthPostingSlot } from "@/lib/schedule";
 
-// STUDIO: the layer editor. Every post is a stack of layers (photo, text, bow, tape, highlighter, framed photo) that can be dragged, resized,
-// rotated, duplicated, locked, hidden and reordered. Everything sits on the post with a soft shadow, so the finished picture has depth.
-// The bows are the same satin ribbons used everywhere else, and the finished post can go through the same Sparkle as the other tools.
+// STUDIO, in bulk. She picks the client, the hooks and the approved photos, every post is set up with its photo and its hook, then she tarts each one up in the
+// layer editor. After that every post gets a caption, and can go to the Client Bank, be scheduled, be shared to story, or be turned into an animated reel and scheduled.
 
-const W = 1080, H = 1350;
-const SHOW_W = 480; // how wide the post is on screen. The post itself stays 1080 x 1350.
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const pad = (n: number) => String(n).padStart(2, "0");
+const localInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const nice = (iso?: string) => { try { return new Date(iso || "").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); } catch { return ""; } };
 
-type Named = FabricObject & { layerName?: string };
-const nameOf = (o: FabricObject) => (o as Named).layerName || "Layer";
+type Out = "" | "bank" | "scheduled";
+type SPost = {
+  id: string; hook: string; photo: string | null; json: StudioJson | null; thumb: string;
+  caption: string; post: Out; story: Out; reel: Out; reelUrl: string; reelKind: string; when: string; reelWhen: string;
+};
+type Reelkind = "rise" | SparkleStyle;
 
-function liftShadow(lift: number) {
-  // lift 0 = sitting flat, 1 = a little off the post, 2 = well off the post
-  if (lift <= 0) return null;
-  const k = lift;
-  return new Shadow({ color: "rgba(30,15,20,0.38)", blur: 14 + k * 20, offsetX: 3 + k * 4, offsetY: 8 + k * 12 });
+// Pictures from the approved library live on another address, so each one is copied once into the browser first. That keeps the canvas clean to save.
+const localCache = new Map<string, Promise<string>>();
+function resolve(url: string): Promise<string> {
+  if (url.startsWith("blob:") || url.startsWith("data:")) return Promise.resolve(url);
+  let p = localCache.get(url);
+  if (!p) {
+    p = fetch(url).then((r) => { if (!r.ok) throw new Error("A photo would not load"); return r.blob(); }).then((b) => URL.createObjectURL(b));
+    p.catch(() => localCache.delete(url));
+    localCache.set(url, p);
+  }
+  return p;
 }
+function imgSize(url: string): Promise<{ w: number; h: number }> {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => rej(new Error("A photo would not load")); im.src = url; });
+}
+const clean = (t: string) => t.replace(/(\d)–(\d)/g, "$1-$2").replace(/\s*[—–]\s*/g, ", ").replace(/,\s*,/g, ",").replace(/\p{Extended_Pictographic}/gu, "").replace(/[ \t]+\n/g, "\n").trim();
+const fullUrl = (u: string) => (u.startsWith("http") ? u : `${BASE}${u}`);
+
+const SEASONS = Array.from(new Set(HOOKS.map((h) => h.season).filter(Boolean)));
 
 export default function StudioTab() {
-  const elRef = useRef<HTMLCanvasElement | null>(null);
-  const fabricRef = useRef<Canvas | null>(null);
-  const photoInput = useRef<HTMLInputElement | null>(null);
-  const framedInput = useRef<HTMLInputElement | null>(null);
-  const [, setTick] = useState(0);
-  const [selected, setSelected] = useState<FabricObject | null>(null);
-  const [bg, setBg] = useState("#f7efe9");
-  const [lift, setLift] = useState(1);
-  const [ribbon, setRibbon] = useState<RibbonId>("horizontal");
-  const [ribbonColour, setRibbonColour] = useState("#c1121f");
-  const [textColour, setTextColour] = useState("#2b1a1f");
-  const [sparkleStyle, setSparkleStyle] = useState<SparkleStyle>("gold");
-  const [sparkleAmount, setSparkleAmount] = useState<SparkleAmount>("medium");
-  const [sparkleUrl, setSparkleUrl] = useState("");
+  const { presets } = usePresets();
+  const [step, setStep] = useState<"pick" | "studio" | "finish">("pick");
+  const [presetId, setPresetId] = useState<number | null>(null);
+  const preset = presets.find((p) => p.id === presetId) ?? null;
+  const [area, setArea] = useState("");
+  const [treatment, setTreatment] = useState("");
+  const [first, setFirst] = useState("");
+  const [replyWord, setReplyWord] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [own, setOwn] = useState("");
+  const [search, setSearch] = useState("");
+  const [season, setSeason] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploaded, setUploaded] = useState<string[]>([]);
+
+  const [posts, setPosts] = useState<SPost[]>([]);
+  const [i, setI] = useState(0);
   const [busy, setBusy] = useState("");
-  const [msg, setMsg] = useState("");
+  const editorRef = useRef<StudioEditorHandle | null>(null);
+  const cur = posts[i];
 
-  const refresh = useCallback(() => setTick((n) => n + 1), []);
+  // Schedule all
+  const [startDay, setStartDay] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 1); return dayInput(d); });
+  const [slotTime, setSlotTime] = useState(POST_TIME);
+  const [alsoStory, setAlsoStory] = useState(true);
+  const [motion, setMotion] = useState<Reelkind>("rise");
+  const [big, setBig] = useState("");
+  // The font this client chose on the Font Lab form, so the hooks start in it.
+  const [clientFont, setClientFont] = useState<{ id: string; upper: boolean } | null>(null);
+  useEffect(() => {
+    setClientFont(null);
+    if (!preset) return;
+    fetch(`${BASE}/api/client-fonts`).then((r) => r.json()).then((d) => {
+      const hit = ((d.clients ?? []) as { clientName: string; fontId: string; upper: boolean }[]).find((c) => sameClientName(c.clientName, preset.name));
+      if (hit?.fontId) setClientFont({ id: hit.fontId, upper: !!hit.upper });
+    }).catch(() => {});
+  }, [preset?.id]);
 
   useEffect(() => {
-    if (!elRef.current) return;
-    const c = new Canvas(elRef.current, { width: W, height: H, backgroundColor: "#f7efe9", preserveObjectStacking: true, selection: true });
-    c.setDimensions({ width: SHOW_W, height: Math.round((SHOW_W * H) / W) }, { cssOnly: true });
-    fabricRef.current = c;
-    const sync = () => { setSelected(c.getActiveObject() ?? null); refresh(); };
-    c.on("object:added", refresh);
-    c.on("object:removed", refresh);
-    c.on("object:modified", refresh);
-    c.on("selection:created", sync);
-    c.on("selection:updated", sync);
-    c.on("selection:cleared", sync);
-    return () => { fabricRef.current = null; void c.dispose(); };
-  }, [refresh]);
+    if (!preset) return;
+    setArea(preset.seoArea || "");
+    setPhotos([]);
+    setSlotTime(preset.defaultPostTime && /^\d\d:\d\d$/.test(preset.defaultPostTime) ? preset.defaultPostTime : POST_TIME);
+  }, [preset?.id]);
 
-  useEffect(() => {
-    const c = fabricRef.current;
-    if (!c) return;
-    c.backgroundColor = bg;
-    c.requestRenderAll();
-  }, [bg]);
+  const approved = useApprovedImages(preset?.name ?? "");
+  const library = useMemo(() => {
+    if (!preset) return [] as string[];
+    return (approved.data ?? []).filter((x) => x.presetId === preset.id || sameClientName(x.clientName, preset.name)).map((x) => x.imageUrl);
+  }, [approved.data, preset]);
+  const allPhotos = [...library, ...uploaded];
 
-  function add(o: FabricObject, name: string, opts: { lift?: number; keepCentre?: boolean } = {}) {
-    const c = fabricRef.current;
-    if (!c) return;
-    (o as Named).layerName = name;
-    const l = opts.lift ?? lift;
-    o.set({ shadow: liftShadow(l) });
-    if (!opts.keepCentre) c.centerObject(o);
-    c.add(o);
-    c.setActiveObject(o);
-    c.requestRenderAll();
-  }
+  const hookList = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return HOOKS
+      .filter((h) => (treatment.trim() || !/\[treatment\]/i.test(h.text)) && (first.trim() || !/\[name\]/i.test(h.text)))
+      .filter((h) => !season || h.season === season)
+      .map((h) => ({ code: h.code, season: h.season, text: fillName(fillArea(fillTreatment(h.text, treatment), area), first) }))
+      .filter((h) => !q || h.text.toLowerCase().includes(q));
+  }, [search, season, treatment, area, first]);
 
-  async function readFile(f: File): Promise<string> {
-    return await new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result));
-      r.onerror = () => rej(new Error("That picture could not be read"));
-      r.readAsDataURL(f);
-    });
-  }
+  const ownLines = own.split("\n").map((l) => l.trim()).filter(Boolean);
+  const total = picked.length + ownLines.length;
+  const foot = (preset?.captionFootnote || "").trim();
 
-  async function addPhoto(f: File) {
-    const c = fabricRef.current;
-    if (!c) return;
-    const img = await FabricImage.fromURL(await readFile(f));
-    const s = Math.max(W / (img.width || 1), H / (img.height || 1)); // fills the whole post
-    img.set({ scaleX: s, scaleY: s });
-    (img as Named).layerName = "Photo";
-    c.add(img);
-    c.centerObject(img);
-    c.sendObjectToBack(img);
-    c.setActiveObject(img);
-    c.requestRenderAll();
-  }
+  const patch = (id: string, c: Partial<SPost>) => setPosts((l) => l.map((p) => (p.id === id ? { ...p, ...c } : p)));
+  const refreshThumb = async (id: string, json: StudioJson) => {
+    try { patch(id, { thumb: thumbOf(await renderJson(json)) }); } catch { /* the old thumbnail stays */ }
+  };
 
-  async function addFramed(f: File) {
-    const img = await FabricImage.fromURL(await readFile(f));
-    const s = 560 / (img.width || 1);
-    img.set({ scaleX: s, scaleY: s, stroke: "#ffffff", strokeWidth: 30 / s, angle: -3 });
-    add(img, "Framed photo", { lift: Math.max(lift, 1.2) });
-  }
-
-  function addText() {
-    const t = new Textbox("Your words here", {
-      width: 760, fontSize: 96, fontFamily: "Playfair Display, Georgia, serif", fill: textColour, textAlign: "center", lineHeight: 1.05,
-    });
-    add(t, "Text", { lift: 0.4 });
-  }
-
-  function addTape() {
-    const r = new Rect({ width: 300, height: 80, fill: "rgba(255,210,226,0.78)", angle: -8, rx: 2, ry: 2 });
-    add(r, "Tape", { lift: 0.4 });
-  }
-
-  function addCard() {
-    const r = new Rect({ width: 760, height: 760, fill: "#fcf8f3", angle: 2, rx: 6, ry: 6 });
-    add(r, "Paper card", { lift: 1.2 });
-  }
-
-  function addHighlighter() {
-    const r = new Rect({ width: 520, height: 56, fill: "rgba(255,45,149,0.45)", rx: 10, ry: 10, angle: -2 });
-    r.set({ globalCompositeOperation: "multiply" });
-    add(r, "Highlighter", { lift: 0 });
-  }
-
-  async function addBow() {
-    const c = fabricRef.current;
-    if (!c) return;
-    const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon, color: ribbonColour });
-    if (!ready) return;
-    const img = new FabricImage(ready.img);
-    const s = (W * 0.95) / (img.width || 1);
-    img.set({ scaleX: s, scaleY: s });
-    add(img, `Bow (${RIBBON_LABELS[ribbon]})`, { lift: 1 });
-  }
-
-  function recolourBow() {
-    const o = selected;
-    if (!o || !nameOf(o).startsWith("Bow")) return;
-    void (async () => {
-      const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon, color: ribbonColour });
-      if (!ready) return;
-      (o as FabricImage).setElement(ready.img);
-      fabricRef.current?.requestRenderAll();
-    })();
-  }
-
-  function applyLift(v: number) {
-    setLift(v);
-    const o = selected;
-    if (!o) return;
-    o.set({ shadow: liftShadow(v) });
-    fabricRef.current?.requestRenderAll();
-  }
-
-  function layers(): FabricObject[] { return [...(fabricRef.current?.getObjects() ?? [])].reverse(); }
-  function pick(o: FabricObject) { const c = fabricRef.current; if (!c || !o.selectable) return; c.setActiveObject(o); c.requestRenderAll(); setSelected(o); }
-  function up(o: FabricObject) { fabricRef.current?.bringObjectForward(o); fabricRef.current?.requestRenderAll(); refresh(); }
-  function down(o: FabricObject) { fabricRef.current?.sendObjectBackwards(o); fabricRef.current?.requestRenderAll(); refresh(); }
-  function hide(o: FabricObject) { o.set({ visible: !o.visible }); fabricRef.current?.discardActiveObject(); fabricRef.current?.requestRenderAll(); refresh(); }
-  function lock(o: FabricObject) { const on = !o.selectable; o.set({ selectable: on, evented: on }); fabricRef.current?.discardActiveObject(); fabricRef.current?.requestRenderAll(); refresh(); }
-  function remove(o: FabricObject) { fabricRef.current?.remove(o); setSelected(null); fabricRef.current?.requestRenderAll(); }
-  async function duplicate(o: FabricObject) {
-    const c = fabricRef.current;
-    if (!c) return;
-    const copy = await o.clone();
-    (copy as Named).layerName = `${nameOf(o)} copy`;
-    copy.set({ left: (o.left ?? 0) + 40, top: (o.top ?? 0) + 40 });
-    c.add(copy);
-    c.setActiveObject(copy);
-    c.requestRenderAll();
-  }
-
-  function flatCanvas(): HTMLCanvasElement | null {
-    const c = fabricRef.current;
-    if (!c) return null;
-    c.discardActiveObject();
-    c.requestRenderAll();
-    return c.toCanvasElement(1);
-  }
-
-  function download() {
-    const flat = flatCanvas();
-    if (!flat) return;
-    const a = document.createElement("a");
-    a.href = flat.toDataURL("image/png");
-    a.download = "studio-post.png";
-    a.click();
-  }
-
-  async function makeSparkle() {
-    const flat = flatCanvas();
-    if (!flat) return;
-    setBusy("Adding the sparkle..."); setMsg(""); setSparkleUrl("");
+  // ---- Step 1 to 2: every post starts with its photo and its hook ----
+  async function start() {
+    if (!preset) { toast.error("Choose the client first"); return; }
+    if (!total) { toast.error("Pick at least one hook"); return; }
+    const texts = [
+      ...picked.map((c) => hookList.find((h) => h.code === c)?.text ?? fillName(fillArea(fillTreatment(HOOKS.find((h) => h.code === c)?.text ?? "", treatment), area), first)),
+      ...ownLines,
+    ];
+    const made: SPost[] = [];
     try {
-      const urls = await sparkleSlides([flat], sparkleStyle, sparkleAmount);
-      const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-      setSparkleUrl(urls[0].startsWith("http") ? urls[0] : `${base}${urls[0]}`);
+      const logo = preset.logoUrl ? await resolve(preset.logoUrl).catch(() => null) : null;
+      for (const [k, hook] of texts.entries()) {
+        setBusy(`Setting up post ${k + 1} of ${texts.length}...`);
+        const photo = photos.length ? photos[k % photos.length] : null;
+        const local = photo ? await resolve(photo) : null;
+        const json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined);
+        made.push({ id: `s${Date.now()}-${k}`, hook, photo, json, thumb: thumbOf(await renderJson(json)), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "" });
+      }
+      setPosts(made);
+      setI(0);
+      setStep("studio");
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Could not add the sparkle");
-    } finally { setBusy(""); }
+      toast.error(e instanceof Error ? e.message : "I could not set the posts up");
+    }
+    setBusy("");
   }
 
-  const btn = "px-3 py-1.5 rounded-full text-sm border border-white/25 hover:bg-white/10";
-  const small = "px-2 py-0.5 rounded text-xs border border-white/20 hover:bg-white/10";
-  const all = layers();
+  // ---- Step 2: the layer editor, one post at a time ----
+  function snapshotInto(list: SPost[]): SPost[] {
+    const snap = editorRef.current?.snapshot();
+    if (!snap || !cur) return list;
+    void refreshThumb(cur.id, snap);
+    return list.map((p) => (p.id === cur.id ? { ...p, json: snap } : p));
+  }
+  function goTo(n: number) {
+    if (n < 0 || n >= posts.length) return;
+    setPosts(snapshotInto(posts));
+    setI(n);
+  }
+  async function applyToAll() {
+    const look = editorRef.current?.snapshot();
+    if (!look || !cur) return;
+    setBusy("Copying this look onto every post...");
+    try {
+      const next: SPost[] = [];
+      for (const p of posts) {
+        if (p.id === cur.id) { next.push({ ...p, json: look }); continue; }
+        let photo: { url: string; w: number; h: number } | null = null;
+        if (p.photo) { const url = await resolve(p.photo); photo = { url, ...(await imgSize(url)) }; }
+        next.push({ ...p, json: applyLook(look, photo, p.hook) });
+      }
+      setPosts(next);
+      for (const p of next) if (p.json) await refreshThumb(p.id, p.json);
+      toast.success("Every post has this look now. Click through them to fine tune.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not copy the look");
+    }
+    setBusy("");
+  }
+  function toFinish() {
+    const next = snapshotInto(posts);
+    setPosts(next);
+    setI(0);
+    setStep("finish");
+  }
+
+  // ---- Step 3: captions, scheduling, story and reel ----
+  useEffect(() => {
+    if (step !== "finish" || !cur?.json) { setBig(""); return; }
+    let live = true;
+    renderJson(cur.json).then((c) => { if (live) setBig(thumbOf(c, 420)); }).catch(() => {});
+    return () => { live = false; };
+  }, [step, cur?.id, cur?.json]);
+
+  async function captionFor(p: SPost): Promise<string> {
+    if (!preset) throw new Error("No client");
+    const word = replyWord.trim();
+    const res = await fetch(`${BASE}/api/caption-generator/generate`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "1", clinicName: preset.name, location: area,
+        context:
+          `An Instagram single image post. The words on the picture say: "${p.hook}"\n` +
+          `Write the caption in the clinic's own first person voice, as the clinician speaking directly to the reader. Professional, warm and funny where it fits, with real personality. Add something the picture does not already say. ` +
+          `Make no medical claims and no promises about results. Never mention a website, and never mention Botox, anti-wrinkle or prescription treatments. ` +
+          `Use UK spelling, no emojis, and never use em dashes or en dashes. ` +
+          (word ? `Ask the reader to comment the word ${word.toUpperCase()}. ` : `Ask the reader to comment one short capital letter reply word that suits the post, in the form Comment WORD. `) +
+          `Finish the caption with one question that relates to the post, then the hashtags.`,
+      }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.caption) throw new Error(d.error || "The caption would not write");
+    return clean(String(d.caption));
+  }
+  async function writeOne(p: SPost) {
+    setBusy("Writing the caption...");
+    try { patch(p.id, { caption: await captionFor(p) }); } catch (e) { toast.error(e instanceof Error ? e.message : "The caption would not write"); }
+    setBusy("");
+  }
+  async function writeAll() {
+    const todo = posts.filter((p) => !p.caption.trim());
+    if (!todo.length) { toast.success("Every post already has a caption"); return; }
+    let failed = 0;
+    for (const [k, p] of todo.entries()) {
+      setBusy(`Writing caption ${k + 1} of ${todo.length}...`);
+      try { patch(p.id, { caption: await captionFor(p) }); } catch { failed++; }
+    }
+    setBusy("");
+    if (failed) toast.error(`${failed} would not write. Press Write caption on those ones.`);
+  }
+
+  const fullCaption = (p: SPost) => [p.caption.trim(), foot].filter(Boolean).join("\n\n");
+  const title = (p: SPost) => `${p.hook.slice(0, 48)} · ${preset?.name ?? ""}`;
+  async function postApi(body: Record<string, unknown>) {
+    const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, presetId: preset!.id }) });
+    if (!r.ok) { const e = await r.json().catch(() => ({ error: "Failed" })); throw new Error(e.error || "Could not send it"); }
+  }
+  const flatUrl = async (p: SPost) => (await uploadPngs([(await renderJson(p.json!)).toDataURL("image/jpeg", 0.93)], [`studio-${p.id}.jpg`]))[0];
+  async function sendPost(p: SPost, iso?: string) {
+    const url = await flatUrl(p);
+    const content = { caption: fullCaption(p), title: title(p), platforms: ["instagram"], imageUrls: [url], sourceTool: "studio" };
+    await postApi(iso ? { postType: "single-image", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "single-image", content, status: "draft" });
+  }
+  async function sendStory(p: SPost, iso?: string) {
+    const flat = await renderJson(p.json!);
+    const [url] = await uploadPngs([makeStoryCanvas(flat).toDataURL("image/jpeg", 0.92)], [`studio-story-${p.id}.jpg`]);
+    const content = { caption: "", title: `${title(p)} (story)`, platforms: ["instagram"], imageUrls: [url], sourceTool: "studio-story" };
+    await postApi(iso ? { postType: "story", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "story", content, status: "draft" });
+  }
+  async function sendReel(p: SPost, iso?: string) {
+    const content = { caption: fullCaption(p), title: `${title(p)} (reel)`, platforms: ["instagram"], videoUrl: p.reelUrl, sourceTool: "studio-reel" };
+    await postApi(iso ? { postType: "reel", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "reel", content, status: "draft" });
+  }
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label);
+    try { await fn(); } catch (e) { toast.error(e instanceof Error ? e.message : "That did not work"); }
+    setBusy("");
+  }
+  const toIso = (v: string) => new Date(v).toISOString();
+
+  const doPost = (mode: "bank" | "schedule") => cur && run(mode === "bank" ? "Sending to the Client Bank..." : "Scheduling...", async () => {
+    if (mode === "schedule" && !cur.when) throw new Error("Pick a date and time first");
+    await sendPost(cur, mode === "schedule" ? toIso(cur.when) : undefined);
+    patch(cur.id, { post: mode === "bank" ? "bank" : "scheduled" });
+    toast.success(mode === "bank" ? "In the Client Bank" : "Scheduled");
+  });
+  const doStory = () => cur && run("Sharing to story...", async () => {
+    // A story goes out five minutes before its post. With no date picked it waits in the Client Bank.
+    const iso = cur.when ? new Date(new Date(cur.when).getTime() - 5 * 60000).toISOString() : undefined;
+    await sendStory(cur, iso);
+    patch(cur.id, { story: iso ? "scheduled" : "bank" });
+    toast.success(iso ? "Story scheduled" : "Story is in the Client Bank");
+  });
+  const makeReel = () => cur?.json && run("Making the reel (this can take a minute)...", async () => {
+    let url: string;
+    if (motion === "rise") {
+      const [bg, text, bow, logo] = await Promise.all((["bg", "text", "bow", "logo"] as const).map((k) => renderJson(cur.json!, k)));
+      url = await makeRiseReel({ bg, text, bow, logo });
+    } else {
+      url = (await sparkleSlides([await renderJson(cur.json!)], motion, "medium"))[0];
+    }
+    patch(cur.id, { reelUrl: url, reelKind: motion === "rise" ? "Rising text" : SPARKLE_STYLE_LABELS[motion], reel: "" });
+  });
+  const doReel = (mode: "bank" | "schedule") => cur && run(mode === "bank" ? "Sending the reel to the Client Bank..." : "Scheduling the reel...", async () => {
+    if (mode === "schedule" && !cur.reelWhen) throw new Error("Pick a date and time for the reel first");
+    await sendReel(cur, mode === "schedule" ? toIso(cur.reelWhen) : undefined);
+    patch(cur.id, { reel: mode === "bank" ? "bank" : "scheduled" });
+    toast.success(mode === "bank" ? "Reel is in the Client Bank" : "Reel scheduled");
+  });
+  const scheduleAll = () => run("Scheduling every waiting post...", async () => {
+    const list = posts.filter((p) => p.post === "" && p.json);
+    if (!list.length) throw new Error("No posts are waiting");
+    const start = new Date(`${startDay}T00:00:00`);
+    const [hh, mm] = slotTime.split(":").map(Number);
+    let done = 0;
+    for (const [k, p] of list.entries()) {
+      const slot = nthPostingSlot(start, k);
+      slot.setHours(hh || 19, mm || 0, 0, 0);
+      try {
+        await sendPost(p, slot.toISOString());
+        patch(p.id, { post: "scheduled", when: localInput(slot) });
+        if (alsoStory && p.story === "") { await sendStory(p, new Date(slot.getTime() - 5 * 60000).toISOString()); patch(p.id, { story: "scheduled" }); }
+        done++;
+      } catch (e) { toast.error(`Stopped after ${done}: ${e instanceof Error ? e.message : "something failed"}`); break; }
+    }
+    if (done) toast.success(`${done} scheduled on Monday, Wednesday, Friday and Sunday`);
+  });
+  const downloadPng = () => cur?.json && run("Saving...", async () => {
+    const a = document.createElement("a");
+    a.href = (await renderJson(cur.json!)).toDataURL("image/png");
+    a.download = `studio-${i + 1}.png`;
+    a.click();
+  });
+
+  const btn = "px-3 py-1.5 rounded-full text-sm border border-white/25 hover:bg-white/10 disabled:opacity-40";
+  const primary = "px-4 py-2 rounded-full text-sm bg-pink-500 text-white hover:bg-pink-400 disabled:opacity-40";
+  const input = "bg-[#161616] border border-white/25 rounded px-2 py-1.5 text-sm";
+  const badge = (o: Out) => (o === "bank" ? "In Client Bank" : o === "scheduled" ? "Scheduled" : "Waiting");
 
   return (
-    <div className="min-h-screen bg-[#161616] text-white"><div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Studio</h1>
-        <p className="text-white/60 text-sm">Build a post in layers. Drag, resize and turn anything, and keep the lift up so it sits off the post.</p>
-      </div>
-      <div className="flex flex-col lg:flex-row gap-6">
-        <div className="shrink-0 space-y-3">
-          <div className="rounded-lg overflow-hidden border border-white/15 inline-block shadow-2xl" style={{ lineHeight: 0 }}>
-            <canvas ref={elRef} />
+    <div className="min-h-screen bg-[#161616] text-white">
+      <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+        <div className="flex items-end justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-semibold">Studio</h1>
+            <p className="text-white/60 text-sm">Pick the hooks and the approved photos, tart each post up, then caption, schedule, share to story or turn it into a reel.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button className={btn} onClick={download}>Download PNG</button>
+          <div className="flex gap-2 text-xs">
+            {(["pick", "studio", "finish"] as const).map((s, n) => (
+              <span key={s} className={`px-3 py-1 rounded-full border ${step === s ? "bg-pink-500 border-pink-500" : "border-white/20 text-white/50"}`}>{n + 1}. {s === "pick" ? "Pick" : s === "studio" ? "Tart up" : "Finish"}</span>
+            ))}
           </div>
         </div>
 
-        <div className="flex-1 space-y-5 min-w-0">
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-white/80">Add to the post</h2>
-            <div className="flex flex-wrap gap-2">
-              <button className={btn} onClick={() => photoInput.current?.click()}>Photo</button>
-              <button className={btn} onClick={() => framedInput.current?.click()}>Framed photo</button>
-              <button className={btn} onClick={addText}>Text</button>
-              <button className={btn} onClick={addCard}>Paper card</button>
-              <button className={btn} onClick={addTape}>Tape</button>
-              <button className={btn} onClick={addHighlighter}>Highlighter</button>
-            </div>
-            <input ref={photoInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void addPhoto(f); e.target.value = ""; }} />
-            <input ref={framedInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void addFramed(f); e.target.value = ""; }} />
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-white/60">Bow</span>
-              <select value={ribbon} onChange={(e) => setRibbon(e.target.value as RibbonId)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
-                {RIBBON_IDS.map((r) => <option key={r} value={r}>{RIBBON_LABELS[r]}</option>)}
-              </select>
-              <input type="color" value={ribbonColour} onChange={(e) => setRibbonColour(e.target.value)} className="h-8 w-10 bg-transparent" />
-              <button className={btn} onClick={() => void addBow()}>Add bow</button>
-              {selected && nameOf(selected).startsWith("Bow") && <button className={btn} onClick={recolourBow}>Apply to selected bow</button>}
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <label className="flex items-center gap-2"><span className="text-white/60">Post colour</span><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} className="h-8 w-10 bg-transparent" /></label>
-              <label className="flex items-center gap-2"><span className="text-white/60">Text colour</span><input type="color" value={textColour} onChange={(e) => setTextColour(e.target.value)} className="h-8 w-10 bg-transparent" /></label>
-              <label className="flex items-center gap-2"><span className="text-white/60">Lift</span><input type="range" min={0} max={2} step={0.1} value={lift} onChange={(e) => applyLift(Number(e.target.value))} /></label>
-            </div>
-          </section>
+        {busy && <div className="rounded border border-pink-500 px-3 py-2 text-sm">{busy}</div>}
 
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-white/80">Layers (top first)</h2>
-            {all.length === 0 && <p className="text-white/50 text-sm">Nothing here yet. Start with a photo.</p>}
-            <ul className="space-y-1">
-              {all.map((o, i) => (
-                <li key={i} className={`flex items-center gap-2 rounded border px-2 py-1 text-sm ${selected === o ? "border-pink-400 bg-white/10" : "border-white/15"}`}>
-                  <button className="flex-1 text-left truncate" onClick={() => pick(o)}>{nameOf(o)}</button>
-                  <button className={small} onClick={() => up(o)} title="Bring forward">Up</button>
-                  <button className={small} onClick={() => down(o)} title="Send back">Down</button>
-                  <button className={small} onClick={() => void duplicate(o)}>Copy</button>
-                  <button className={small} onClick={() => hide(o)}>{o.visible === false ? "Show" : "Hide"}</button>
-                  <button className={small} onClick={() => lock(o)}>{o.selectable === false ? "Unlock" : "Lock"}</button>
-                  <button className={small} onClick={() => remove(o)}>Delete</button>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold text-white/80">Sparkle</h2>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <select value={sparkleStyle} onChange={(e) => setSparkleStyle(e.target.value as SparkleStyle)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
-                {(Object.keys(SPARKLE_STYLE_LABELS) as SparkleStyle[]).map((s) => <option key={s} value={s}>{SPARKLE_STYLE_LABELS[s]}</option>)}
-              </select>
-              <select value={sparkleAmount} onChange={(e) => setSparkleAmount(e.target.value as SparkleAmount)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
-                {(Object.keys(SPARKLE_AMOUNT_LABELS) as SparkleAmount[]).map((s) => <option key={s} value={s}>{SPARKLE_AMOUNT_LABELS[s]}</option>)}
-              </select>
-              <button className={btn} disabled={!!busy} onClick={() => void makeSparkle()}>{busy || "Make sparkle video"}</button>
-            </div>
-            {msg && <p className="text-pink-300 text-sm">{msg}</p>}
-            {sparkleUrl && (
-              <div className="space-y-2">
-                <video src={sparkleUrl} controls loop autoPlay muted playsInline className="w-56 rounded border border-white/15" />
-                <div><a className={btn} href={sparkleUrl} download="studio-sparkle.mp4">Download video</a></div>
+        {step === "pick" && (
+          <div className="space-y-6">
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-white/80">1. Who is it for?</h2>
+              <div className="flex flex-wrap gap-3 items-end">
+                <select value={presetId ?? ""} onChange={(e) => setPresetId(e.target.value ? Number(e.target.value) : null)} className={input}>
+                  <option value="">Choose a client</option>
+                  {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <label className="space-y-1"><span className="block text-xs text-white/50">Area, for the hashtags</span><input value={area} onChange={(e) => setArea(e.target.value)} className={input} placeholder="e.g. Bolton" /></label>
+                <label className="space-y-1"><span className="block text-xs text-white/50">Treatment (for hooks that need one)</span><input value={treatment} onChange={(e) => setTreatment(e.target.value)} className={input} /></label>
+                <label className="space-y-1"><span className="block text-xs text-white/50">Clinician first name (for [NAME] hooks)</span><input value={first} onChange={(e) => setFirst(e.target.value)} className={input} /></label>
+                <label className="space-y-1"><span className="block text-xs text-white/50">Reply word (blank, and I choose one per post)</span><input value={replyWord} onChange={(e) => setReplyWord(e.target.value)} className={input} /></label>
               </div>
-            )}
-          </section>
-        </div>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-white/80">2. Approved photos {preset ? `for ${preset.name}` : ""} <span className="text-white/40 font-normal">({photos.length} picked, they go to the posts in order)</span></h2>
+              {!preset && <p className="text-sm text-white/50">Choose a client to see their approved photos.</p>}
+              {preset && approved.isLoading && <p className="text-sm text-white/50">Loading approved photos...</p>}
+              {preset && !approved.isLoading && allPhotos.length === 0 && <p className="text-sm text-white/50">No approved photos for this client yet. You can still upload some, or carry on without photos.</p>}
+              <div className="flex flex-wrap gap-2">
+                {allPhotos.map((u) => {
+                  const at = photos.indexOf(u);
+                  return (
+                    <button key={u} type="button" onClick={() => setPhotos((l) => (l.includes(u) ? l.filter((x) => x !== u) : [...l, u]))} className={`relative rounded overflow-hidden border-2 ${at >= 0 ? "border-pink-500" : "border-transparent"}`}>
+                      <img src={u} alt="" className="w-20 h-24 object-cover max-w-none" />
+                      {at >= 0 && <span className="absolute top-1 left-1 bg-pink-500 text-xs rounded-full w-5 h-5 flex items-center justify-center">{at + 1}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 flex-wrap items-center">
+                {allPhotos.length > 0 && <button className={btn} onClick={() => setPhotos(photos.length === allPhotos.length ? [] : allPhotos)}>{photos.length === allPhotos.length ? "Clear photos" : "Pick all photos"}</button>}
+                <label className={`${btn} cursor-pointer`}>Upload from this device
+                  <input type="file" accept="image/*" multiple hidden onChange={(e) => { const urls = Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)); setUploaded((l) => [...l, ...urls]); setPhotos((l) => [...l, ...urls]); e.target.value = ""; }} />
+                </label>
+              </div>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-white/80">3. Hooks <span className="text-white/40 font-normal">({total} picked, one post each)</span></h2>
+              <div className="flex gap-2 flex-wrap">
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the hook bank" className={`${input} w-64`} />
+                <select value={season} onChange={(e) => setSeason(e.target.value)} className={input}>
+                  <option value="">All seasons</option>
+                  {SEASONS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                {picked.length > 0 && <button className={btn} onClick={() => setPicked([])}>Clear picked hooks</button>}
+              </div>
+              <div className="max-h-80 overflow-y-auto rounded border border-white/15 divide-y divide-white/10">
+                {hookList.slice(0, 150).map((h) => {
+                  const on = picked.includes(h.code);
+                  return (
+                    <label key={h.code} className={`flex gap-2 items-start px-3 py-2 text-sm cursor-pointer ${on ? "bg-pink-500/15" : "hover:bg-white/5"}`}>
+                      <input type="checkbox" checked={on} onChange={() => setPicked((l) => (on ? l.filter((c) => c !== h.code) : [...l, h.code]))} className="mt-1 accent-pink-500" />
+                      <span>{h.text}{h.season ? <span className="text-white/40"> · {h.season}</span> : null}</span>
+                    </label>
+                  );
+                })}
+                {hookList.length > 150 && <div className="px-3 py-2 text-xs text-white/50">Showing 150 of {hookList.length}. Search to narrow them down.</div>}
+                {hookList.length === 0 && <div className="px-3 py-2 text-sm text-white/50">No hooks match.</div>}
+              </div>
+              <label className="space-y-1 block"><span className="block text-xs text-white/50">Or type your own hooks, one per line</span>
+                <textarea value={own} onChange={(e) => setOwn(e.target.value)} rows={3} className={`${input} w-full`} /></label>
+            </section>
+
+            <button className={primary} disabled={!!busy || !preset || !total} onClick={() => void start()}>Start tarting up {total || ""} {total === 1 ? "post" : "posts"}</button>
+          </div>
+        )}
+
+        {step === "studio" && cur && (
+          <div className="space-y-4">
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {posts.map((p, n) => (
+                <button key={p.id} type="button" onClick={() => goTo(n)} className={`shrink-0 rounded overflow-hidden border-2 ${n === i ? "border-pink-500" : "border-white/15"}`}>
+                  <img src={p.thumb} alt={`Post ${n + 1}`} className="w-16 h-20 object-cover max-w-none block" />
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex-1 min-w-[16rem] space-y-1"><span className="block text-xs text-white/50">Post {i + 1} of {posts.length}: the hook on this post</span>
+                <textarea value={cur.hook} rows={2} onChange={(e) => { patch(cur.id, { hook: e.target.value }); editorRef.current?.setHook(e.target.value); }} className={`${input} w-full`} /></label>
+              <button className={btn} disabled={i === 0} onClick={() => goTo(i - 1)}>Previous</button>
+              <button className={btn} disabled={i >= posts.length - 1} onClick={() => goTo(i + 1)}>Next post</button>
+            </div>
+            {cur.json && <StudioEditor key={cur.id} ref={editorRef} initial={cur.json} tray={allPhotos.filter((u) => photos.includes(u))} logo={preset?.logoUrl ?? null} clientFontId={clientFont?.id ?? null} brand={[preset?.accentColor ?? "", preset?.overlayColor ?? "", preset?.pageColor ?? "", preset?.textColor ?? ""]} resolve={resolve} onChange={() => {}} />}
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+              <button className={btn} disabled={!!busy} onClick={() => void applyToAll()}>Use this look on every post</button>
+              <button className={btn} onClick={() => { setPosts(snapshotInto(posts)); setStep("pick"); }}>Back to picking</button>
+              <button className={primary} disabled={!!busy} onClick={toFinish}>Done tarting up: captions and scheduling</button>
+            </div>
+          </div>
+        )}
+
+        {step === "finish" && cur && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button className={btn} disabled={!!busy} onClick={() => void writeAll()}>Write every caption</button>
+              <button className={btn} onClick={() => setStep("studio")}>Back to tarting up</button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {posts.map((p, n) => (
+                <button key={p.id} type="button" onClick={() => setI(n)} className={`shrink-0 relative rounded overflow-hidden border-2 ${n === i ? "border-pink-500" : p.post === "scheduled" ? "border-pink-300/70" : p.post === "bank" ? "border-white/60" : "border-white/15"}`}>
+                  <img src={p.thumb} alt={`Post ${n + 1}`} className="w-16 h-20 object-cover max-w-none block" />
+                  <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[10px] text-center">{n + 1} {p.post ? (p.post === "bank" ? "bank" : "sched") : ""}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-col lg:flex-row gap-6">
+              <div className="shrink-0 space-y-2">
+                {big ? <img src={big} alt="" className="w-[420px] max-w-full rounded-lg border border-white/15" /> : <div className="w-[420px] max-w-full aspect-[4/5] rounded-lg border border-white/15" />}
+                <button className={btn} disabled={!!busy} onClick={() => void downloadPng()}>Download PNG</button>
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-5">
+                <section className="space-y-2">
+                  <h2 className="text-sm font-semibold text-white/80">Caption <span className="text-white/40 font-normal">· post {i + 1} of {posts.length}</span></h2>
+                  <textarea value={cur.caption} onChange={(e) => patch(cur.id, { caption: e.target.value })} rows={9} className={`${input} w-full`} placeholder="Press Write caption, or type your own." />
+                  <div className="flex gap-2 flex-wrap items-center">
+                    <button className={btn} disabled={!!busy} onClick={() => void writeOne(cur)}>{cur.caption ? "Write it again" : "Write caption"}</button>
+                    <span className="text-xs text-white/50">{foot ? `${preset?.name}'s footnote is added when it goes out.` : "This client has no caption footnote set."}</span>
+                  </div>
+                </section>
+
+                <section className="space-y-2">
+                  <h2 className="text-sm font-semibold text-white/80">The post <span className="text-white/40 font-normal">· {badge(cur.post)}{cur.when && cur.post === "scheduled" ? ` · ${nice(cur.when)}` : ""}</span></h2>
+                  <div className="flex gap-2 flex-wrap items-end">
+                    <button className={btn} disabled={!!busy || cur.post !== ""} onClick={() => void doPost("bank")}>Send to Client Bank</button>
+                    <label className="space-y-1"><span className="block text-xs text-white/50">Or pick a date and time</span><input type="datetime-local" value={cur.when} onChange={(e) => patch(cur.id, { when: e.target.value })} className={input} /></label>
+                    <button className={btn} disabled={!!busy || cur.post === "scheduled"} onClick={() => void doPost("schedule")}>Schedule</button>
+                  </div>
+                </section>
+
+                <section className="space-y-2">
+                  <h2 className="text-sm font-semibold text-white/80">Share to story <span className="text-white/40 font-normal">· {badge(cur.story)}</span></h2>
+                  <div className="flex gap-2 flex-wrap items-center">
+                    <button className={btn} disabled={!!busy || cur.story !== ""} onClick={() => void doStory()}>Share this post to story</button>
+                    <span className="text-xs text-white/50">Made at 1080 x 1920 with the post across the middle. It goes out 5 minutes before the post's time above, or waits in the Client Bank if no time is picked.</span>
+                  </div>
+                </section>
+
+                <section className="space-y-2">
+                  <h2 className="text-sm font-semibold text-white/80">Animate it as a reel <span className="text-white/40 font-normal">· {badge(cur.reel)}</span></h2>
+                  <div className="flex gap-2 flex-wrap items-center">
+                    <select value={motion} onChange={(e) => setMotion(e.target.value as Reelkind)} className={input}>
+                      <option value="rise">Text rises up the screen</option>
+                      {(Object.keys(SPARKLE_STYLE_LABELS) as SparkleStyle[]).map((s) => <option key={s} value={s}>{SPARKLE_STYLE_LABELS[s]}</option>)}
+                    </select>
+                    <button className={btn} disabled={!!busy} onClick={() => void makeReel()}>{cur.reelUrl ? "Make it again" : "Make the reel"}</button>
+                  </div>
+                  <p className="text-xs text-white/50">Rising text lifts every Text layer up from the bottom while the photo, bow and logo stay still. The sparkle choices lay glitter, snow or stars over the finished post.</p>
+                  {cur.reelUrl && (
+                    <div className="space-y-2">
+                      <video src={fullUrl(cur.reelUrl)} controls loop autoPlay muted playsInline className="w-44 rounded border border-white/15" />
+                      <div className="text-xs text-white/50">{cur.reelKind}</div>
+                      <div className="flex gap-2 flex-wrap items-end">
+                        <button className={btn} disabled={!!busy || cur.reel !== ""} onClick={() => void doReel("bank")}>Send reel to Client Bank</button>
+                        <label className="space-y-1"><span className="block text-xs text-white/50">Reel date and time</span><input type="datetime-local" value={cur.reelWhen} onChange={(e) => patch(cur.id, { reelWhen: e.target.value })} className={input} /></label>
+                        {cur.when && <button className={btn} onClick={() => { const d = new Date(cur.when); d.setDate(d.getDate() + 1); patch(cur.id, { reelWhen: localInput(d) }); }}>Day after the post</button>}
+                        <button className={btn} disabled={!!busy || cur.reel === "scheduled"} onClick={() => void doReel("schedule")}>Schedule reel</button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              </div>
+            </div>
+
+            <section className="rounded border-2 border-pink-500 p-3 space-y-2">
+              <h2 className="font-semibold">Schedule all</h2>
+              <p className="text-sm text-white/70">Every waiting post goes out on Monday, Wednesday, Friday and Sunday in order, starting from the day below. It does not look at what is already booked, so start after your last booked day.</p>
+              <div className="flex gap-3 flex-wrap items-end">
+                <label className="space-y-1"><span className="block text-xs text-white/50">Start from</span><input type="date" value={startDay} onChange={(e) => setStartDay(e.target.value)} className={input} /></label>
+                <label className="space-y-1"><span className="block text-xs text-white/50">Time</span><input type="time" value={slotTime} onChange={(e) => setSlotTime(e.target.value)} className={input} /></label>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={alsoStory} onChange={(e) => setAlsoStory(e.target.checked)} className="accent-pink-500" />Share each one to story too</label>
+                <button className={primary} disabled={!!busy || !posts.some((p) => p.post === "")} onClick={() => void scheduleAll()}>Schedule all {posts.filter((p) => p.post === "").length} waiting</button>
+              </div>
+              {posts.some((p) => p.post === "" && !p.caption.trim()) && <p className="text-xs text-pink-300">Some posts have no caption yet. Press Write every caption first.</p>}
+            </section>
+          </div>
+        )}
       </div>
-    </div></div>
+    </div>
   );
 }
