@@ -47,7 +47,8 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   const [bg, setBg] = useState("#f7efe9");
   const [lift, setLift] = useState(1);
   const [ribbon, setRibbon] = useState<RibbonId>("horizontal");
-  const [ribbonColour, setRibbonColour] = useState("#c1121f");
+  const swatches = brand.filter((b) => /^#[0-9a-f]{6}$/i.test(b));
+  const [ribbonColour, setRibbonColour] = useState(swatches[0] || "#c1121f"); // bows start in the client's brand colour
   const [textColour, setTextColour] = useState("#ffffff");
   const [frameOpen, setFrameOpen] = useState(false);
   const [frameSrc, setFrameSrc] = useState<"approved" | "treatment">(tray.length ? "approved" : "treatment");
@@ -55,7 +56,6 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   const [bank, setBank] = useState<string[]>([]);
   const [bankBusy, setBankBusy] = useState(false);
   const [fontId, setFontId] = useState(clientFontId || "");
-  const swatches = brand.filter((b) => /^#[0-9a-f]{6}$/i.test(b));
   const [shapeColour, setShapeColour] = useState(swatches[0] || "#ff2d95");
 
   const refresh = useCallback(() => setTick((n) => n + 1), []);
@@ -183,15 +183,20 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     add(img, `Bow (${RIBBON_LABELS[ribbon]})`, { lift: 1 });
   }
 
-  function recolourBow() {
+  // Changing the bow colour changes the picked bow straight away, and sets the colour for the next bow added.
+  async function recolourBow(hex: string) {
+    setRibbonColour(hex);
     const o = selected;
     if (!o || !nameOf(o).startsWith("Bow")) return;
-    void (async () => {
-      const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon, color: ribbonColour });
-      if (!ready) return;
-      (o as FabricImage).setElement(ready.img);
-      fabricRef.current?.requestRenderAll();
-    })();
+    // Keep the bow's own shape (Across, Down...) and change only its colour.
+    const own = RIBBON_IDS.find((r) => nameOf(o) === `Bow (${RIBBON_LABELS[r]})`) ?? ribbon;
+    const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon: own, color: hex });
+    if (!ready) return;
+    const img = o as FabricImage;
+    img.setElement(ready.img);
+    img.set({ dirty: true });
+    fabricRef.current?.requestRenderAll();
+    changed.current();
   }
 
   async function pickTreatment(id: string) {
@@ -427,9 +432,9 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
             <select value={ribbon} onChange={(e) => setRibbon(e.target.value as RibbonId)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
               {RIBBON_IDS.map((r) => <option key={r} value={r}>{RIBBON_LABELS[r]}</option>)}
             </select>
-            <input type="color" value={ribbonColour} onChange={(e) => setRibbonColour(e.target.value)} className="h-8 w-10 bg-transparent" />
+            {swatches.map((c) => <button key={c} type="button" onClick={() => void recolourBow(c)} className={`h-7 w-7 rounded-full border-2 ${ribbonColour.toLowerCase() === c.toLowerCase() ? "border-white" : "border-white/20"}`} style={{ background: c }} aria-label={`Bow colour ${c}`} />)}
+            <input type="color" value={ribbonColour} onChange={(e) => void recolourBow(e.target.value)} className="h-8 w-10 bg-transparent" title="Any other colour" />
             <button className={btn} onClick={() => void addBow()}>Add bow</button>
-            {selected && nameOf(selected).startsWith("Bow") && <button className={btn} onClick={recolourBow}>Apply to selected bow</button>}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-white/60">Brand colour for stars, arrow and pin</span>
