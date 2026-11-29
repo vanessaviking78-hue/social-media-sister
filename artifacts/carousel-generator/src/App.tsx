@@ -179,6 +179,7 @@ import HammeredPerformance from "@/pages/hammered-performance";
 import InboxPage from "@/pages/inbox";
 import CommentsPage from "@/pages/comments";
 import FollowerPipelinePage from "@/pages/follower-pipeline";
+import ChasePage from "@/pages/chase";
 import NotesPage from "@/pages/notes";
 import StudioPage from "@/pages/studio-tab";
 import TenFreePublic from "@/pages/ten-free-public";
@@ -295,6 +296,7 @@ function ProtectedRouter() {
       <Route path="/inbox" component={InboxPage} />
       <Route path="/comments" component={CommentsPage} />
       <Route path="/follower-pipeline" component={FollowerPipelinePage} />
+      <Route path="/chase" component={ChasePage} />
       <Route path="/notes" component={NotesPage} />
       <Route path="/studio" component={StudioPage} />
       <Route path="/clare" component={ClarePage} />
