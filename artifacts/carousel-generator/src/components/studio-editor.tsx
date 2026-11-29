@@ -210,6 +210,19 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     c.requestRenderAll();
     changed.current();
   }
+  // Left, centre or right: the words line up that way inside their box, and the box moves to that side of the post.
+  function alignText(where: "left" | "center" | "right") {
+    const c = fabricRef.current;
+    if (!c) return;
+    const targets = (selected && "text" in selected ? [selected] : c.getObjects().filter((o) => "text" in o)) as Textbox[];
+    for (const t of targets) {
+      const w = t.getScaledWidth();
+      t.set({ textAlign: where, left: where === "left" ? 80 : where === "right" ? W - 80 - w : (W - w) / 2 });
+      t.setCoords();
+    }
+    c.requestRenderAll();
+    changed.current();
+  }
   function toggleCaps() {
     const c = fabricRef.current;
     if (!c) return;
@@ -425,7 +438,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
         </section>
 
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-white/80">Font Lab fonts</h3>
+          <h3 className="text-sm font-semibold text-white/80">Font Lab fonts and text position</h3>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {clientFontId && <button className={btn} onClick={() => void applyFont(clientFontId)}>Use their Font Lab pick</button>}
             <select value={fontId} onChange={(e) => void applyFont(e.target.value)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
@@ -433,6 +446,10 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
               {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}{f.id === clientFontId ? " (their pick)" : ""}</option>)}
             </select>
             <button className={btn} onClick={toggleCaps}>Capitals on / off</button>
+            <span className="text-white/60">Text</span>
+            <button className={btn} onClick={() => alignText("left")}>Left</button>
+            <button className={btn} onClick={() => alignText("center")}>Centre</button>
+            <button className={btn} onClick={() => alignText("right")}>Right</button>
           </div>
           <p className="text-xs text-white/50">Pick a text layer first to change just that one. With nothing picked it changes all the text on the post.</p>
         </section>
