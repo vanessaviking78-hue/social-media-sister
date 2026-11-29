@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Canvas, Circle, FabricImage, Group, Path, Polygon, Rect, Shadow, Textbox, filters, type FabricObject } from "fabric";
+import { Canvas, Ellipse, FabricImage, Group, Path, Polygon, Rect, Shadow, Textbox, filters, type FabricObject } from "fabric";
 import { DEFAULT_BOW, RIBBON_IDS, RIBBON_LABELS, prepareBow, type RibbonId } from "@/lib/bows";
 import { SUITE_FONTS, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
@@ -140,13 +140,20 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     const d = "M -190 -55 L 40 -55 L 40 -130 L 200 0 L 40 130 L 40 55 L -190 55 Z";
     add(new Path(d, { fill: shapeColour, stroke: "#ffffff", strokeWidth: 8, strokeLineJoin: "round", angle: -10 }), "Arrow", { lift: 1 });
   }
+  function darken(hex: string, k: number) {
+    const n = parseInt(hex.replace("#", ""), 16);
+    const f = (v: number) => Math.max(0, Math.round(v * (1 - k)));
+    return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  }
   function addPin() {
-    // A drawing pin: a glossy round head and a short needle, so it can hold the paper card down.
-    const needle = new Path("M -5 40 L 5 40 L 0 120 Z", { fill: "#9a9a9a", stroke: "#6b6b6b", strokeWidth: 2 });
-    const head = new Circle({ radius: 56, fill: shapeColour, stroke: "rgba(0,0,0,0.25)", strokeWidth: 3, left: -56, top: -56 });
-    const rim = new Circle({ radius: 36, fill: "rgba(0,0,0,0.12)", left: -36, top: -36 });
-    const shine = new Circle({ radius: 14, fill: "rgba(255,255,255,0.7)", left: -30, top: -34 });
-    add(new Group([needle, head, rim, shine], { angle: 18 }), "Pin", { lift: 1.2 });
+    // A round pushpin like the emoji: glossy dome, a short neck, a flat disc and a needle, tipped so the head leans up and to the right.
+    const needle = new Path("M -5 84 L 5 84 L 0 205 Z", { fill: "#c9c9c9", stroke: "#7d7d7d", strokeWidth: 2 });
+    const disc = new Ellipse({ rx: 66, ry: 15, left: -66, top: 62, fill: darken(shapeColour, 0.3), stroke: "rgba(0,0,0,0.25)", strokeWidth: 2 });
+    const neck = new Path("M -30 -12 L 30 -12 L 46 72 L -46 72 Z", { fill: darken(shapeColour, 0.12), stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 });
+    const dome = new Path("M -50 -8 Q -50 -122 0 -122 Q 50 -122 50 -8 Z", { fill: shapeColour, stroke: "rgba(0,0,0,0.22)", strokeWidth: 3 });
+    const shade = new Path("M 24 -8 Q 44 -90 6 -118 Q 50 -108 50 -8 Z", { fill: "rgba(0,0,0,0.18)" });
+    const shine = new Ellipse({ rx: 9, ry: 30, left: -34, top: -104, fill: "rgba(255,255,255,0.6)", angle: 12 });
+    add(new Group([needle, disc, neck, dome, shade, shine], { angle: 40 }), "Pin", { lift: 1.2 });
   }
 
   function recolourShape() {
