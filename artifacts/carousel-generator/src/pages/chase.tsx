@@ -24,7 +24,7 @@ const authHeaders = (): Record<string, string> => {
   return { "Content-Type": "application/json", "x-app-password": pw };
 };
 
-type Ask = { id: string; label: string; needsLink?: "welcome" | "treatments" | "font"; build: (o: { hi: string; link: string; amount: string; invoiceLink: string }) => string };
+type Ask = { id: string; label: string; needsLink?: "welcome" | "treatments" | "font"; needs?: "feedback"; build: (o: { hi: string; link: string; amount: string; invoiceLink: string; when: string; meetLink: string; feedbackLink: string }) => string };
 
 const ASKS: Ask[] = [
   {
@@ -52,6 +52,17 @@ const ASKS: Ask[] = [
     build: ({ hi, link }) => `${hi}, it is Vanessa. I am short of photos of you and your clinic, and I would also like to connect your Instagram so I can post for you. Both are on your page, near the end: ${link}\n\nReal photos beat stock every time.`,
   },
   {
+    id: "brainstorm",
+    label: "Monthly brainstorm",
+    build: ({ hi, when, meetLink }) => `${hi}, it is Vanessa. It is time for our monthly brainstorm, where we plan next month together and I make sure your posts say what you actually want them to say. Does ${when || "a time this week"} work for you?${meetLink ? ` Here is the link: ${meetLink}` : ""}\n\nCome with one thing you are proud of, one thing that annoyed you and one thing you want to shout about. That is all I need.`,
+  },
+  {
+    id: "feedback",
+    label: "Monthly feedback",
+    needs: "feedback",
+    build: ({ hi, feedbackLink }) => `${hi}, it is Vanessa. Your monthly feedback form is ready. I want to hear what is working, what is not and what you would like more of. It takes two minutes: ${feedbackLink}\n\nHonest answers please, I can take it.`,
+  },
+  {
     id: "invoice",
     label: "Invoice nudge",
     build: ({ hi, amount, invoiceLink }) => `${hi}, it is Vanessa. A quick nudge about your invoice${amount ? ` for ${amount}` : ""}, which is still showing as unpaid on my side.${invoiceLink ? ` You can pay it here: ${invoiceLink}` : ""}\n\nIf you have already sent it, ignore me and I will check my bank. Thank you.`,
@@ -70,6 +81,13 @@ export default function ChasePage() {
   const [amount, setAmount] = useState("");
   const [invoiceLink, setInvoiceLink] = useState("");
   const [note, setNote] = useState("");
+  const keep = (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+  const [when, setWhen] = useState(() => keep("chase-when"));
+  const [meetLink, setMeetLink] = useState(() => keep("chase-meet"));
+  const [feedbackLink, setFeedbackLink] = useState(() => keep("chase-feedback"));
+  useEffect(() => {
+    try { localStorage.setItem("chase-when", when); localStorage.setItem("chase-meet", meetLink); localStorage.setItem("chase-feedback", feedbackLink); } catch { /* private mode */ }
+  }, [when, meetLink, feedbackLink]);
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
 
@@ -154,6 +172,7 @@ export default function ChasePage() {
     const s = saved[name.toLowerCase()] ?? { phone: "", firstName: "" };
     const num = waNumber(s.phone);
     if (num.length < 11) { setNote(`Add a mobile number for ${name} first.`); return; }
+    if (ask.needs === "feedback" && !feedbackLink.trim()) { setNote("Paste your feedback form link into the pink box first."); return; }
     // Open the tab straight away so the browser does not block it while the personal link is fetched.
     const tab = window.open("", "_blank");
     try {
@@ -166,7 +185,7 @@ export default function ChasePage() {
       } else if (ask.needsLink === "treatments") link = `${origin}${BASE}/treatments-form`;
       else if (ask.needsLink === "font") link = `${origin}${BASE}/fontlab-form`;
       const hi = s.firstName.trim() ? `Hi ${s.firstName.trim()}` : "Hi";
-      const text = ask.build({ hi, link, amount: amount.trim(), invoiceLink: invoiceLink.trim() });
+      const text = ask.build({ hi, link, amount: amount.trim(), invoiceLink: invoiceLink.trim(), when: when.trim(), meetLink: meetLink.trim(), feedbackLink: feedbackLink.trim() });
       const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
       if (tab) tab.location.href = url; else window.location.href = url;
       setNote("");
@@ -191,6 +210,12 @@ export default function ChasePage() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount, e.g. £222" style={{ ...field, width: 160 }} />
             <input value={invoiceLink} onChange={(e) => setInvoiceLink(e.target.value)} placeholder="Invoice or payment link (optional)" style={{ ...field, flex: 1, minWidth: 220 }} />
+          </div>
+          <div style={{ fontWeight: 900, color: PINK, margin: "12px 0 8px" }}>For the monthly buttons</div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="Brainstorm day and time, e.g. Thursday 12th at 10am" style={{ ...field, flex: 1, minWidth: 240 }} />
+            <input value={meetLink} onChange={(e) => setMeetLink(e.target.value)} placeholder="Call or booking link (optional)" style={{ ...field, flex: 1, minWidth: 200 }} />
+            <input value={feedbackLink} onChange={(e) => setFeedbackLink(e.target.value)} placeholder="Feedback form link" style={{ ...field, flex: 1, minWidth: 200 }} />
           </div>
         </div>
 
