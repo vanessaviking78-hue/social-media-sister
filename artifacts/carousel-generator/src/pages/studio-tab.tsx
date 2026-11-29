@@ -9,6 +9,7 @@ import { uploadPngs } from "@/lib/month-engine";
 import { makeRiseReel } from "@/lib/reel";
 import { fontById } from "@/lib/suite-fonts";
 import { SPARKLE_STYLE_LABELS, sparkleSlides, type SparkleStyle } from "@/lib/sparkle";
+import { U_TREATMENTS, postTypesFor } from "@/lib/universal-treatments";
 import { POST_TIME, nthPostingSlot } from "@/lib/schedule";
 
 // STUDIO, in bulk. She picks the client, the hooks and the approved photos, every post is set up with its photo and its hook, then she tarts each one up in the
@@ -46,6 +47,8 @@ const clean = (t: string) => t.replace(/(\d)–(\d)/g, "$1-$2").replace(/\s*[—
 const fullUrl = (u: string) => (u.startsWith("http") ? u : `${BASE}${u}`);
 
 const SEASONS = Array.from(new Set(HOOKS.map((h) => h.season).filter(Boolean)));
+// The hook bank sections: hooks with no theme are "My first hooks", the rest sit under their theme (Treatment, Emotional, Nostalgia...).
+const THEMES = ["Treatment", "Emotional", "Personal", "Nostalgia", "Engagement", "Audience", "Patient", "Injectors", "Seasonal"];
 
 export default function StudioTab() {
   const { presets } = usePresets();
@@ -60,6 +63,8 @@ export default function StudioTab() {
   const [own, setOwn] = useState("");
   const [search, setSearch] = useState("");
   const [season, setSeason] = useState("");
+  const [theme, setTheme] = useState("All");
+  const raw = useRef<Record<string, string>>({}); // each picked hook as written, so [treatment] and [area] are filled when the posts are made
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploaded, setUploaded] = useState<string[]>([]);
 
@@ -102,12 +107,18 @@ export default function StudioTab() {
 
   const hookList = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return HOOKS
-      .filter((h) => (treatment.trim() || !/\[treatment\]/i.test(h.text)) && (first.trim() || !/\[name\]/i.test(h.text)))
+    const fill = (t: string) => fillName(fillArea(fillTreatment(t, treatment), area), first);
+    const tObj = U_TREATMENTS.find((t) => t.name.toLowerCase() === treatment.trim().toLowerCase());
+    // With a treatment named, its own post titles from Universal come first, ready to pick.
+    const titles = tObj && (theme === "All" || theme === "Treatment")
+      ? postTypesFor(tObj).map((p) => ({ code: `u:${p.key}`, season: "", raw: p.headline, text: p.headline, title: true }))
+      : [];
+    const bank = HOOKS
+      .filter((h) => theme === "All" || (theme === "My first hooks" ? !h.theme : h.theme === theme))
       .filter((h) => !season || h.season === season)
-      .map((h) => ({ code: h.code, season: h.season, text: fillName(fillArea(fillTreatment(h.text, treatment), area), first) }))
-      .filter((h) => !q || h.text.toLowerCase().includes(q));
-  }, [search, season, treatment, area, first]);
+      .map((h) => ({ code: h.code, season: h.season, raw: h.text, text: fill(h.text), title: false }));
+    return [...titles, ...bank].filter((h) => !q || h.text.toLowerCase().includes(q));
+  }, [search, season, theme, treatment, area, first]);
 
   const ownLines = own.split("\n").map((l) => l.trim()).filter(Boolean);
   const total = picked.length + ownLines.length;
@@ -123,9 +134,10 @@ export default function StudioTab() {
     if (!preset) { toast.error("Choose the client first"); return; }
     if (!total) { toast.error("Pick at least one hook"); return; }
     const texts = [
-      ...picked.map((c) => hookList.find((h) => h.code === c)?.text ?? fillName(fillArea(fillTreatment(HOOKS.find((h) => h.code === c)?.text ?? "", treatment), area), first)),
+      ...picked.map((c) => fillName(fillArea(fillTreatment(raw.current[c] ?? HOOKS.find((h) => h.code === c)?.text ?? "", treatment), area), first)),
       ...ownLines,
     ];
+    if (texts.some((t) => /\[(treatment|name)\]/i.test(t))) { toast.error("Some hooks need a treatment or the clinician's first name. Fill those in at the top first."); return; }
     const made: SPost[] = [];
     try {
       const logo = preset.logoUrl ? await resolve(preset.logoUrl).catch(() => null) : null;
@@ -345,7 +357,7 @@ export default function StudioTab() {
                   {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
                 <label className="space-y-1"><span className="block text-xs text-white/50">Area, for the hashtags</span><input value={area} onChange={(e) => setArea(e.target.value)} className={input} placeholder="e.g. Bolton" /></label>
-                <label className="space-y-1"><span className="block text-xs text-white/50">Treatment (for hooks that need one)</span><input value={treatment} onChange={(e) => setTreatment(e.target.value)} className={input} /></label>
+                <label className="space-y-1"><span className="block text-xs text-white/50">Treatment (fills [treatment] and shows its post titles)</span><input list="studio-treatments" value={treatment} onChange={(e) => setTreatment(e.target.value)} className={input} placeholder="Pick or type" /><datalist id="studio-treatments">{U_TREATMENTS.map((t) => <option key={t.id} value={t.name} />)}</datalist></label>
                 <label className="space-y-1"><span className="block text-xs text-white/50">Clinician first name (for [NAME] hooks)</span><input value={first} onChange={(e) => setFirst(e.target.value)} className={input} /></label>
                 <label className="space-y-1"><span className="block text-xs text-white/50">Reply word (blank, and I choose one per post)</span><input value={replyWord} onChange={(e) => setReplyWord(e.target.value)} className={input} /></label>
               </div>
@@ -379,6 +391,11 @@ export default function StudioTab() {
               <h2 className="text-sm font-semibold text-white/80">3. Hooks <span className="text-white/40 font-normal">({total} picked, one post each)</span></h2>
               <div className="flex gap-2 flex-wrap">
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the hook bank" className={`${input} w-64`} />
+                <select value={theme} onChange={(e) => setTheme(e.target.value)} className={input}>
+                  <option value="All">All hooks</option>
+                  <option value="My first hooks">My first hooks</option>
+                  {THEMES.map((t) => <option key={t} value={t}>{t === "Treatment" ? "Treatment hooks" : `${t} hooks`}</option>)}
+                </select>
                 <select value={season} onChange={(e) => setSeason(e.target.value)} className={input}>
                   <option value="">All seasons</option>
                   {SEASONS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -390,8 +407,8 @@ export default function StudioTab() {
                   const on = picked.includes(h.code);
                   return (
                     <label key={h.code} className={`flex gap-2 items-start px-3 py-2 text-sm cursor-pointer ${on ? "bg-pink-500/15" : "hover:bg-white/5"}`}>
-                      <input type="checkbox" checked={on} onChange={() => setPicked((l) => (on ? l.filter((c) => c !== h.code) : [...l, h.code]))} className="mt-1 accent-pink-500" />
-                      <span>{h.text}{h.season ? <span className="text-white/40"> · {h.season}</span> : null}</span>
+                      <input type="checkbox" checked={on} onChange={() => { raw.current[h.code] = h.raw; setPicked((l) => (on ? l.filter((c) => c !== h.code) : [...l, h.code])); }} className="mt-1 accent-pink-500" />
+                      <span>{h.text}{h.title ? <span className="text-pink-300"> · {treatment} post title</span> : null}{h.season ? <span className="text-white/40"> · {h.season}</span> : null}</span>
                     </label>
                   );
                 })}
