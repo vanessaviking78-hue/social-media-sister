@@ -263,7 +263,7 @@ export default function ChasePage() {
                   <input
                     defaultValue={s.firstName}
                     key={`f-${p.id}-${s.firstName}`}
-                    placeholder="First name, or a \"whole greeting\" in quotes"
+                    placeholder={'First name, or "whole greeting"'}
                     onBlur={(e) => { if (e.target.value !== s.firstName) void save(p.name, { ...s, firstName: e.target.value }); }}
                     style={{ ...field, width: 130 }}
                   />
