@@ -184,7 +184,9 @@ export default function ChasePage() {
         link = `${origin}${BASE}/welcome/${token}`;
       } else if (ask.needsLink === "treatments") link = `${origin}${BASE}/treatments-form`;
       else if (ask.needsLink === "font") link = `${origin}${BASE}/fontlab-form`;
-      const hi = s.firstName.trim() ? `Hi ${s.firstName.trim()}` : "Hi";
+      // A name typed in quotes is the whole greeting, e.g. "Ey up Duck" opens the message with Ey up Duck and no Hi.
+      const fn = s.firstName.trim();
+      const hi = /^["\u201c].+["\u201d]$/.test(fn) ? fn.slice(1, -1).trim() : fn ? `Hi ${fn}` : "Hi";
       const text = ask.build({ hi, link, amount: amount.trim(), invoiceLink: invoiceLink.trim(), when: when.trim(), meetLink: meetLink.trim(), feedbackLink: feedbackLink.trim() });
       const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
       if (tab) tab.location.href = url; else window.location.href = url;
@@ -261,7 +263,7 @@ export default function ChasePage() {
                   <input
                     defaultValue={s.firstName}
                     key={`f-${p.id}-${s.firstName}`}
-                    placeholder="First name"
+                    placeholder="First name, or a \"whole greeting\" in quotes"
                     onBlur={(e) => { if (e.target.value !== s.firstName) void save(p.name, { ...s, firstName: e.target.value }); }}
                     style={{ ...field, width: 130 }}
                   />
