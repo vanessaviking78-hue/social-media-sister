@@ -210,7 +210,7 @@ export default function StudioTab() {
   const all = layers();
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-4 text-white">
+    <div className="min-h-screen bg-[#161616] text-white"><div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
       <div>
         <h1 className="text-2xl font-semibold">Studio</h1>
         <p className="text-white/60 text-sm">Build a post in layers. Drag, resize and turn anything, and keep the lift up so it sits off the post.</p>
@@ -293,6 +293,6 @@ export default function StudioTab() {
           </section>
         </div>
       </div>
-    </div>
+    </div></div>
   );
 }

@@ -180,6 +180,7 @@ import InboxPage from "@/pages/inbox";
 import CommentsPage from "@/pages/comments";
 import FollowerPipelinePage from "@/pages/follower-pipeline";
 import NotesPage from "@/pages/notes";
+import StudioPage from "@/pages/studio-tab";
 import TenFreePublic from "@/pages/ten-free-public";
 import YearPass from "@/pages/yearpass";
 import YearPassAdmin from "@/pages/yearpass-admin";
@@ -295,6 +296,7 @@ function ProtectedRouter() {
       <Route path="/comments" component={CommentsPage} />
       <Route path="/follower-pipeline" component={FollowerPipelinePage} />
       <Route path="/notes" component={NotesPage} />
+      <Route path="/studio" component={StudioPage} />
       <Route path="/clare" component={ClarePage} />
       <Route path="/clients" component={ClientsIndexPage} />
       <Route path="/client/:id" component={ClientByIdPage} />
