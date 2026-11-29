@@ -12,6 +12,7 @@ import { clientSlug, readTitleStyle, saveTitleStyle } from "@/lib/suite-fonts";
 const lazyTab = (load: () => Promise<{ default: React.ComponentType }>) => lazy(load);
 const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "new", label: "NEW", Comp: lazyTab(() => import("./new-covers")) },
+  { id: "studio", label: "Studio", Comp: lazyTab(() => import("./studio-tab")) },
   { id: "hooks", label: "My first hooks", Comp: lazyTab(() => import("./hooks-tab")) },
   { id: "posts", label: "Make 40 posts", Comp: lazyTab(() => import("./clare").then((m) => ({ default: m.ClareOwn }))) },
   { id: "universal", label: "Universal treatments", Comp: lazyTab(() => import("./universal")) },
