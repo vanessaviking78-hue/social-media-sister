@@ -70,6 +70,8 @@ export default function ChasePage() {
   const [amount, setAmount] = useState("");
   const [invoiceLink, setInvoiceLink] = useState("");
   const [note, setNote] = useState("");
+  const [paste, setPaste] = useState("");
+  const [showPaste, setShowPaste] = useState(false);
 
   useEffect(() => { document.title = "Chase"; }, []);
 
@@ -107,6 +109,38 @@ export default function ChasePage() {
     } catch {
       setNote(`I could not save the details for ${name}. Try again.`);
     }
+  };
+
+  // Paste rows straight from a spreadsheet: client name, optional first name, mobile, in any column order. The cell with a phone number
+  // in it is the number, the first text cell is the client and a second text cell is the first name.
+  const parsed = useMemo(() => {
+    const names = presets.map((p) => p.name);
+    const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const rows: { raw: string; client: string | null; firstName: string; phone: string }[] = [];
+    for (const line of paste.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const cells = line.split(/\t|,(?=\s*[+\d(])|;|,/).map((c) => c.trim()).filter(Boolean);
+      const phoneCell = cells.find((c) => c.replace(/\D/g, "").length >= 10 && /^[+\d\s()-]+$/.test(c));
+      const text = cells.filter((c) => c !== phoneCell);
+      const typed = text[0] ?? "";
+      const hit =
+        names.find((n) => norm(n) === norm(typed)) ??
+        names.find((n) => norm(typed).length >= 4 && (norm(n).includes(norm(typed)) || norm(typed).includes(norm(n)))) ??
+        null;
+      rows.push({ raw: typed || line.slice(0, 30), client: phoneCell ? hit : null, firstName: text[1] ?? "", phone: phoneCell ?? "" });
+    }
+    return rows;
+  }, [paste, presets]);
+
+  const importPasted = async () => {
+    const good = parsed.filter((r) => r.client && r.phone);
+    for (const r of good) {
+      const prev = saved[r.client!.toLowerCase()] ?? { phone: "", firstName: "" };
+      await save(r.client!, { phone: r.phone, firstName: r.firstName || prev.firstName });
+    }
+    setNote(`Saved ${good.length} number${good.length === 1 ? "" : "s"}.`);
+    setPaste("");
+    setShowPaste(false);
   };
 
   const list = useMemo(
@@ -158,6 +192,33 @@ export default function ChasePage() {
             <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount, e.g. £222" style={{ ...field, width: 160 }} />
             <input value={invoiceLink} onChange={(e) => setInvoiceLink(e.target.value)} placeholder="Invoice or payment link (optional)" style={{ ...field, flex: 1, minWidth: 220 }} />
           </div>
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <button onClick={() => setShowPaste((v) => !v)} style={{ border: "2px solid #000", background: showPaste ? "#000" : "#fff", color: showPaste ? "#fff" : "#000", borderRadius: 999, padding: "8px 16px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+            Paste from my spreadsheet
+          </button>
+          {showPaste && (
+            <div style={{ border: "2px solid #000", borderRadius: 12, padding: 14, marginTop: 10 }}>
+              <p style={{ margin: "0 0 8px", fontSize: 14 }}>
+                Copy the rows from your spreadsheet (client name, first name, mobile, any order) and paste them here. I match each row to the client by name and show you what I found before anything is saved.
+              </p>
+              <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={7} placeholder={"Taunton Aesthetics\tSarah\t07123 456789"} style={{ ...field, width: "100%", fontFamily: "monospace" }} />
+              {parsed.length > 0 && (
+                <div style={{ marginTop: 10, fontSize: 14 }}>
+                  <div style={{ fontWeight: 800 }}>
+                    {parsed.filter((r) => r.client).length} matched, {parsed.filter((r) => !r.client).length} not matched
+                  </div>
+                  {parsed.filter((r) => !r.client).map((r, i) => (
+                    <div key={i} style={{ color: PINK }}>Could not match: {r.raw}{r.phone ? "" : " (no number found)"}</div>
+                  ))}
+                  <button onClick={() => void importPasted()} disabled={!parsed.some((r) => r.client)} style={{ marginTop: 10, border: `2px solid ${PINK}`, background: PINK, color: "#fff", borderRadius: 999, padding: "8px 18px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+                    Save the matched ones
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {note && <div style={{ background: "#000", color: "#fff", borderRadius: 8, padding: "10px 12px", marginBottom: 14, fontSize: 14 }}>{note}</div>}
