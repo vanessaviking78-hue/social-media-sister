@@ -201,6 +201,7 @@ import SmsPerformance from "@/pages/sms-performance";
 import FreehouseFreebies from "@/pages/freehouse-freebies";
 import FreehouseHome from "@/pages/freehouse-home";
 import SuitsHome from "@/pages/suits-home";
+import TipsHacksHome from "@/pages/tipshacks-home";
 import FreehouseTool from "@/pages/freehouse";
 import FreeholdTextPosts from "@/pages/freehouse-text-posts";
 import FreehouseLinks from "@/pages/freehouse-links";
@@ -508,6 +509,7 @@ function AppContent() {
   const isHammered = location === "/hammered";
   const isFreehouse = location === "/freehouse";
   const isSuitsHome = location === "/suits";
+  const isTipsHome = location === "/tips";
 
   if (isMetaOAuth) {
     return <MetaOAuthResult />;
@@ -580,6 +582,9 @@ function AppContent() {
   }
   if (isSuitsHome) {
     return <SuitsHome />;
+  }
+  if (isTipsHome) {
+    return <TipsHacksHome />;
   }
   if (isFreehouse) {
     return <FreehouseHome />;
