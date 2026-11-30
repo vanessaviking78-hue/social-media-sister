@@ -12,6 +12,7 @@ import { buildPrompt, buildCustomPrompt, buildPhotoStudioPrompt, buildTextOnlyPr
 import { TEXTBLAZE_PRESETS } from "./textblazePresets";
 import { DECNEW_PRESETS } from "./decnewPresets";
 import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
+import { XMASDECS_PRESETS, buildXmasDecPrompt } from "./xmasdecsPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
 // "Add approved photos" next to their name with no review step. One batch per client, repeats are skipped.
@@ -281,6 +282,8 @@ export async function processPortraitJob(
 
     if (cfg.cartoon) {
       prompt = buildCartoonPrompt(cfg.promptVars?.customText || "", cfg.aspectRatio, !cfg.textOnly, !!cfg.cartoonRedraw);
+    } else if (cfg.textOnly && cfg.id.startsWith("xd-") && XMASDECS_PRESETS.some((p) => p.id === cfg.id)) {
+      prompt = buildXmasDecPrompt(XMASDECS_PRESETS.find((p) => p.id === cfg.id)!, cfg.promptVars?.xmasColour, cfg.promptVars?.customText, cfg.aspectRatio);
     } else if (cfg.textOnly) {
       prompt = buildTextOnlyPrompt(cfg.promptVars?.customText || "", cfg.aspectRatio);
     } else if (photoStudioPreset) {
