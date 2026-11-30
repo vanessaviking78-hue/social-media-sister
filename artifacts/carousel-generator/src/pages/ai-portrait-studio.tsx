@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef, useEffect } from "react";
 import { Link } from "wouter";
 import ExportToCanvaButton from "@/components/export-to-canva";
 import { usePresets } from "@/lib/use-presets";
+import { XmasDecsPanel } from "@/components/xmas-decs-panel";
 import JSZip from "jszip";
 import {
   Sparkles, Upload, X, Check, Download, RefreshCcw, Loader2, AlertCircle,
@@ -1261,7 +1262,7 @@ export default function AiPortraitStudio() {
   };
 
   const [activeGender, setActiveGender]   = useState<"women" | "men">("women");
-  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "selfies" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
+  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "selfies" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
   const [mixSelected, setMixSelected] = useState<Set<string>>(new Set(MIX_PRESETS.map((p) => p.id)));
   const [mixMonth, setMixMonth] = useState(MIX_MONTHS[new Date().getMonth()]);
   const [mixStyle, setMixStyle] = useState(MIX_STYLES[0].value);
@@ -2069,6 +2070,7 @@ export default function AiPortraitStudio() {
                 { key: "textblaze", label: "TEXTBLAZE" },
                 { key: "decnew", label: "DECNEW" },
                 { key: "homeoffice", label: "HOME OFFICE" },
+                { key: "xmasdecs", label: "XMAS DECS" },
                 { key: "selfies", label: "SELFIES" },
                 { key: "xmas", label: "XMAS" },
                 { key: "xmascouples", label: "XMAS COUPLES" },
@@ -3192,6 +3194,8 @@ export default function AiPortraitStudio() {
 </div>
 </>
 )}
+
+{activeSection === "xmasdecs" && <XmasDecsPanel clientName={clientName} />}
 
 {activeSection === "homeoffice" && (
 <>
