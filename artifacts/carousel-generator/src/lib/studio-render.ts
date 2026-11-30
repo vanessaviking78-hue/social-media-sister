@@ -1,4 +1,4 @@
-import { FabricImage, Shadow, StaticCanvas, Textbox, type FabricObject } from "fabric";
+import { FabricImage, Shadow, StaticCanvas, Textbox, filters, type FabricObject } from "fabric";
 import { injectSuiteFontCss } from "@/lib/suite-fonts";
 
 // Studio posts are saved as Fabric JSON, so a post can be redrawn without the editor being open. This turns that JSON back into flat pictures:
@@ -6,6 +6,24 @@ import { injectSuiteFontCss } from "@/lib/suite-fonts";
 
 export const STUDIO_W = 1080;
 export const STUDIO_H = 1350;
+
+// Instrument Serif comes from Google Fonts, added once the first time a post needs it.
+export const SERIF_FAMILY = "Instrument Serif";
+let serifDone = false;
+export function injectInstrumentSerif() {
+  if (serifDone || typeof document === "undefined") return;
+  serifDone = true;
+  const l = document.createElement("link");
+  l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap";
+  document.head.appendChild(l);
+}
+
+// The starting looks a post can be given. Classic keeps the hook low on the photo, Serif puts Instrument Serif words in the middle of a full bleed photo,
+// Framed floats a white bordered print on a soft blurred copy of the same photo with the hook under it.
+export type StudioLook = "classic" | "serif" | "framed";
+export const STUDIO_LOOKS: StudioLook[] = ["serif", "classic", "framed"];
+export const LOOK_LABELS: Record<StudioLook, string> = { classic: "Classic", serif: "Serif centre", framed: "Framed print" };
 
 export type StudioJson = Record<string, unknown>;
 export type LayerKind = "flat" | "bg" | "text" | "bow" | "logo";
@@ -24,6 +42,7 @@ export function kindOfLayer(name: string): "text" | "bow" | "logo" | "bg" {
 // Every font a saved post uses has to be ready before it is drawn, or the canvas quietly uses a plain one instead.
 export async function loadFontsFor(json: StudioJson) {
   injectSuiteFontCss();
+  injectInstrumentSerif();
   const fams = new Set<string>();
   for (const o of ((json.objects as Record<string, unknown>[]) ?? [])) {
     const f = String(o.fontFamily || "").split(",")[0].replace(/["']/g, "").trim();
@@ -99,30 +118,55 @@ async function fontsReady() {
   try { await document.fonts.load('400 40px "Playfair Display"'); } catch { /* falls back to Georgia */ }
 }
 
-// The starting point for every post: the approved photo filling the post, the hook across the lower part and the client's logo top right.
-export async function buildDefaultJson(photo: string | null, hook: string, logo: string | null, font?: { family: string; upper: boolean }): Promise<StudioJson> {
+// The starting point for every post: the approved photo, the hook and the client's logo top right, laid out in one of the starting looks.
+export async function buildDefaultJson(photo: string | null, hook: string, logo: string | null, font?: { family: string; upper: boolean }, look: StudioLook = "classic"): Promise<StudioJson> {
   injectSuiteFontCss();
+  injectInstrumentSerif();
   await fontsReady();
   if (font) await document.fonts.load(`400 40px "${font.family}"`).catch(() => []);
-  const words = font?.upper ? hook.toUpperCase() : hook;
+  if (look === "serif") await document.fonts.load(`400 40px "${SERIF_FAMILY}"`).catch(() => []);
+  const serif = look === "serif";
+  const words = font?.upper && !serif ? hook.toUpperCase() : hook;
   const sc = new StaticCanvas(undefined, { width: STUDIO_W, height: STUDIO_H, backgroundColor: "#f7efe9" });
   try {
     if (photo) {
-      const img = await FabricImage.fromURL(photo, { crossOrigin: "anonymous" });
-      const s = Math.max(STUDIO_W / (img.width || 1), STUDIO_H / (img.height || 1));
-      img.set({ scaleX: s, scaleY: s });
-      (img as Named).layerName = "Photo";
-      sc.add(img);
-      sc.centerObject(img);
+      if (look === "framed") {
+        const back = await FabricImage.fromURL(photo, { crossOrigin: "anonymous" });
+        const bs = Math.max(STUDIO_W / (back.width || 1), STUDIO_H / (back.height || 1)) * 1.12;
+        back.set({ scaleX: bs, scaleY: bs });
+        back.filters = [new filters.Blur({ blur: 0.35 })];
+        back.applyFilters();
+        (back as Named).layerName = "Backdrop";
+        sc.add(back);
+        sc.centerObject(back);
+        const fr = await FabricImage.fromURL(photo, { crossOrigin: "anonymous" });
+        const fs = 640 / (fr.width || 1);
+        fr.set({ scaleX: fs, scaleY: fs, stroke: "#ffffff", strokeWidth: 30 / fs, angle: -3, shadow: new Shadow({ color: "rgba(30,15,20,0.35)", blur: 40, offsetX: 6, offsetY: 18 }) });
+        (fr as Named).layerName = "Framed photo";
+        sc.add(fr);
+        sc.centerObject(fr);
+        fr.set({ top: (fr.top || 0) - 150 });
+      } else {
+        const img = await FabricImage.fromURL(photo, { crossOrigin: "anonymous" });
+        const s = Math.max(STUDIO_W / (img.width || 1), STUDIO_H / (img.height || 1));
+        img.set({ scaleX: s, scaleY: s });
+        (img as Named).layerName = "Photo";
+        sc.add(img);
+        sc.centerObject(img);
+      }
     }
+    const size = serif ? Math.round(hookSize(hook) * 1.35) : hookSize(hook);
     const t = new Textbox(words || "Your words here", {
-      width: 820, fontSize: hookSize(hook), fontFamily: font ? `${font.family}, Georgia, serif` : "Playfair Display, Georgia, serif", fill: photo ? "#ffffff" : "#2b1a1f", textAlign: "center", lineHeight: 1.08,
-      shadow: new Shadow({ color: "rgba(30,15,20,0.38)", blur: 26, offsetX: 5, offsetY: 14 }),
+      width: serif ? 860 : 820, fontSize: size,
+      fontFamily: serif ? `"${SERIF_FAMILY}", Georgia, serif` : font ? `${font.family}, Georgia, serif` : "Playfair Display, Georgia, serif",
+      fill: photo && look !== "framed" ? "#ffffff" : "#2b1a1f", textAlign: "center", lineHeight: serif ? 1.02 : 1.08,
+      shadow: new Shadow({ color: "rgba(30,15,20,0.38)", blur: serif ? 34 : 26, offsetX: 4, offsetY: serif ? 10 : 14 }),
     });
     (t as Named).layerName = "Text (hook)";
     sc.add(t);
-    sc.centerObject(t);
-    if (photo) t.set({ top: STUDIO_H - 160 - (t.height || 0) });
+    sc.centerObject(t); // draggable like every layer: it starts dead centre
+    if (look === "framed") t.set({ top: STUDIO_H - 130 - (t.height || 0) });
+    else if (photo && !serif) t.set({ top: STUDIO_H - 160 - (t.height || 0) });
     if (logo) {
       try {
         const lg = await FabricImage.fromURL(logo, { crossOrigin: "anonymous" });

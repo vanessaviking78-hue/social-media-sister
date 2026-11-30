@@ -3,7 +3,7 @@ import { Canvas, Ellipse, FabricImage, Group, Path, Polygon, Rect, Shadow, Textb
 import { DEFAULT_BOW, RIBBON_IDS, RIBBON_LABELS, prepareBow, type RibbonId } from "@/lib/bows";
 import { SUITE_FONTS, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
-import { KEEP_PROPS, loadFontsFor, STUDIO_H as H, STUDIO_W as W, hookSize, type StudioJson } from "@/lib/studio-render";
+import { KEEP_PROPS, SERIF_FAMILY, injectInstrumentSerif, loadFontsFor, STUDIO_H as H, STUDIO_W as W, hookSize, type StudioJson } from "@/lib/studio-render";
 
 // The layer editor for one post. Every post is a stack of layers (photo, framed photo, text, bow, tape, highlighter, logo) that can be dragged,
 // resized, turned, copied, locked, hidden and reordered. Everything sits on the post with a soft shadow, so the finished picture has depth.
@@ -219,6 +219,16 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     await document.fonts.load(`400 40px "${f.family}"`).catch(() => []);
     const targets = selected && "text" in selected ? [selected] : c.getObjects().filter((o) => "text" in o);
     for (const o of targets) o.set({ fontFamily: `${f.family}, Georgia, serif` });
+    c.requestRenderAll();
+    changed.current();
+  }
+  async function applySerif() {
+    const c = fabricRef.current;
+    if (!c) return;
+    injectInstrumentSerif();
+    await document.fonts.load(`400 40px "${SERIF_FAMILY}"`).catch(() => []);
+    const targets = selected && "text" in selected ? [selected] : c.getObjects().filter((o) => "text" in o);
+    for (const o of targets) o.set({ fontFamily: `"${SERIF_FAMILY}", Georgia, serif` });
     c.requestRenderAll();
     changed.current();
   }
@@ -457,6 +467,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
               <option value="">Choose a font</option>
               {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}{f.id === clientFontId ? " (their pick)" : ""}</option>)}
             </select>
+            <button className={btn} onClick={() => void applySerif()}>Instrument Serif</button>
             <button className={btn} onClick={toggleCaps}>Capitals on / off</button>
             <span className="text-white/60">Text</span>
             <button className={btn} onClick={() => alignText("left")}>Left</button>
