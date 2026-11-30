@@ -4,9 +4,10 @@ import { usePresets } from "@/lib/use-presets";
 import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { HOOKS, fillArea, fillName, fillTreatment } from "@/lib/hook-bank";
 import { StudioEditor, type StudioEditorHandle } from "@/components/studio-editor";
-import { LOOK_LABELS, STUDIO_LOOKS, applyLook, buildDefaultJson, makeStoryCanvas, renderJson, thumbOf, type StudioJson, type StudioLook } from "@/lib/studio-render";
+import { LOOK_LABELS, STUDIO_LOOKS, applyLook, buildDefaultJson, makeStoryCanvas, remixJson, renderJson, thumbOf, type StudioJson, type StudioLook } from "@/lib/studio-render";
+import { depthifyJson } from "@/lib/studio-depth";
 import { uploadPngs } from "@/lib/month-engine";
-import { makeRiseReel } from "@/lib/reel";
+import { makeParallaxReel, makeRiseReel } from "@/lib/reel";
 import { fontById } from "@/lib/suite-fonts";
 import { SPARKLE_STYLE_LABELS, sparkleSlides, type SparkleStyle } from "@/lib/sparkle";
 import { U_TREATMENTS, postTypesFor } from "@/lib/universal-treatments";
@@ -27,9 +28,11 @@ type SPost = {
   caption: string; post: Out; story: Out; reel: Out; reelUrl: string; reelKind: string; when: string; reelWhen: string;
   look: StudioLook; isReel: boolean; reelMotion: Reelkind;
 };
-type Reelkind = "rise" | SparkleStyle;
+type Reelkind = "rise" | "parallax" | SparkleStyle;
+const MOTION_LABELS: Record<string, string> = { rise: "Rising text", parallax: "Parallax (the words slide behind her)" };
+type Board = { name: string; posts: number; tracked: number; avgScore: number | null; saved: number; comments: number };
 // The month plan: out of every 4 posts the first is a Monday reel and the other three (Wednesday, Friday, Sunday) are different looks. The four Monday reels each get their own motion.
-const REEL_MOTIONS: Reelkind[] = ["rise", "gold", "twinkle", "pink"];
+const REEL_MOTIONS: Reelkind[] = ["rise", "parallax", "gold", "pink"];
 
 // Pictures from the approved library live on another address, so each one is copied once into the browser first. That keeps the canvas clean to save.
 const localCache = new Map<string, Promise<string>>();
@@ -82,6 +85,21 @@ export default function StudioTab() {
   const [slotTime, setSlotTime] = useState(POST_TIME);
   const [alsoStory, setAlsoStory] = useState(true);
   const [plan, setPlan] = useState(true);
+  const [faceAware, setFaceAware] = useState(true);
+  const [behind, setBehind] = useState(true);
+  const [favour, setFavour] = useState(true);
+  const [rev, setRev] = useState(0); // goes up when every post is remixed, so the open editor reloads
+  const [board, setBoard] = useState<{ looks: Board[]; motions: Board[] } | null>(null);
+  useEffect(() => {
+    setBoard(null);
+    if (!presetId) return;
+    fetch(`${BASE}/api/studio/scoreboard?presetId=${presetId}`).then((r) => r.json()).then((d) => setBoard({ looks: d.looks ?? [], motions: d.motions ?? [] })).catch(() => setBoard({ looks: [], motions: [] }));
+  }, [presetId]);
+  // The look this client's followers like best so far (needs a few tracked posts), so the plan can lean towards it.
+  const bestLook = useMemo(() => {
+    const hit = (board?.looks ?? []).find((l) => l.tracked >= 2 && l.avgScore != null && (STUDIO_LOOKS as string[]).includes(l.name));
+    return (hit?.name as StudioLook | undefined) ?? null;
+  }, [board]);
   const [big, setBig] = useState("");
   // The font this client chose on the Font Lab form, so the hooks start in it.
   const [clientFont, setClientFont] = useState<{ id: string; upper: boolean } | null>(null);
@@ -150,8 +168,14 @@ export default function StudioTab() {
         const local = photo ? await resolve(photo) : null;
         // With the plan on, every 4th post (1st, 5th, 9th, 13th) is a Monday reel. The rest rotate through the looks so a month never looks samey.
         const isReel = plan && k % 4 === 0;
-        const look: StudioLook = !plan ? "classic" : isReel ? "serif" : STUDIO_LOOKS[(k - Math.floor(k / 4) - 1) % STUDIO_LOOKS.length];
-        const json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined, look);
+        // The looks rotate through Wednesday, Friday and Sunday. With the scoreboard on and a winner known, the winning look takes every other slot.
+        const n = k - Math.floor(k / 4) - 1; // how many posts have been Wed, Fri or Sun before this one
+        const others = STUDIO_LOOKS.filter((l) => l !== bestLook);
+        const rotation: StudioLook[] = favour && bestLook ? [bestLook, others[0], bestLook, others[1]] : STUDIO_LOOKS;
+        const look: StudioLook = !plan ? "classic" : isReel ? "serif" : rotation[n % rotation.length];
+        let json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined, look);
+        // Keep the words off her face, and on the Instrument Serif posts cut her out so the words run behind her head.
+        if (local) json = await depthifyJson(json, { faceAware, behind: behind && look === "serif" });
         made.push({ id: `s${Date.now()}-${k}`, hook, photo, json, thumb: thumbOf(await renderJson(json)), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look, isReel, reelMotion: REEL_MOTIONS[Math.floor(k / 4) % REEL_MOTIONS.length] });
       }
       setPosts(made);
@@ -194,6 +218,14 @@ export default function StudioTab() {
       toast.error(e instanceof Error ? e.message : "Could not copy the look");
     }
     setBusy("");
+  }
+  // Remix every post: each one is laid out a new way, so the whole batch stops looking alike.
+  async function remixAll() {
+    const next = snapshotInto(posts).map((p) => (p.json ? { ...p, json: remixJson(p.json) } : p));
+    setPosts(next);
+    setRev((n) => n + 1);
+    for (const p of next) if (p.json) await refreshThumb(p.id, p.json);
+    toast.success("Every post is laid out a new way. Press it again for another go.");
   }
   function toFinish() {
     const next = snapshotInto(posts);
@@ -256,7 +288,7 @@ export default function StudioTab() {
   const flatUrl = async (p: SPost) => (await uploadPngs([(await renderJson(p.json!)).toDataURL("image/jpeg", 0.93)], [`studio-${p.id}.jpg`]))[0];
   async function sendPost(p: SPost, iso?: string) {
     const url = await flatUrl(p);
-    const content = { caption: fullCaption(p), title: title(p), platforms: ["instagram"], imageUrls: [url], sourceTool: "studio" };
+    const content = { caption: fullCaption(p), title: title(p), platforms: ["instagram"], imageUrls: [url], sourceTool: "studio", studioLook: p.look };
     await postApi(iso ? { postType: "single-image", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "single-image", content, status: "draft" });
   }
   async function sendStory(p: SPost, iso?: string) {
@@ -266,7 +298,7 @@ export default function StudioTab() {
     await postApi(iso ? { postType: "story", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "story", content, status: "draft" });
   }
   async function sendReel(p: SPost, iso?: string) {
-    const content = { caption: fullCaption(p), title: `${title(p)} (reel)`, platforms: ["instagram"], videoUrl: p.reelUrl, sourceTool: "studio-reel" };
+    const content = { caption: fullCaption(p), title: `${title(p)} (reel)`, platforms: ["instagram"], videoUrl: p.reelUrl, sourceTool: "studio-reel", studioLook: p.look, studioMotion: p.reelMotion };
     await postApi(iso ? { postType: "reel", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "reel", content, status: "draft" });
   }
 
@@ -292,13 +324,13 @@ export default function StudioTab() {
   });
   async function reelFor(p: SPost): Promise<string> {
     let url: string;
-    if (p.reelMotion === "rise") {
-      const [bg, text, bow, logo] = await Promise.all((["bg", "text", "bow", "logo"] as const).map((k) => renderJson(p.json!, k)));
-      url = await makeRiseReel({ bg, text, bow, logo });
+    if (p.reelMotion === "rise" || p.reelMotion === "parallax") {
+      const [bg, text, bow, logo, front] = await Promise.all((["bg", "text", "bow", "logo", "front"] as const).map((k) => renderJson(p.json!, k)));
+      url = p.reelMotion === "rise" ? await makeRiseReel({ bg, text, bow, logo, front }) : await makeParallaxReel({ bg, text, bow, logo, front });
     } else {
       url = (await sparkleSlides([await renderJson(p.json!)], p.reelMotion, "medium"))[0];
     }
-    patch(p.id, { reelUrl: url, reelKind: p.reelMotion === "rise" ? "Rising text" : SPARKLE_STYLE_LABELS[p.reelMotion], reel: "" });
+    patch(p.id, { reelUrl: url, reelKind: MOTION_LABELS[p.reelMotion] ?? SPARKLE_STYLE_LABELS[p.reelMotion as SparkleStyle], reel: "" });
     return url;
   }
   const makeReel = () => cur?.json && run("Making the reel (this can take a minute)...", async () => { await reelFor(cur); });
@@ -442,6 +474,28 @@ export default function StudioTab() {
                 <textarea value={own} onChange={(e) => setOwn(e.target.value)} rows={3} className={`${input} w-full`} /></label>
             </section>
 
+            {preset && board && (
+              <section className="space-y-2 rounded border border-white/15 p-3">
+                <h2 className="text-sm font-semibold text-white/80">Look scoreboard for {preset.name}</h2>
+                {board.looks.length === 0 && board.motions.length === 0 && <p className="text-xs text-white/50">No numbers yet. Once Studio posts for this client have been published and the performance numbers have synced, this shows which look their followers save and comment on most.</p>}
+                {board.looks.length > 0 && (
+                  <table className="text-xs w-full max-w-xl">
+                    <thead><tr className="text-white/50 text-left"><th className="py-1">Look</th><th>Posts</th><th>Average score</th><th>Saves</th><th>Comments</th></tr></thead>
+                    <tbody>
+                      {board.looks.map((l, n) => (
+                        <tr key={l.name} className={n === 0 && l.avgScore != null ? "text-pink-300" : ""}>
+                          <td className="py-0.5">{LOOK_LABELS[l.name as StudioLook] ?? l.name}</td><td>{l.posts}</td><td>{l.avgScore ?? "waiting for numbers"}</td><td>{l.saved}</td><td>{l.comments}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {board.motions.length > 0 && <p className="text-xs text-white/60">Reels: {board.motions.map((m) => `${MOTION_LABELS[m.name] ?? SPARKLE_STYLE_LABELS[m.name as SparkleStyle] ?? m.name} ${m.avgScore ?? "waiting"}`).join(", ")}</p>}
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={favour} onChange={(e) => setFavour(e.target.checked)} className="mt-1 accent-pink-500" /><span>Lean towards the winning look{bestLook ? ` (${LOOK_LABELS[bestLook]} takes every other Wednesday, Friday and Sunday slot)` : " once there are a few tracked posts to go on"}.</span></label>
+              </section>
+            )}
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={faceAware} onChange={(e) => setFaceAware(e.target.checked)} className="mt-1 accent-pink-500" /><span>Keep the words off her face. It finds the face in each photo and moves the words into clear space if they land on it.</span></label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={behind} onChange={(e) => setBehind(e.target.checked)} className="mt-1 accent-pink-500" /><span>Text behind her head on the Instrument Serif posts. It cuts her out of the photo and lays her over the words. The first photo takes a little while, then each one a few seconds.</span></label>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={plan} onChange={(e) => setPlan(e.target.checked)} className="mt-1 accent-pink-500" /><span>Plan it as a month. Out of every 4 posts, 1 is a Monday reel (each with its own motion) and the other 3 are for Wednesday, Friday and Sunday in different looks: Instrument Serif centred on a full bleed photo, the classic lower hook, and a framed print on a blurred backdrop.</span></label>
             <button className={primary} disabled={!!busy || !preset || !total} onClick={() => void start()}>Start tarting up {total || ""} {total === 1 ? "post" : "posts"}</button>
           </div>
@@ -463,9 +517,10 @@ export default function StudioTab() {
               <button className={btn} disabled={i === 0} onClick={() => goTo(i - 1)}>Previous</button>
               <button className={btn} disabled={i >= posts.length - 1} onClick={() => goTo(i + 1)}>Next post</button>
             </div>
-            {cur.json && <StudioEditor key={cur.id} ref={editorRef} initial={cur.json} tray={allPhotos.filter((u) => photos.includes(u))} logo={preset?.logoUrl ?? null} clientFontId={clientFont?.id ?? null} brand={[preset?.accentColor ?? "", preset?.overlayColor ?? "", preset?.pageColor ?? "", preset?.textColor ?? ""]} resolve={resolve} onChange={() => {}} />}
+            {cur.json && <StudioEditor key={`${cur.id}-${rev}`} ref={editorRef} initial={cur.json} tray={allPhotos.filter((u) => photos.includes(u))} logo={preset?.logoUrl ?? null} clientFontId={clientFont?.id ?? null} brand={[preset?.accentColor ?? "", preset?.overlayColor ?? "", preset?.pageColor ?? "", preset?.textColor ?? ""]} resolve={resolve} onChange={() => {}} />}
             <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
               <button className={btn} disabled={!!busy} onClick={() => void applyToAll()}>Use this look on every post</button>
+              <button className={btn} disabled={!!busy} onClick={() => void remixAll()}>Remix every post</button>
               <button className={btn} onClick={() => { setPosts(snapshotInto(posts)); setStep("pick"); }}>Back to picking</button>
               <button className={primary} disabled={!!busy} onClick={toFinish}>Done tarting up: captions and scheduling</button>
             </div>
@@ -525,6 +580,7 @@ export default function StudioTab() {
                   <div className="flex gap-2 flex-wrap items-center">
                     <select value={cur.reelMotion} onChange={(e) => patch(cur.id, { reelMotion: e.target.value as Reelkind })} className={input}>
                       <option value="rise">Text rises up the screen</option>
+                      <option value="parallax">Parallax: the words slide behind her</option>
                       {(Object.keys(SPARKLE_STYLE_LABELS) as SparkleStyle[]).map((s) => <option key={s} value={s}>{SPARKLE_STYLE_LABELS[s]}</option>)}
                     </select>
                     <button className={btn} disabled={!!busy} onClick={() => void makeReel()}>{cur.reelUrl ? "Make it again" : "Make the reel"}</button>

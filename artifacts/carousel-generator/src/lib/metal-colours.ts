@@ -16,7 +16,21 @@ export const METAL_FINISHES: MetalDef[] = [
 
 export const isHexColour = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 export const isMetalValue = (v: unknown): v is string => typeof v === "string" && v.startsWith("metal:");
-export const metalOfValue = (v: unknown): MetalDef | undefined => (isMetalValue(v) ? METAL_FINISHES.find((m) => m.id === v.slice(6)) : undefined);
+const mixToward = (h: string, to: number, t: number) => {
+  const n = parseInt(h.slice(1), 16);
+  const f = (v: number) => Math.round(v + (to - v) * t).toString(16).padStart(2, "0");
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+};
+/** A metallic finish: one of the named metals ("metal:gold"), or any colour made shiny ("metal:#d6006f"). */
+export const metalOfValue = (v: unknown): MetalDef | undefined => {
+  if (!isMetalValue(v)) return undefined;
+  const rest = v.slice(6);
+  if (isHexColour(rest)) return { id: rest, name: "Metallic", stops: [mixToward(rest, 0, 0.5), rest, mixToward(rest, 255, 0.65), mixToward(rest, 0, 0.12), mixToward(rest, 0, 0.5)] };
+  return METAL_FINISHES.find((m) => m.id === rest);
+};
+/** Turns any plain colour into its shiny metallic version, and back again. */
+export const toMetal = (hex: string) => (isHexColour(hex) ? `metal:${hex.toLowerCase()}` : hex);
+export const fromMetal = (v: string) => (isMetalValue(v) && isHexColour(v.slice(6)) ? v.slice(6) : v);
 export const metalCss = (m: MetalDef) => `linear-gradient(135deg, ${m.stops.map((c, i) => `${c} ${Math.round((i / (m.stops.length - 1)) * 100)}%`).join(", ")})`;
 /** A plain hex that stands in for the colour when something needs one number (contrast, shadows). */
 export const flatHexOf = (v: string | undefined, fallback = "#888888") => (isHexColour(v) ? v : metalOfValue(v)?.stops[1] ?? fallback);

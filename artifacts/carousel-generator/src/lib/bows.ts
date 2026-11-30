@@ -1,4 +1,4 @@
-import { flatHexOf } from "./metal-colours";
+import { flatHexOf, metalOfValue } from "./metal-colours";
 
 // Bows: a real satin ribbon and bow laid over a finished slide, in any colour, with a soft shadow so it lifts off the post.
 // The ribbons are grey satin photographs with the background cut out. Recolouring keeps every fold, shadow and highlight, so a
@@ -14,7 +14,8 @@ export const ribbonUrl = (id: RibbonId) => `${BASE}/bows/${id}.png`;
 export type BowChoice = {
   on: boolean;
   ribbon: RibbonId;
-  color: string; // hex, or a metallic finish such as "metal:gold" (the ribbon takes the metal's main colour)
+  color: string; // hex, or a metallic finish such as "metal:gold" (the ribbon takes the metal's main colour, unless shiny is on)
+  shiny?: boolean; // true: a metallic colour runs through the metal's own light and dark tones, so the bow looks like real foil (used by the Studio)
   size: number; // 0.6 to 1.6 times the standard size
   dx: number; // moves the bow left or right, as a share of the post width
   dy: number; // moves the bow up or down, as a share of the post height
@@ -61,8 +62,13 @@ function loadRibbon(id: RibbonId): Promise<HTMLImageElement> {
 
 // Satin recolour. The grey of the photo is the light: mid grey becomes the pure colour, shadows go deeper and highlights lift towards white.
 const tintCache = new Map<string, HTMLCanvasElement>();
-async function tinted(id: RibbonId, hex: string): Promise<HTMLCanvasElement> {
-  const key = `${id}|${hex}`;
+// A metallic bow ("metal:gold", or "metal:#rrggbb" for any colour) runs the same light through the metal's own ramp instead: shadows go to its dark tone,
+// the mid greys to its body colour and the highlights to its shine, so the folds catch the light like foil.
+const hexRgb = (h: string) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+async function tinted(id: RibbonId, value: string): Promise<HTMLCanvasElement> {
+  const metal = metalOfValue(value);
+  const hex = metal ? metal.stops[1] : value;
+  const key = `${id}|${value}`;
   const hit = tintCache.get(key);
   if (hit) return hit;
   const im = await loadRibbon(id);
@@ -75,9 +81,17 @@ async function tinted(id: RibbonId, hex: string): Promise<HTMLCanvasElement> {
   const R = (v >> 16) & 255, G = (v >> 8) & 255, B = v & 255;
   const PIVOT = 0.56;
   const px = d.data;
+  const ramp = metal ? metal.stops.slice(0, 3).map(hexRgb) : null; // dark, body, shine
   for (let i = 0; i < px.length; i += 4) {
     if (px[i + 3] === 0) continue;
     const l = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+    if (ramp) {
+      const k = Math.min(1, Math.max(0, (l - 0.12) / 0.8));
+      const a = k < 0.55 ? ramp[0] : ramp[1], b = k < 0.55 ? ramp[1] : ramp[2];
+      const t = k < 0.55 ? k / 0.55 : (k - 0.55) / 0.45;
+      px[i] = a[0] + (b[0] - a[0]) * t; px[i + 1] = a[1] + (b[1] - a[1]) * t; px[i + 2] = a[2] + (b[2] - a[2]) * t;
+      continue;
+    }
     if (l < PIVOT) {
       const k = l / PIVOT;
       px[i] = R * k; px[i + 1] = G * k; px[i + 2] = B * k;
@@ -97,8 +111,8 @@ export type ReadyBow = { choice: BowChoice; img: HTMLCanvasElement };
 // Load and recolour the bow once, before drawing slides. Returns null when the bow is switched off.
 export async function prepareBow(choice: BowChoice | null | undefined): Promise<ReadyBow | null> {
   if (!choice?.on) return null;
-  const hex = flatHexOf(choice.color, "#c1121f");
-  return { choice, img: await tinted(choice.ribbon, hex) };
+  const value = choice.shiny && metalOfValue(choice.color) ? choice.color : flatHexOf(choice.color, "#c1121f");
+  return { choice, img: await tinted(choice.ribbon, value) };
 }
 
 // Where the knot of each bow sits inside its square picture, as a share of the picture, and how big the picture is on the post.
