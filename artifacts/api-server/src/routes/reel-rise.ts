@@ -11,7 +11,7 @@ import { logger } from "../lib/logger";
 // Rising text reel: the page sends three flat pictures of one post, the background, the text box on its own (transparent) and the bow on its own (transparent).
 // This lays the text over the background and slides it up from the bottom of the frame, with the bow staying still on top, as a silent 8 second 1080 x 1920 MP4.
 const router: IRouter = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 4 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 5 } });
 
 const RW = 1080, RH = 1920;
 const SECONDS = 8;
@@ -19,7 +19,7 @@ const START = 1; // seconds before the box starts to rise
 const RISE = 4.2; // seconds it takes to rise (slow and smooth)
 const TOP_GAP = 220; // where the top of the box stops, measured from the top of the reel (clear of the Instagram name bar)
 
-function runFfmpeg(args: string[]): Promise<void> {
+export function runFfmpeg(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const p = spawn("ffmpeg", args);
     let err = "";
@@ -29,13 +29,14 @@ function runFfmpeg(args: string[]): Promise<void> {
   });
 }
 
-export async function makeRiseReel(bg: Buffer, text: Buffer, bow: Buffer | null, w: number, h: number, boxTop = 0, logo: Buffer | null = null): Promise<Buffer> {
+export async function makeRiseReel(bg: Buffer, text: Buffer, bow: Buffer | null, w: number, h: number, boxTop = 0, logo: Buffer | null = null, front: Buffer | null = null): Promise<Buffer> {
   const dir = await mkdtemp(join(tmpdir(), "rise-"));
   try {
-    const bgF = join(dir, "bg.png"), txF = join(dir, "tx.png"), bwF = join(dir, "bw.png"), lgF = join(dir, "lg.png"), out = join(dir, "out.mp4");
+    const frF = join(dir, "fr.png"), bgF = join(dir, "bg.png"), txF = join(dir, "tx.png"), bwF = join(dir, "bw.png"), lgF = join(dir, "lg.png"), out = join(dir, "out.mp4");
     await writeFile(bgF, bg); await writeFile(txF, text);
     if (bow) await writeFile(bwF, bow);
     if (logo) await writeFile(lgF, logo);
+    if (front) await writeFile(frF, front);
     // The post is scaled to the width of the reel and centred; the empty bands above and below are the same picture, blurred.
     const ph = Math.round((RW / w) * h / 2) * 2;
     const top = Math.round((RH - ph) / 2 / 2) * 2;
@@ -54,16 +55,19 @@ export async function makeRiseReel(bg: Buffer, text: Buffer, bow: Buffer | null,
     ]);
     // Pass 2: only the text layer moves. The bow and logo stay still on top.
     const rise = `overlay=x=0:y='${top + endShift}+${travel}*pow(1-${p}\\,3)':format=auto`;
-    const bowIdx = 2, logoIdx = bow ? 3 : 2;
-    // Only the text box moves. The bow and the logo are laid on top afterwards and stay exactly where they are.
+    // Input order: still picture, text, then the cut-out front layer, the bow and the logo when there are any.
+    const frontIdx = 2, bowIdx = front ? 3 : 2, logoIdx = 2 + (front ? 1 : 0) + (bow ? 1 : 0);
+    // Only the text box moves. The cut-out person (so the words rise behind her head), the bow and the logo are laid on top afterwards and stay exactly where they are.
     const filter =
       `[1:v]scale=${RW}:${ph},format=rgba[tx];` +
       `[0:v][tx]${rise}[withtext]` +
-      (bow ? `;[${bowIdx}:v]scale=${RW}:${ph},format=rgba[bw];[withtext][bw]overlay=0:${top}:format=auto[withbow]` : `;[withtext]null[withbow]`) +
+      (front ? `;[${frontIdx}:v]scale=${RW}:${ph},format=rgba[fr];[withtext][fr]overlay=0:${top}:format=auto[withfront]` : `;[withtext]null[withfront]`) +
+      (bow ? `;[${bowIdx}:v]scale=${RW}:${ph},format=rgba[bw];[withfront][bw]overlay=0:${top}:format=auto[withbow]` : `;[withfront]null[withbow]`) +
       (logo ? `;[${logoIdx}:v]scale=${RW}:${ph},format=rgba[lg];[withbow][lg]overlay=0:${top}:format=auto[v]` : `;[withbow]null[v]`);
     const args = [
       "-loop", "1", "-framerate", "30", "-t", String(SECONDS), "-i", basePng,
       "-loop", "1", "-framerate", "30", "-t", String(SECONDS), "-i", txF,
+      ...(front ? ["-loop", "1", "-framerate", "30", "-t", String(SECONDS), "-i", frF] : []),
       ...(bow ? ["-loop", "1", "-framerate", "30", "-t", String(SECONDS), "-i", bwF] : []),
       ...(logo ? ["-loop", "1", "-framerate", "30", "-t", String(SECONDS), "-i", lgF] : []),
       "-filter_complex", filter, "-map", "[v]", "-an",
@@ -83,9 +87,9 @@ type Job = { state: "working" | "done" | "failed"; url?: string; error?: string;
 const jobs = new Map<string, Job>();
 const sweep = () => { const cut = Date.now() - 30 * 60 * 1000; for (const [k, v] of jobs) if (v.at < cut) jobs.delete(k); };
 
-router.post("/reel-rise", upload.fields([{ name: "bg", maxCount: 1 }, { name: "text", maxCount: 1 }, { name: "bow", maxCount: 1 }, { name: "logo", maxCount: 1 }]), async (req, res) => {
+router.post("/reel-rise", upload.fields([{ name: "bg", maxCount: 1 }, { name: "text", maxCount: 1 }, { name: "bow", maxCount: 1 }, { name: "logo", maxCount: 1 }, { name: "front", maxCount: 1 }]), async (req, res) => {
   const f = (req.files as Record<string, Express.Multer.File[]> | undefined) ?? {};
-  const bg = f.bg?.[0], text = f.text?.[0], bow = f.bow?.[0] ?? null, logo = f.logo?.[0] ?? null;
+  const bg = f.bg?.[0], text = f.text?.[0], bow = f.bow?.[0] ?? null, logo = f.logo?.[0] ?? null, front = f.front?.[0] ?? null;
   if (!bg || !text) { res.status(400).json({ error: "The background and the text box are both needed" }); return; }
   const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
   if (!bucketId) { res.status(500).json({ error: "Object storage not configured" }); return; }
@@ -97,7 +101,7 @@ router.post("/reel-rise", upload.fields([{ name: "bg", maxCount: 1 }, { name: "t
   jobs.set(id, { state: "working", at: Date.now() });
   res.json({ jobId: id });
   try {
-    const buf = await makeRiseReel(bg.buffer, text.buffer, bow?.buffer ?? null, w, h, boxTop, logo?.buffer ?? null);
+    const buf = await makeRiseReel(bg.buffer, text.buffer, bow?.buffer ?? null, w, h, boxTop, logo?.buffer ?? null, front?.buffer ?? null);
     const objectPath = `reels/${uuidv4()}.mp4`;
     await objectStorageClient.bucket(bucketId).file(objectPath).save(buf, { contentType: "video/mp4", metadata: { cacheControl: "public, max-age=31536000" } });
     jobs.set(id, { state: "done", url: `/api/media/${objectPath}`, at: Date.now() });

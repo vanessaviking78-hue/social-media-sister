@@ -3,7 +3,13 @@ import { Canvas, Ellipse, FabricImage, Group, Path, Polygon, Rect, Shadow, Textb
 import { DEFAULT_BOW, RIBBON_IDS, RIBBON_LABELS, prepareBow, type RibbonId } from "@/lib/bows";
 import { SUITE_FONTS, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
-import { KEEP_PROPS, SERIF_FAMILY, injectInstrumentSerif, loadFontsFor, STUDIO_H as H, STUDIO_W as W, hookSize, type StudioJson } from "@/lib/studio-render";
+import { KEEP_PROPS, SERIF_FAMILY, injectInstrumentSerif, keepLogoFront, loadFontsFor, remixJson, STUDIO_H as H, STUDIO_W as W, hookSize, type StudioJson } from "@/lib/studio-render";
+import { darkOf, fillOf } from "@/lib/studio-fill";
+import { FINISH_LABELS, makeFinish, type FinishId } from "@/lib/studio-finish";
+import { addCutout, placeText } from "@/lib/studio-depth";
+import { isMetalValue, metalOfValue } from "@/lib/metal-colours";
+import { StudioColour } from "@/components/studio-colour";
+import { toast } from "sonner";
 
 // The layer editor for one post. Every post is a stack of layers (photo, framed photo, text, bow, tape, highlighter, logo) that can be dragged,
 // resized, turned, copied, locked, hidden and reordered. Everything sits on the post with a soft shadow, so the finished picture has depth.
@@ -122,13 +128,13 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   }
   function addStar(big: boolean) {
     const r = big ? 150 : 80;
-    add(new Polygon(starPoints(r, r * 0.45), { fill: shapeColour, stroke: "#ffffff", strokeWidth: 6, strokeLineJoin: "round", angle: big ? 8 : -12 }), big ? "Star (big)" : "Star", { lift: 0.9 });
+    add(new Polygon(starPoints(r, r * 0.45), { fill: fillOf(shapeColour), stroke: "#ffffff", strokeWidth: 6, strokeLineJoin: "round", angle: big ? 8 : -12 }), big ? "Star (big)" : "Star", { lift: 0.9 });
   }
   function addStars() {
     // A little cluster: one big star with two small ones tucked beside it.
     addStar(true);
     for (const [dx, dy, sc] of [[190, -120, 0.55], [-170, 140, 0.4]] as const) {
-      const st = new Polygon(starPoints(80, 36), { fill: shapeColour, stroke: "#ffffff", strokeWidth: 5, strokeLineJoin: "round", scaleX: sc * 1.4, scaleY: sc * 1.4, angle: dx > 0 ? 14 : -20 });
+      const st = new Polygon(starPoints(80, 36), { fill: fillOf(shapeColour), stroke: "#ffffff", strokeWidth: 5, strokeLineJoin: "round", scaleX: sc * 1.4, scaleY: sc * 1.4, angle: dx > 0 ? 14 : -20 });
       (st as Named).layerName = "Star";
       st.set({ shadow: liftShadow(0.9), left: W / 2 + dx, top: H / 2 + dy });
       fabricRef.current?.add(st);
@@ -138,32 +144,45 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   function addArrow() {
     // A fat, rounded arrow pointing right. Turn it to point anywhere.
     const d = "M -190 -55 L 40 -55 L 40 -130 L 200 0 L 40 130 L 40 55 L -190 55 Z";
-    add(new Path(d, { fill: shapeColour, stroke: "#ffffff", strokeWidth: 8, strokeLineJoin: "round", angle: -10 }), "Arrow", { lift: 1 });
+    add(new Path(d, { fill: fillOf(shapeColour), stroke: "#ffffff", strokeWidth: 8, strokeLineJoin: "round", angle: -10 }), "Arrow", { lift: 1 });
   }
-  function darken(hex: string, k: number) {
-    const n = parseInt(hex.replace("#", ""), 16);
-    const f = (v: number) => Math.max(0, Math.round(v * (1 - k)));
-    return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  // A pin takes its colour on the dome, with the disc and neck a shade darker. Works for plain and metallic colours.
+  function paintPin(g: Group, v: string) {
+    const [, disc, neck, dome] = g.getObjects();
+    disc.set({ fill: darkOf(v, 0.3) });
+    neck.set({ fill: darkOf(v, 0.12) });
+    dome.set({ fill: fillOf(v) });
+    g.set({ dirty: true });
   }
   function addPin() {
     // A round pushpin like the emoji: glossy dome, a short neck, a flat disc and a needle, tipped so the head leans up and to the right.
     const needle = new Path("M -5 84 L 5 84 L 0 205 Z", { fill: "#c9c9c9", stroke: "#7d7d7d", strokeWidth: 2 });
-    const disc = new Ellipse({ rx: 66, ry: 15, left: -66, top: 62, fill: darken(shapeColour, 0.3), stroke: "rgba(0,0,0,0.25)", strokeWidth: 2 });
-    const neck = new Path("M -30 -12 L 30 -12 L 46 72 L -46 72 Z", { fill: darken(shapeColour, 0.12), stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 });
-    const dome = new Path("M -50 -8 Q -50 -122 0 -122 Q 50 -122 50 -8 Z", { fill: shapeColour, stroke: "rgba(0,0,0,0.22)", strokeWidth: 3 });
+    const disc = new Ellipse({ rx: 66, ry: 15, left: -66, top: 62, fill: "#888888", stroke: "rgba(0,0,0,0.25)", strokeWidth: 2 });
+    const neck = new Path("M -30 -12 L 30 -12 L 46 72 L -46 72 Z", { fill: "#aaaaaa", stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 });
+    const dome = new Path("M -50 -8 Q -50 -122 0 -122 Q 50 -122 50 -8 Z", { fill: "#cccccc", stroke: "rgba(0,0,0,0.22)", strokeWidth: 3 });
     const shade = new Path("M 24 -8 Q 44 -90 6 -118 Q 50 -108 50 -8 Z", { fill: "rgba(0,0,0,0.18)" });
     const shine = new Ellipse({ rx: 9, ry: 30, left: -34, top: -104, fill: "rgba(255,255,255,0.6)", angle: 12 });
-    add(new Group([needle, disc, neck, dome, shade, shine], { angle: 40 }), "Pin", { lift: 1.2 });
+    const pin = new Group([needle, disc, neck, dome, shade, shine], { angle: 40 });
+    paintPin(pin, shapeColour);
+    add(pin, "Pin", { lift: 1.2 });
   }
 
-  function recolourShape() {
-    const o = selected;
-    if (!o) return;
+  // Paints whichever layer is picked, whatever it is: words, star, arrow, pin, tape, card, highlighter, the border of a framed photo, a foil edge or a bow.
+  async function paintLayer(o: FabricObject, v: string) {
     const n = nameOf(o);
-    if (!(n.startsWith("Star") || n === "Arrow")) return;
-    o.set({ fill: shapeColour });
+    if (n.startsWith("Bow")) { await recolourBow(v, o); return; }
+    if (o instanceof Group) paintPin(o, v);
+    else if ("text" in o) o.set({ fill: fillOf(v) });
+    else if (n === "Framed photo") o.set({ stroke: fillOf(v, { w: o.width || 1, h: o.height || 1 }) as never });
+    else if (n.startsWith("Finish")) { if (n === "Finish (foil edge)") o.set({ stroke: fillOf(v, { w: W, h: H }) as never }); else return; }
+    else o.set({ fill: fillOf(v), opacity: n === "Tape" ? 0.85 : n === "Highlighter" ? 0.55 : 1 });
+    o.set({ dirty: true });
     fabricRef.current?.requestRenderAll();
     changed.current();
+  }
+  function setLayerColour(v: string) {
+    setShapeColour(v);
+    if (selected) void paintLayer(selected, v);
   }
 
   function addTape() { add(new Rect({ width: 300, height: 80, fill: "rgba(255,210,226,0.78)", angle: -8, rx: 2, ry: 2 }), "Tape", { lift: 0.4 }); }
@@ -175,7 +194,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   }
 
   async function addBow() {
-    const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon, color: ribbonColour });
+    const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon, color: ribbonColour, shiny: true });
     if (!ready) return;
     const img = new FabricImage(ready.img);
     const s = (W * 0.95) / (img.width || 1);
@@ -184,13 +203,13 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   }
 
   // Changing the bow colour changes the picked bow straight away, and sets the colour for the next bow added.
-  async function recolourBow(hex: string) {
+  async function recolourBow(hex: string, target?: FabricObject) {
     setRibbonColour(hex);
-    const o = selected;
+    const o = target ?? selected;
     if (!o || !nameOf(o).startsWith("Bow")) return;
     // Keep the bow's own shape (Across, Down...) and change only its colour.
     const own = RIBBON_IDS.find((r) => nameOf(o) === `Bow (${RIBBON_LABELS[r]})`) ?? ribbon;
-    const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon: own, color: hex });
+    const ready = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon: own, color: hex, shiny: true });
     if (!ready) return;
     const img = o as FabricImage;
     img.setElement(ready.img);
@@ -254,6 +273,69 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     changed.current();
   }
 
+  // Remix: the same post laid out a new way (print, words and stickers land somewhere else and turn a little).
+  async function remix() {
+    const c = fabricRef.current;
+    if (!c || !readyRef.current) return;
+    c.discardActiveObject();
+    const next = remixJson(c.toObject(KEEP_PROPS) as StudioJson);
+    readyRef.current = false;
+    await c.loadFromJSON(next);
+    keepLogoFront(c);
+    readyRef.current = true;
+    setSelected(null);
+    c.requestRenderAll();
+    refresh();
+    changed.current();
+  }
+
+  // Depth: the person cut out and laid over the words so the words run behind her head, and words that keep off her face.
+  async function behindHead() {
+    const c = fabricRef.current;
+    if (!c) return;
+    const ok = await addCutout(c);
+    if (!ok) { toast.message("I need a full bleed photo on the post for this. Add one with Bleed first."); return; }
+    if (!(await placeText(c, "behind"))) toast.message("I could not find a face, so the words stay where they are. Drag them behind her yourself.");
+    keepLogoFront(c);
+    c.requestRenderAll();
+    refresh();
+    changed.current();
+  }
+  async function offFace() {
+    const c = fabricRef.current;
+    if (!c) return;
+    if (!(await placeText(c, "avoid"))) toast.message("I could not find a face in that photo.");
+    changed.current();
+  }
+  function removeCutout() {
+    const c = fabricRef.current;
+    if (!c) return;
+    for (const o of c.getObjects().filter((x) => nameOf(x) === "Cutout")) c.remove(o);
+    c.requestRenderAll();
+  }
+
+  // Finishes sit just above the photo and under the words. One of each kind per post.
+  function addFinish(id: FinishId) {
+    const c = fabricRef.current;
+    if (!c) return;
+    const name = `Finish (${FINISH_LABELS[id].toLowerCase()})`;
+    for (const o of c.getObjects().filter((x) => nameOf(x) === name)) c.remove(o);
+    const o = makeFinish(id, isMetalValue(shapeColour) ? shapeColour : "metal:gold");
+    (o as Named).layerName = name;
+    let at = 0;
+    c.getObjects().forEach((x, i) => { if (nameOf(x) === "Photo" || nameOf(x) === "Backdrop") at = i + 1; });
+    c.insertAt(at, o);
+    c.setActiveObject(o);
+    c.requestRenderAll();
+    setSelected(o);
+  }
+  function setStrength(v: number) {
+    if (!selected) return;
+    selected.set({ opacity: v });
+    fabricRef.current?.requestRenderAll();
+    changed.current();
+  }
+
   function applyLift(v: number) {
     setLift(v);
     if (!selected) return;
@@ -264,7 +346,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
 
   function applyTextColour(v: string) {
     setTextColour(v);
-    if (selected && "text" in selected) { selected.set({ fill: v }); fabricRef.current?.requestRenderAll(); changed.current(); }
+    if (selected && "text" in selected) { selected.set({ fill: fillOf(v) }); fabricRef.current?.requestRenderAll(); changed.current(); }
   }
 
   useEffect(() => {
@@ -274,7 +356,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     fabricRef.current = c;
     let dead = false;
     const sync = () => { setSelected(c.getActiveObject() ?? null); refresh(); };
-    const edited = () => { refresh(); if (readyRef.current) changed.current(); };
+    const edited = () => { keepLogoFront(c); refresh(); if (readyRef.current) changed.current(); };
     c.on("object:added", edited);
     c.on("object:removed", edited);
     c.on("object:modified", edited);
@@ -300,7 +382,7 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
   useEffect(() => {
     const c = fabricRef.current;
     if (!c) return;
-    c.backgroundColor = bg;
+    c.backgroundColor = metalOfValue(bg) ? fillOf(bg, { w: W, h: H }) : bg;
     c.requestRenderAll();
   }, [bg]);
 
@@ -354,6 +436,10 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
       </div>
 
       <div className="flex-1 space-y-5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="px-4 py-2 rounded-full text-sm bg-pink-500 text-white hover:bg-pink-400" onClick={() => void remix()} title="Lay this post out a new way">Remix this post</button>
+          <span className="text-xs text-white/50">Moves the print, the words and the stickers somewhere new. Press it again for another go.</span>
+        </div>
         {tray.length > 0 && (
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-white/80">Your approved photos</h3>
@@ -442,21 +528,29 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
             <select value={ribbon} onChange={(e) => setRibbon(e.target.value as RibbonId)} className="bg-[#161616] border border-white/25 rounded px-2 py-1">
               {RIBBON_IDS.map((r) => <option key={r} value={r}>{RIBBON_LABELS[r]}</option>)}
             </select>
-            {swatches.map((c) => <button key={c} type="button" onClick={() => void recolourBow(c)} className={`h-7 w-7 rounded-full border-2 ${ribbonColour.toLowerCase() === c.toLowerCase() ? "border-white" : "border-white/20"}`} style={{ background: c }} aria-label={`Bow colour ${c}`} />)}
-            <input type="color" value={ribbonColour} onChange={(e) => void recolourBow(e.target.value)} className="h-8 w-10 bg-transparent" title="Any other colour" />
             <button className={btn} onClick={() => void addBow()}>Add bow</button>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-white/60">Brand colour for stars, arrow and pin</span>
-            {swatches.map((c) => <button key={c} type="button" onClick={() => setShapeColour(c)} className={`h-7 w-7 rounded-full border-2 ${shapeColour.toLowerCase() === c.toLowerCase() ? "border-white" : "border-white/20"}`} style={{ background: c }} aria-label={`Use ${c}`} />)}
-            {selected && (nameOf(selected).startsWith("Star") || nameOf(selected) === "Arrow") && <button className={btn} onClick={recolourShape}>Apply to selected</button>}
-          </div>
+          <StudioColour label="Bow colour" value={ribbonColour} onChange={(v) => void recolourBow(v)} brand={swatches} />
+          <StudioColour label="Picked layer colour (also used for new stars, arrow and pin)" value={shapeColour} onChange={setLayerColour} brand={swatches} />
+          <StudioColour label="Post colour" value={bg} onChange={setBg} brand={swatches} />
+          <StudioColour label="Text colour" value={textColour} onChange={applyTextColour} brand={swatches} />
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <label className="flex items-center gap-2"><span className="text-white/60">Post colour</span><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} className="h-8 w-10 bg-transparent" /></label>
-            <label className="flex items-center gap-2"><span className="text-white/60">Text colour</span><input type="color" value={textColour} onChange={(e) => applyTextColour(e.target.value)} className="h-8 w-10 bg-transparent" /></label>
             <label className="flex items-center gap-2"><span className="text-white/60">Lift</span><input type="range" min={0} max={2} step={0.1} value={lift} onChange={(e) => applyLift(Number(e.target.value))} /></label>
+            {selected && nameOf(selected).startsWith("Finish") && <label className="flex items-center gap-2"><span className="text-white/60">Finish strength</span><input type="range" min={0.05} max={1} step={0.05} value={selected.opacity ?? 1} onChange={(e) => setStrength(Number(e.target.value))} /></label>}
           </div>
-          <p className="text-xs text-white/50">Pick a layer, then Text colour changes its words and Lift changes how far it floats off the post.</p>
+          <p className="text-xs text-white/50">Pick a layer, then its colour row changes it straight away, and Lift changes how far it floats off the post. Tick Shiny on any colour for a metallic version, or choose a metal.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold text-white/80">Depth and finishes</h3>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <button className={btn} onClick={() => void behindHead()}>Text behind her head</button>
+            <button className={btn} onClick={() => void offFace()}>Keep text off her face</button>
+            <button className={btn} onClick={removeCutout}>Remove cut-out</button>
+            <span className="text-white/60 ml-2">Finish</span>
+            {(Object.keys(FINISH_LABELS) as FinishId[]).map((f) => <button key={f} className={btn} onClick={() => addFinish(f)}>{FINISH_LABELS[f]}</button>)}
+          </div>
+          <p className="text-xs text-white/50">Text behind her head cuts her out of the full bleed photo and lays her over the words (the first cut takes a few seconds). Foil takes the picked colour if it is metallic, gold if not. Pick a finish layer to change its strength.</p>
         </section>
 
         <section className="space-y-2">

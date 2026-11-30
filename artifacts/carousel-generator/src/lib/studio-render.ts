@@ -26,14 +26,15 @@ export const STUDIO_LOOKS: StudioLook[] = ["serif", "classic", "framed"];
 export const LOOK_LABELS: Record<StudioLook, string> = { classic: "Classic", serif: "Serif centre", framed: "Framed print" };
 
 export type StudioJson = Record<string, unknown>;
-export type LayerKind = "flat" | "bg" | "text" | "bow" | "logo";
+export type LayerKind = "flat" | "bg" | "text" | "bow" | "logo" | "front";
 
 type Named = FabricObject & { layerName?: string };
 const nameOf = (o: FabricObject) => (o as Named).layerName || "";
 
 // Which of the four reel layers a drawn layer belongs to. Anything not text, bow or logo is part of the background.
-export function kindOfLayer(name: string): "text" | "bow" | "logo" | "bg" {
+export function kindOfLayer(name: string): "text" | "bow" | "logo" | "bg" | "front" {
   if (name.startsWith("Text")) return "text";
+  if (name.startsWith("Cutout")) return "front"; // the person cut out of the photo, so words can run behind her head
   if (name.startsWith("Bow")) return "bow";
   if (name.startsWith("Logo")) return "logo";
   return "bg";
@@ -51,11 +52,17 @@ export async function loadFontsFor(json: StudioJson) {
   await Promise.all([...fams].map((f) => document.fonts.load(`400 40px "${f}"`).catch(() => [])));
 }
 
+// The client's logo is always the very top layer, so nothing ever covers it.
+export function keepLogoFront(sc: { getObjects(): FabricObject[]; bringObjectToFront(o: FabricObject): unknown }) {
+  for (const o of sc.getObjects().filter((x) => nameOf(x).startsWith("Logo"))) sc.bringObjectToFront(o);
+}
+
 export async function renderJson(json: StudioJson, kind: LayerKind = "flat"): Promise<HTMLCanvasElement> {
   const sc = new StaticCanvas(undefined, { width: STUDIO_W, height: STUDIO_H });
   try {
     await loadFontsFor(json);
     await sc.loadFromJSON(json);
+    keepLogoFront(sc);
     if (kind !== "flat") {
       for (const o of sc.getObjects()) {
         if (kindOfLayer(nameOf(o)) !== kind) o.set({ visible: false });
@@ -186,6 +193,8 @@ export async function buildDefaultJson(photo: string | null, hook: string, logo:
 // Gives every post in a batch the look of one post: the photo layers take that post's own photo (sized to suit it) and the hook layer takes its own words.
 export function applyLook(look: StudioJson, photo: { url: string; w: number; h: number } | null, hook: string): StudioJson {
   const copy = JSON.parse(JSON.stringify(look)) as { objects?: Record<string, unknown>[] };
+  // A cut-out belongs to the one photo it was made from, so it is not copied onto the other posts.
+  if (copy.objects) copy.objects = copy.objects.filter((o) => String(o.layerName || "") !== "Cutout");
   for (const o of copy.objects ?? []) {
     const n = String(o.layerName || "");
     if (photo && (n === "Photo" || n === "Backdrop" || n === "Framed photo")) {
@@ -199,6 +208,41 @@ export function applyLook(look: StudioJson, photo: { url: string; w: number; h: 
       o.left = cx - (photo.w * s) / 2; o.top = cy - (photo.h * s) / 2;
     }
     if (n === "Text (hook)") { const was = String(o.text || ""); o.text = /[A-Z]/.test(was) && was === was.toUpperCase() ? hook.toUpperCase() : hook; o.fontSize = hookSize(hook); }
+  }
+  return copy as StudioJson;
+}
+
+// Remix: reshuffles how a post is arranged and leaves what is on it alone. The framed print, the words and the stickers each land somewhere new and turn a little,
+// so a batch of posts from the same photos never ends up looking the same. The photo, the cut-out, the finishes and the logo stay put, and locked layers are never touched.
+export function remixJson(json: StudioJson, rnd: () => number = Math.random): StudioJson {
+  const copy = JSON.parse(JSON.stringify(json)) as { objects?: Record<string, unknown>[] };
+  const R = (a: number, b: number) => a + rnd() * (b - a);
+  const pick = <T,>(l: T[]) => l[Math.floor(rnd() * l.length)];
+  for (const o of copy.objects ?? []) {
+    if (o.selectable === false) continue;
+    const n = String(o.layerName || "");
+    const ow = (Number(o.width) || 0) * (Number(o.scaleX) || 1), oh = (Number(o.height) || 0) * (Number(o.scaleY) || 1);
+    const offx = o.originX === "center" ? ow / 2 : o.originX === "right" ? ow : 0;
+    const offy = o.originY === "center" ? oh / 2 : o.originY === "bottom" ? oh : 0;
+    const place = (cx: number, cy: number) => { o.left = cx - ow / 2 + offx; o.top = cy - oh / 2 + offy; };
+    const cxNow = (Number(o.left) || 0) - offx + ow / 2, cyNow = (Number(o.top) || 0) - offy + oh / 2;
+    const clampX = (cx: number) => Math.min(STUDIO_W - Math.min(ow, STUDIO_W) / 2 - 40, Math.max(Math.min(ow, STUDIO_W) / 2 + 40, cx));
+    const clampY = (cy: number) => Math.min(STUDIO_H - Math.min(oh, STUDIO_H) / 2 - 60, Math.max(Math.min(oh, STUDIO_H) / 2 + 60, cy));
+    if (n === "Framed photo") {
+      o.angle = R(-7, 7);
+      place(clampX(STUDIO_W / 2 + R(-130, 130)), clampY(STUDIO_H * 0.42 + R(-110, 110)));
+    } else if (n.startsWith("Text")) {
+      const where = pick(["left", "center", "right"] as const);
+      o.textAlign = where;
+      const cx = where === "left" ? 80 + ow / 2 : where === "right" ? STUDIO_W - 80 - ow / 2 : STUDIO_W / 2;
+      place(cx, clampY(STUDIO_H * pick([0.2, 0.5, 0.78]) + R(-30, 30)));
+    } else if (n.startsWith("Bow")) {
+      o.angle = (Number(o.angle) || 0) + R(-4, 4);
+      place(cxNow, clampY(cyNow + R(-140, 140)));
+    } else if (/^(Star|Arrow|Pin|Tape|Highlighter|Paper card)/.test(n)) {
+      o.angle = R(-35, 35);
+      place(clampX(R(0.15, 0.85) * STUDIO_W), clampY(R(0.15, 0.85) * STUDIO_H));
+    }
   }
   return copy as StudioJson;
 }
