@@ -4,7 +4,7 @@ import { usePresets } from "@/lib/use-presets";
 import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { HOOKS, fillArea, fillName, fillTreatment } from "@/lib/hook-bank";
 import { StudioEditor, type StudioEditorHandle } from "@/components/studio-editor";
-import { applyLook, buildDefaultJson, makeStoryCanvas, renderJson, thumbOf, type StudioJson } from "@/lib/studio-render";
+import { LOOK_LABELS, STUDIO_LOOKS, applyLook, buildDefaultJson, makeStoryCanvas, renderJson, thumbOf, type StudioJson, type StudioLook } from "@/lib/studio-render";
 import { uploadPngs } from "@/lib/month-engine";
 import { makeRiseReel } from "@/lib/reel";
 import { fontById } from "@/lib/suite-fonts";
@@ -25,8 +25,11 @@ type Out = "" | "bank" | "scheduled";
 type SPost = {
   id: string; hook: string; photo: string | null; json: StudioJson | null; thumb: string;
   caption: string; post: Out; story: Out; reel: Out; reelUrl: string; reelKind: string; when: string; reelWhen: string;
+  look: StudioLook; isReel: boolean; reelMotion: Reelkind;
 };
 type Reelkind = "rise" | SparkleStyle;
+// The month plan: out of every 4 posts the first is a Monday reel and the other three (Wednesday, Friday, Sunday) are different looks. The four Monday reels each get their own motion.
+const REEL_MOTIONS: Reelkind[] = ["rise", "gold", "twinkle", "pink"];
 
 // Pictures from the approved library live on another address, so each one is copied once into the browser first. That keeps the canvas clean to save.
 const localCache = new Map<string, Promise<string>>();
@@ -78,7 +81,7 @@ export default function StudioTab() {
   const [startDay, setStartDay] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 1); return dayInput(d); });
   const [slotTime, setSlotTime] = useState(POST_TIME);
   const [alsoStory, setAlsoStory] = useState(true);
-  const [motion, setMotion] = useState<Reelkind>("rise");
+  const [plan, setPlan] = useState(true);
   const [big, setBig] = useState("");
   // The font this client chose on the Font Lab form, so the hooks start in it.
   const [clientFont, setClientFont] = useState<{ id: string; upper: boolean } | null>(null);
@@ -145,8 +148,11 @@ export default function StudioTab() {
         setBusy(`Setting up post ${k + 1} of ${texts.length}...`);
         const photo = photos.length ? photos[k % photos.length] : null;
         const local = photo ? await resolve(photo) : null;
-        const json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined);
-        made.push({ id: `s${Date.now()}-${k}`, hook, photo, json, thumb: thumbOf(await renderJson(json)), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "" });
+        // With the plan on, every 4th post (1st, 5th, 9th, 13th) is a Monday reel. The rest rotate through the looks so a month never looks samey.
+        const isReel = plan && k % 4 === 0;
+        const look: StudioLook = !plan ? "classic" : isReel ? "serif" : STUDIO_LOOKS[(k - Math.floor(k / 4) - 1) % STUDIO_LOOKS.length];
+        const json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined, look);
+        made.push({ id: `s${Date.now()}-${k}`, hook, photo, json, thumb: thumbOf(await renderJson(json)), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look, isReel, reelMotion: REEL_MOTIONS[Math.floor(k / 4) % REEL_MOTIONS.length] });
       }
       setPosts(made);
       setI(0);
@@ -284,15 +290,23 @@ export default function StudioTab() {
     patch(cur.id, { story: iso ? "scheduled" : "bank" });
     toast.success(iso ? "Story scheduled" : "Story is in the Client Bank");
   });
-  const makeReel = () => cur?.json && run("Making the reel (this can take a minute)...", async () => {
+  async function reelFor(p: SPost): Promise<string> {
     let url: string;
-    if (motion === "rise") {
-      const [bg, text, bow, logo] = await Promise.all((["bg", "text", "bow", "logo"] as const).map((k) => renderJson(cur.json!, k)));
+    if (p.reelMotion === "rise") {
+      const [bg, text, bow, logo] = await Promise.all((["bg", "text", "bow", "logo"] as const).map((k) => renderJson(p.json!, k)));
       url = await makeRiseReel({ bg, text, bow, logo });
     } else {
-      url = (await sparkleSlides([await renderJson(cur.json!)], motion, "medium"))[0];
+      url = (await sparkleSlides([await renderJson(p.json!)], p.reelMotion, "medium"))[0];
     }
-    patch(cur.id, { reelUrl: url, reelKind: motion === "rise" ? "Rising text" : SPARKLE_STYLE_LABELS[motion], reel: "" });
+    patch(p.id, { reelUrl: url, reelKind: p.reelMotion === "rise" ? "Rising text" : SPARKLE_STYLE_LABELS[p.reelMotion], reel: "" });
+    return url;
+  }
+  const makeReel = () => cur?.json && run("Making the reel (this can take a minute)...", async () => { await reelFor(cur); });
+  // Makes the reel for each Monday post that does not have one yet.
+  const makeMondayReels = () => run("Making the Monday reels...", async () => {
+    const todo = posts.filter((p) => p.isReel && p.json && !p.reelUrl);
+    for (const [k, p] of todo.entries()) { setBusy(`Making Monday reel ${k + 1} of ${todo.length} (this can take a minute each)...`); await reelFor(p); }
+    toast.success(todo.length ? "The Monday reels are ready" : "Every Monday reel is already made");
   });
   const doReel = (mode: "bank" | "schedule") => cur && run(mode === "bank" ? "Sending the reel to the Client Bank..." : "Scheduling the reel...", async () => {
     if (mode === "schedule" && !cur.reelWhen) throw new Error("Pick a date and time for the reel first");
@@ -300,23 +314,32 @@ export default function StudioTab() {
     patch(cur.id, { reel: mode === "bank" ? "bank" : "scheduled" });
     toast.success(mode === "bank" ? "Reel is in the Client Bank" : "Reel scheduled");
   });
-  const scheduleAll = () => run("Scheduling every waiting post...", async () => {
-    const list = posts.filter((p) => p.post === "" && p.json);
-    if (!list.length) throw new Error("No posts are waiting");
+  const waiting = (p: SPost) => (p.isReel ? p.reel === "" : p.post === "");
+  const scheduleAll = () => run("Scheduling everything waiting...", async () => {
+    const list = posts.map((p, idx) => ({ p, idx })).filter(({ p }) => p.json && waiting(p));
+    if (!list.length) throw new Error("Nothing is waiting");
+    // With the plan on, the slots start on a Monday so the 1st, 5th, 9th and 13th posts (the reels) land on Mondays.
     const start = new Date(`${startDay}T00:00:00`);
+    if (plan) while (start.getDay() !== 1) start.setDate(start.getDate() + 1);
     const [hh, mm] = slotTime.split(":").map(Number);
     let done = 0;
-    for (const [k, p] of list.entries()) {
-      const slot = nthPostingSlot(start, k);
+    for (const [k, { p, idx }] of list.entries()) {
+      const slot = nthPostingSlot(start, plan ? idx : k);
       slot.setHours(hh || 19, mm || 0, 0, 0);
       try {
-        await sendPost(p, slot.toISOString());
-        patch(p.id, { post: "scheduled", when: localInput(slot) });
-        if (alsoStory && p.story === "") { await sendStory(p, new Date(slot.getTime() - 5 * 60000).toISOString()); patch(p.id, { story: "scheduled" }); }
+        if (p.isReel) {
+          const url = p.reelUrl || (setBusy(`Making the reel for post ${idx + 1}...`), await reelFor(p));
+          await sendReel({ ...p, reelUrl: url }, slot.toISOString());
+          patch(p.id, { reel: "scheduled", reelWhen: localInput(slot), when: localInput(slot) });
+        } else {
+          await sendPost(p, slot.toISOString());
+          patch(p.id, { post: "scheduled", when: localInput(slot) });
+          if (alsoStory && p.story === "") { await sendStory(p, new Date(slot.getTime() - 5 * 60000).toISOString()); patch(p.id, { story: "scheduled" }); }
+        }
         done++;
       } catch (e) { toast.error(`Stopped after ${done}: ${e instanceof Error ? e.message : "something failed"}`); break; }
     }
-    if (done) toast.success(`${done} scheduled on Monday, Wednesday, Friday and Sunday`);
+    if (done) toast.success(plan ? `${done} scheduled: reels on Monday, posts on Wednesday, Friday and Sunday` : `${done} scheduled on Monday, Wednesday, Friday and Sunday`);
   });
   const downloadPng = () => cur?.json && run("Saving...", async () => {
     const a = document.createElement("a");
@@ -419,6 +442,7 @@ export default function StudioTab() {
                 <textarea value={own} onChange={(e) => setOwn(e.target.value)} rows={3} className={`${input} w-full`} /></label>
             </section>
 
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={plan} onChange={(e) => setPlan(e.target.checked)} className="mt-1 accent-pink-500" /><span>Plan it as a month. Out of every 4 posts, 1 is a Monday reel (each with its own motion) and the other 3 are for Wednesday, Friday and Sunday in different looks: Instrument Serif centred on a full bleed photo, the classic lower hook, and a framed print on a blurred backdrop.</span></label>
             <button className={primary} disabled={!!busy || !preset || !total} onClick={() => void start()}>Start tarting up {total || ""} {total === 1 ? "post" : "posts"}</button>
           </div>
         )}
@@ -427,13 +451,14 @@ export default function StudioTab() {
           <div className="space-y-4">
             <div className="flex gap-2 overflow-x-auto pb-1">
               {posts.map((p, n) => (
-                <button key={p.id} type="button" onClick={() => goTo(n)} className={`shrink-0 rounded overflow-hidden border-2 ${n === i ? "border-pink-500" : "border-white/15"}`}>
+                <button key={p.id} type="button" onClick={() => goTo(n)} className={`shrink-0 relative rounded overflow-hidden border-2 ${n === i ? "border-pink-500" : "border-white/15"}`}>
                   <img src={p.thumb} alt={`Post ${n + 1}`} className="w-16 h-20 object-cover max-w-none block" />
+                  {p.isReel && <span className="absolute top-0 inset-x-0 bg-pink-500 text-[10px] text-center">Mon reel</span>}
                 </button>
               ))}
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex-1 min-w-[16rem] space-y-1"><span className="block text-xs text-white/50">Post {i + 1} of {posts.length}: the hook on this post</span>
+              <label className="flex-1 min-w-[16rem] space-y-1"><span className="block text-xs text-white/50">Post {i + 1} of {posts.length}{cur.isReel ? " (Monday reel)" : ""} · {LOOK_LABELS[cur.look]}: the hook on this post</span>
                 <textarea value={cur.hook} rows={2} onChange={(e) => { patch(cur.id, { hook: e.target.value }); editorRef.current?.setHook(e.target.value); }} className={`${input} w-full`} /></label>
               <button className={btn} disabled={i === 0} onClick={() => goTo(i - 1)}>Previous</button>
               <button className={btn} disabled={i >= posts.length - 1} onClick={() => goTo(i + 1)}>Next post</button>
@@ -457,7 +482,7 @@ export default function StudioTab() {
               {posts.map((p, n) => (
                 <button key={p.id} type="button" onClick={() => setI(n)} className={`shrink-0 relative rounded overflow-hidden border-2 ${n === i ? "border-pink-500" : p.post === "scheduled" ? "border-pink-300/70" : p.post === "bank" ? "border-white/60" : "border-white/15"}`}>
                   <img src={p.thumb} alt={`Post ${n + 1}`} className="w-16 h-20 object-cover max-w-none block" />
-                  <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[10px] text-center">{n + 1} {p.post ? (p.post === "bank" ? "bank" : "sched") : ""}</span>
+                  <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[10px] text-center">{n + 1} {p.isReel ? "reel" : ""} {(p.isReel ? p.reel : p.post) ? ((p.isReel ? p.reel : p.post) === "bank" ? "bank" : "sched") : ""}</span>
                 </button>
               ))}
             </div>
@@ -498,7 +523,7 @@ export default function StudioTab() {
                 <section className="space-y-2">
                   <h2 className="text-sm font-semibold text-white/80">Animate it as a reel <span className="text-white/40 font-normal">· {badge(cur.reel)}</span></h2>
                   <div className="flex gap-2 flex-wrap items-center">
-                    <select value={motion} onChange={(e) => setMotion(e.target.value as Reelkind)} className={input}>
+                    <select value={cur.reelMotion} onChange={(e) => patch(cur.id, { reelMotion: e.target.value as Reelkind })} className={input}>
                       <option value="rise">Text rises up the screen</option>
                       {(Object.keys(SPARKLE_STYLE_LABELS) as SparkleStyle[]).map((s) => <option key={s} value={s}>{SPARKLE_STYLE_LABELS[s]}</option>)}
                     </select>
@@ -523,14 +548,15 @@ export default function StudioTab() {
 
             <section className="rounded border-2 border-pink-500 p-3 space-y-2">
               <h2 className="font-semibold">Schedule all</h2>
-              <p className="text-sm text-white/70">Every waiting post goes out on Monday, Wednesday, Friday and Sunday in order, starting from the day below. It does not look at what is already booked, so start after your last booked day.</p>
+              <p className="text-sm text-white/70">{plan ? "Every Monday is a reel, then the posts go out Wednesday, Friday and Sunday, starting from the first Monday on or after the day below." : "Every waiting post goes out on Monday, Wednesday, Friday and Sunday in order, starting from the day below."} It does not look at what is already booked, so start after your last booked day.</p>
               <div className="flex gap-3 flex-wrap items-end">
                 <label className="space-y-1"><span className="block text-xs text-white/50">Start from</span><input type="date" value={startDay} onChange={(e) => setStartDay(e.target.value)} className={input} /></label>
                 <label className="space-y-1"><span className="block text-xs text-white/50">Time</span><input type="time" value={slotTime} onChange={(e) => setSlotTime(e.target.value)} className={input} /></label>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={alsoStory} onChange={(e) => setAlsoStory(e.target.checked)} className="accent-pink-500" />Share each one to story too</label>
-                <button className={primary} disabled={!!busy || !posts.some((p) => p.post === "")} onClick={() => void scheduleAll()}>Schedule all {posts.filter((p) => p.post === "").length} waiting</button>
+                {plan && posts.some((p) => p.isReel) && <button className={btn} disabled={!!busy} onClick={() => void makeMondayReels()}>Make the Monday reels first</button>}
+                <button className={primary} disabled={!!busy || !posts.some(waiting)} onClick={() => void scheduleAll()}>Schedule all {posts.filter(waiting).length} waiting</button>
               </div>
-              {posts.some((p) => p.post === "" && !p.caption.trim()) && <p className="text-xs text-pink-300">Some posts have no caption yet. Press Write every caption first.</p>}
+              {posts.some((p) => waiting(p) && !p.caption.trim()) && <p className="text-xs text-pink-300">Some posts have no caption yet. Press Write every caption first.</p>}
             </section>
           </div>
         )}
