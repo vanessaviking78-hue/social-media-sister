@@ -1019,9 +1019,24 @@ const HOMEOFFICE_PRESETS: PhotoStudioPreset[] = [
   { id: "ho-10", name: "Pink Rolodex", hasColour: false },
 ];
 
+const SELFIES_PRESETS: PhotoStudioPreset[] = [
+  { id: "sf-01", name: "Clinic Scrubs Mirror", hasColour: false },
+  { id: "sf-02", name: "Bathroom Mirror Glow", hasColour: false },
+  { id: "sf-03", name: "Full Length Outfit Check", hasColour: false },
+  { id: "sf-04", name: "Dressing Room Mirror", hasColour: false },
+  { id: "sf-05", name: "Hallway Mirror Dash", hasColour: false },
+  { id: "sf-06", name: "Lift Mirror Selfie", hasColour: false },
+  { id: "sf-07", name: "Gym Mirror Selfie", hasColour: false },
+  { id: "sf-08", name: "Coat and Scarf Selfie", hasColour: false },
+  { id: "sf-09", name: "Getting Ready Selfie", hasColour: false },
+  { id: "sf-10", name: "Clinic Mirror Behind Desk", hasColour: false },
+  { id: "sf-11", name: "Evening Out Mirror", hasColour: false },
+  { id: "sf-12", name: "Casual Sunday Mirror", hasColour: false },
+];
+
 const TEXTBLAZE_GROUPS = ["LUXURY XMAS", "CLIENT SHOTS", "DAVID BAILEY-ESQUE", "LIFESTYLE", "AI PHOTOSHOOTS", "CLINICAL JAN"];
 
-const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
+const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...SELFIES_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
 const findPreset = (id: string) => ALL_PRESETS.find((p) => p.id === id);
 
 const ASPECT_OPTIONS: { value: AspectRatio; label: string }[] = [
@@ -1247,7 +1262,7 @@ export default function AiPortraitStudio() {
   };
 
   const [activeGender, setActiveGender]   = useState<"women" | "men">("women");
-  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
+  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "selfies" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
   const [mixSelected, setMixSelected] = useState<Set<string>>(new Set(MIX_PRESETS.map((p) => p.id)));
   const [mixMonth, setMixMonth] = useState(MIX_MONTHS[new Date().getMonth()]);
   const [mixStyle, setMixStyle] = useState(MIX_STYLES[0].value);
@@ -2056,6 +2071,7 @@ export default function AiPortraitStudio() {
                 { key: "decnew", label: "DECNEW" },
                 { key: "homeoffice", label: "HOME OFFICE" },
                 { key: "xmasdecs", label: "XMAS DECS" },
+                { key: "selfies", label: "SELFIES" },
                 { key: "xmas", label: "XMAS" },
                 { key: "xmascouples", label: "XMAS COUPLES" },
                 { key: "casual", label: "CASUAL" },
@@ -3196,6 +3212,63 @@ export default function AiPortraitStudio() {
 </div>
 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
   {HOMEOFFICE_PRESETS.map((preset) => {
+    const isSelected = selectedPresets.has(preset.id);
+    return (
+      <div
+        key={preset.id}
+        className={`rounded-lg border p-3 cursor-pointer select-none transition-all ${
+          isSelected ? "border-violet-500/70 bg-violet-500/10" : "border-border/30 hover:border-border/60 hover:bg-muted/20"
+        }`}
+        onClick={() => togglePreset(preset.id)}
+      >
+        <div className="flex items-start gap-2.5">
+          <div className={`mt-0.5 w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center transition-colors ${
+            isSelected ? "bg-violet-500 border-violet-500" : "border-border/50"
+          }`}>
+            {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium leading-snug">{preset.name}</p>
+            {preset.defaultColour && (
+              <Badge variant="outline" className="mt-1 text-[10px] px-1.5 py-0 border-violet-500/30 text-violet-400">
+                colour
+              </Badge>
+            )}
+            {preset.defaultColour && isSelected && (
+              <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="text"
+                  value={presetColours[preset.id] ?? ""}
+                  onChange={(e) => setPresetColours((prev) => ({ ...prev, [preset.id]: e.target.value }))}
+                  placeholder={`colour (default ${preset.defaultColour})`}
+                  className="w-full h-7 rounded border border-border/40 bg-background px-2 text-xs"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  })}
+</div>
+</>
+)}
+
+{activeSection === "selfies" && (
+<>
+<p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">SELFIES</p>
+<p className="text-xs text-muted-foreground mb-3">Twelve mirror selfies of the client in different outfits and settings. Face lock and hyper realism are on.</p>
+<div className="mb-4" onClick={(e) => e.stopPropagation()}>
+  <button
+    type="button"
+    className="text-[11px] underline text-muted-foreground"
+    onClick={() => setSelectedPresets((prev) => { const n = new Set(prev); SELFIES_PRESETS.forEach((p) => n.add(p.id)); return n; })}
+  >
+    Select all {SELFIES_PRESETS.length}
+  </button>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+  {SELFIES_PRESETS.map((preset) => {
     const isSelected = selectedPresets.has(preset.id);
     return (
       <div
