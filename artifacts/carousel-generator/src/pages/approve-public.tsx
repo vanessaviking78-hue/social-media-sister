@@ -17,10 +17,10 @@ export default function ApprovePublic({ token }: { token: string }) {
   const [noteInputs, setNoteInputs] = useState<Record<number, string>>({});
   const [submittingId, setSubmittingId] = useState<number | null>(null);
 
-  const handleAction = async (imageId: number, status: Exclude<ApprovalImageStatus, "pending">) => {
+  const handleAction = async (imageId: number, status: Exclude<ApprovalImageStatus, "pending">, existingNote = "") => {
     setSubmittingId(imageId);
     try {
-      await updateImage.mutateAsync({ imageId, status, clientNote: noteInputs[imageId] || "" });
+      await updateImage.mutateAsync({ imageId, status, clientNote: noteInputs[imageId] ?? existingNote });
     } catch {
     } finally {
       setSubmittingId(null);
@@ -118,36 +118,8 @@ export default function ApprovePublic({ token }: { token: string }) {
                   )}
                 </div>
                 <div className="p-4">
-                  {isPending ? (
-                    <>
-                      <textarea
-                        className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-sm text-white placeholder-zinc-500 resize-none mb-3 focus:outline-none focus:border-pink-500"
-                        rows={2}
-                        placeholder="Leave a note (optional)"
-                        value={noteInputs[img.id] || ""}
-                        onChange={(e) => setNoteInputs((prev) => ({ ...prev, [img.id]: e.target.value }))}
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                          disabled={submittingId === img.id}
-                          onClick={() => handleAction(img.id, IMG_APPROVED)}
-                        >
-                          {submittingId === img.id ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
-                          Approve
-                        </Button>
-                        <Button
-                          className="flex-1 bg-red-600 hover:bg-red-700 text-white"
-                          disabled={submittingId === img.id}
-                          onClick={() => handleAction(img.id, IMG_REJECTED)}
-                        >
-                          {submittingId === img.id ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <XCircle className="w-4 h-4 mr-1" />}
-                          Reject
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-sm">
+                  {!isPending && (
+                    <div className="text-sm mb-3">
                       <div className={`flex items-center gap-2 font-medium ${isApproved ? "text-green-400" : "text-red-400"}`}>
                         {isApproved ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
                         {isApproved ? "Approved" : "Rejected"}
@@ -155,6 +127,35 @@ export default function ApprovePublic({ token }: { token: string }) {
                       {img.clientNote && <p className="text-zinc-400 mt-1 italic">"{img.clientNote}"</p>}
                     </div>
                   )}
+                  <textarea
+                    className="w-full bg-zinc-800 border border-zinc-700 rounded-lg p-3 text-sm text-white placeholder-zinc-500 resize-none mb-3 focus:outline-none focus:border-pink-500"
+                    rows={2}
+                    placeholder={isPending ? "Leave a note (optional)" : "Change your mind? Leave a new note (optional)"}
+                    value={noteInputs[img.id] ?? ""}
+                    onChange={(e) => setNoteInputs((prev) => ({ ...prev, [img.id]: e.target.value }))}
+                  />
+                  <div className="flex gap-2">
+                    {!isApproved && (
+                      <Button
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                        disabled={submittingId === img.id}
+                        onClick={() => handleAction(img.id, IMG_APPROVED, img.clientNote)}
+                      >
+                        {submittingId === img.id ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
+                        Approve
+                      </Button>
+                    )}
+                    {!isRejected && (
+                      <Button
+                        className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+                        disabled={submittingId === img.id}
+                        onClick={() => handleAction(img.id, IMG_REJECTED, img.clientNote)}
+                      >
+                        {submittingId === img.id ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <XCircle className="w-4 h-4 mr-1" />}
+                        Reject
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
