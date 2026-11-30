@@ -12,6 +12,7 @@ import { buildPrompt, buildCustomPrompt, buildPhotoStudioPrompt, buildTextOnlyPr
 import { TEXTBLAZE_PRESETS } from "./textblazePresets";
 import { DECNEW_PRESETS } from "./decnewPresets";
 import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
+import { SELFIES_PRESETS } from "./selfiesPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
 // "Add approved photos" next to their name with no review step. One batch per client, repeats are skipped.
@@ -271,6 +272,7 @@ export async function processPortraitJob(
         TEXTBLAZE_PRESETS.find((p) => p.id === cfg.id) ??
         DECNEW_PRESETS.find((p) => p.id === cfg.id) ??
         HOMEOFFICE_PRESETS.find((p) => p.id === cfg.id) ??
+        SELFIES_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
