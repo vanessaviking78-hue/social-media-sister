@@ -196,7 +196,13 @@ export default function CyberStudio() {
     }
     return out;
   }, [pics, lib]);
-  const clinicianPhotos = useMemo(() => [...clin, ...(preset?.clientPhotoUrl && !clin.length ? [preset.clientPhotoUrl] : [])], [clin, preset?.clientPhotoUrl]);
+  const clinicianPhotos = useMemo(() => {
+    const marked = [...clin, ...(preset?.clientPhotoUrl && !clin.length ? [preset.clientPhotoUrl] : [])];
+    if (marked.length) return marked;
+    // Nothing marked yet: use the ticked approved photos so the build never stops.
+    const approved = poolAll.filter((p) => p.kind === "approved").map((p) => p.url);
+    return approved.length ? approved : poolAll.map((p) => p.url);
+  }, [clin, preset?.clientPhotoUrl, poolAll]);
 
   const palette = useMemo(() => {
     const pal = clientPalette(preset?.accentColor);
@@ -223,7 +229,7 @@ export default function CyberStudio() {
     if (!preset) return;
     if (chosen.length === 0) { toast.error("Tick some hooks first"); return; }
     if (poolAll.length < 3) { toast.error("Tick at least 3 photos first"); return; }
-    if (!clinicianPhotos.length) { toast.error("Mark one approved photo as the clinician, so slide 7 has her in it"); return; }
+    if (!clin.length && !preset.clientPhotoUrl) toast.message("No clinician photo marked, so slide 7 uses one of your ticked photos. Mark one to put the clinician on slide 7.");
     try {
       const copy = new Map<string, { slides: string[]; cta: string; caption: string }>();
       const items = chosen.map((h) => ({ id: h.id, category: h.category, hook: h.text, treatment: h.treatment }));
