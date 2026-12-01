@@ -155,7 +155,7 @@ export default function SocialsJillClient() {
             <p>Every piece of work I do sits under the umbrella of consumer psychology. I think about why people stop scrolling, why they trust a business and why they finally press the button. I don't post images and hope for the best.</p>
 
             <h2>Written in your voice</h2>
-            <p>No AI slop here. Every post reads as human, because every client's work is written in their own brand voice. That might be "ey up duck" colloquial, super high brow professional, or anywhere in between. Nobody should be able to spot that AI was involved.</p>
+            <p>No AI slop here. Every post reads as human, because every client's work is written in their own brand voice. That might be "ey up duck" colloquial, super high brow professional, or anywhere in between. Nobody should be able to spot that AI was involved. Everything I write is made with feeling, facts and friendliness.</p>
 
             <h2>Newer or smaller business?</h2>
             <p>Just say so when you get in touch. There is a development rate for businesses in their infancy, and we can talk it through.</p>
