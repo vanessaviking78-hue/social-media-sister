@@ -1309,6 +1309,7 @@ const [chatCount, setChatCount] = useState(0);
 const [inboxCount, setInboxCount] = useState(0);
 const [freeWaiting, setFreeWaiting] = useState(0);
 const [creditLow, setCreditLow] = useState(false);
+const [, navigate] = useLocation();
 const [query, setQuery] = useState("");
 const [showTucked, setShowTucked] = useState(false);
 const [activeGroup, setActiveGroup] = useState<"notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">("notes");
@@ -1464,6 +1465,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
 {[
 { key: "notes", label: "Notes", icon: FileText },
+{ key: "studio", label: "Studio", icon: Wand2, href: "/studio" },
 { key: "today", label: "Today & Clients" },
 { key: "admin", label: "Admin" },
 { key: "content", label: "Content Creation", icon: Wand2 },
@@ -1478,7 +1480,7 @@ return (
 <button
 key={tab.key}
 type="button"
-onClick={() => setActiveGroup(tab.key as typeof activeGroup)}
+onClick={() => { if ("href" in tab && tab.href) { navigate(tab.href); return; } setActiveGroup(tab.key as typeof activeGroup); }}
 className="p-4 text-left transition-all duration-200 hover:-translate-y-1"
 style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", border: "4px solid #000", borderRadius: 4, boxShadow: on ? "6px 6px 0 #000" : "6px 6px 0 #ff1f8e", fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: "1rem", }}
 >
