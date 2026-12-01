@@ -15,6 +15,7 @@ const CSS = `
 .jp h2 { display:inline-block; font-size:clamp(26px,5vw,38px); line-height:1.05; border-bottom:6px solid ${PINK}; padding-bottom:6px; margin:52px 0 18px; }
 .jp p, .jp li { font-size:18px; line-height:1.5; margin:0 0 14px; font-weight:700; }
 .jp-by { font-weight:900 !important; text-transform:uppercase; letter-spacing:.14em; font-size:14px !important; color:#ff1f8e; margin:0 0 18px !important; }
+.jp-photo { display:block; width:100%; height:auto; margin:6px 0 26px; border-bottom:8px solid #ff1f8e; }
 .jp-lead { font-size:clamp(19px,3.4vw,23px) !important; max-width:680px; }
 .jp-opt { border-left:8px solid ${PINK}; padding:2px 0 2px 16px; margin:0 0 18px; }
 .jp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:18px 0; }
@@ -45,6 +46,7 @@ export default function JillProp() {
           Social Media Strategy for small to medium <span>enterprises.</span>
         </h1>
         <p className="jp-by">By Vanessa Wormald, The Very Vanessa Media Group</p>
+        <img className="jp-photo" src="/jillprop-vanessa.jpg" alt="Vanessa Wormald at her desk with The Cyber Suite on screen" />
         <p className="jp-lead">
           Three ways for the businesses you look after to get their social media sorted, with room for you to flex the price and earn 10% on every one that signs.
         </p>
