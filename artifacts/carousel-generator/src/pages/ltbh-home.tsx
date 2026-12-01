@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
 const BASE = import.meta.env.BASE_URL;
@@ -10,6 +11,10 @@ const TILES = [
 ];
 
 export default function LtbhHome() {
+  const [people, setPeople] = useState<{ slug: string; name: string; role: string }[]>([]);
+  useEffect(() => {
+    fetch(`${BASE}api/bandmembers`).then((r) => r.json()).then((d) => setPeople((d as { people?: { slug: string; name: string; role: string }[] }).people ?? [])).catch(() => undefined);
+  }, []);
   return (
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
@@ -26,6 +31,16 @@ export default function LtbhHome() {
             </Link>
           ))}
         </div>
+        {people.length > 0 && (
+          <div className="space-y-3">
+            <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: GREEN }}>Who has sent their answers</h2>
+            <div className="flex flex-wrap gap-2">
+              {people.map((p) => (
+                <Link key={p.slug} href={`/ltbh_${p.slug}`} className="rounded-full border-2 border-black px-4 py-2 font-bold hover:bg-neutral-50">{p.name}{p.role === "manager" ? " (manager)" : ""}</Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

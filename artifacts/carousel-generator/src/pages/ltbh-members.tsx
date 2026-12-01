@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, Plus } from "lucide-react";
+import { Camera, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const BASE = import.meta.env.BASE_URL;
 const GREEN = "#1fc22b";
-const KEY = "ltbh-members-v1";
+const KEY = "ltbh-members-v2";
 
 const BAND_QS = [
   "How did the band start, and what is the story behind the name?",
@@ -35,51 +35,65 @@ const MEMBER_QS = [
   "Is there anything about you I should keep out of the content?",
 ];
 
-type Member = { name: string; answers: Record<string, string> };
-type Store = { band: Record<string, string>; members: Member[] };
+const MEMBERS = 10;
+// Tab 0 is the shared band tab, 1 to 10 are the members, 11 is Jill the manager.
+const MANAGER = MEMBERS + 1;
+type Tab = { name: string; answers: Record<string, string>; photos: string[] };
+const blank = (): Tab[] => Array.from({ length: MEMBERS + 2 }, (_, i) => ({ name: i === MANAGER ? "Jill" : "", answers: {}, photos: [] }));
 
-const blank = (): Store => ({ band: {}, members: Array.from({ length: 5 }, () => ({ name: "", answers: {} })) });
-
-// LET THERE BE HOUSE BAND MEMBERS at /bandmembers. A tab for the band, then one tab for each member to tell me about themselves.
+// LET THERE BE HOUSE BAND MEMBERS at /bandmembers. One link for everyone: a tab for the band, ten for the members and one for Jill.
+// Each tab is saved under that person's own name and gets its own page at /ltbh_<name>.
 export default function LtbhMembers() {
-  const [store, setStore] = useState<Store>(blank);
+  const [tabs, setTabs] = useState<Tab[]>(blank);
   const [tab, setTab] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     document.title = "Let There Be House Band Members";
     try {
-      const s = JSON.parse(localStorage.getItem(KEY) || "null") as Store | null;
-      if (s && s.band && Array.isArray(s.members)) setStore(s);
+      const s = JSON.parse(localStorage.getItem(KEY) || "null") as Tab[] | null;
+      if (Array.isArray(s) && s.length === MEMBERS + 2) setTabs(s);
     } catch { /* start empty */ }
   }, []);
 
-  const update = (fn: (s: Store) => Store) => {
-    setStore((s) => {
-      const n = fn(s);
+  const update = (fn: (t: Tab[]) => Tab[]) => {
+    setTabs((t) => {
+      const n = fn(t);
       try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* ignore */ }
       return n;
     });
   };
+  const patch = (p: Partial<Tab>) => update((t) => t.map((x, i) => (i === tab ? { ...x, ...p } : x)));
 
   const qs = tab === 0 ? BAND_QS : MEMBER_QS;
-  const current = tab === 0 ? store.band : store.members[tab - 1]?.answers ?? {};
-  const name = tab === 0 ? "" : store.members[tab - 1]?.name ?? "";
+  const cur = tabs[tab];
+  const setAnswer = (q: string, v: string) => patch({ answers: { ...cur.answers, [q]: v } });
 
-  const setAnswer = (q: string, v: string) =>
-    update((s) => tab === 0
-      ? { ...s, band: { ...s.band, [q]: v } }
-      : { ...s, members: s.members.map((m, i) => (i === tab - 1 ? { ...m, answers: { ...m.answers, [q]: v } } : m)) });
-
-  const setName = (v: string) => update((s) => ({ ...s, members: s.members.map((m, i) => (i === tab - 1 ? { ...m, name: v } : m)) }));
-  const addMember = () => update((s) => (s.members.length >= 20 ? s : { ...s, members: [...s.members, { name: "", answers: {} }] }));
+  const addPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("image", file);
+      const r = await fetch(`${BASE}api/bandmembers/photo`, { method: "POST", body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((d as { error?: string }).error || "Could not upload");
+      patch({ photos: [...cur.photos, (d as { url: string }).url].slice(0, 3) });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not upload, please try again");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const send = async () => {
     setSaving(true);
     try {
-      const answers = qs.map((question) => ({ question, answer: current[question] || "" }));
-      const r = await fetch(`${BASE}api/bandmembers`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slot: tab, name, answers }) });
+      const kind = tab === 0 ? "band" : tab === MANAGER ? "manager" : "member";
+      const answers = qs.map((question) => ({ question, answer: cur.answers[question] || "" }));
+      const r = await fetch(`${BASE}api/bandmembers`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, name: cur.name, answers, photos: cur.photos }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((d as { error?: string }).error || "Could not save");
       setSent((x) => ({ ...x, [tab]: true }));
@@ -91,7 +105,7 @@ export default function LtbhMembers() {
     }
   };
 
-  const label = (i: number) => (i === 0 ? "The band" : store.members[i - 1]?.name.trim() || `Member ${i}`);
+  const label = (i: number) => (i === 0 ? "The band" : i === MANAGER ? `${tabs[i].name.trim() || "Jill"} (manager)` : tabs[i].name.trim() || `Member ${i}`);
 
   return (
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
@@ -100,27 +114,41 @@ export default function LtbhMembers() {
           <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-20 h-20 rounded-xl object-cover border-2 border-black" />
           <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: GREEN }}>Band Members</span></h1>
         </div>
-        <p className="text-black/70">Start on The band tab, then tap your own name tab and tell me about yourself. Type your name at the top of your tab. Each tab is sent on its own with the button at the bottom.</p>
+        <p className="text-black/70">Tap a free tab, type your name at the top, then tell me about yourself. Add three photos at the bottom and press send. Your answers are saved under your own name.</p>
         <div className="flex flex-wrap gap-2">
-          {Array.from({ length: store.members.length + 1 }, (_, i) => (
+          {tabs.map((_, i) => (
             <button key={i} type="button" onClick={() => setTab(i)} className="rounded-full border-2 border-black px-4 py-2 font-bold flex items-center gap-1" style={tab === i ? { background: GREEN, borderColor: GREEN, color: "#000" } : { background: "#fff" }}>
               {sent[i] && <Check className="w-4 h-4" />}{label(i)}
             </button>
           ))}
-          <button type="button" onClick={addMember} className="rounded-full border-2 border-dashed border-black px-4 py-2 font-bold flex items-center gap-1"><Plus className="w-4 h-4" /> Add member</button>
         </div>
         {tab > 0 && (
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full rounded-lg border-2 border-black p-3 text-lg font-bold" />
+          <input value={cur.name} onChange={(e) => patch({ name: e.target.value })} placeholder="Your name" className="w-full rounded-lg border-2 border-black p-3 text-lg font-bold" />
         )}
         {qs.map((q, i) => (
           <div key={tab + "-" + i} className="space-y-2">
             <label htmlFor={`m${tab}-${i}`} className="block font-bold">{q}</label>
-            <textarea id={`m${tab}-${i}`} value={current[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = GREEN)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
+            <textarea id={`m${tab}-${i}`} value={cur.answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = GREEN)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
           </div>
         ))}
+        {tab > 0 && (
+          <div className="space-y-3">
+            <div className="font-bold">Add 3 photos of yourself. Performing, or just everyday you, both are perfect.</div>
+            <div className="grid grid-cols-3 gap-3">
+              {[0, 1, 2].map((i) => (
+                <label key={i} className="aspect-square rounded-xl border-2 border-dashed border-black flex items-center justify-center overflow-hidden cursor-pointer bg-neutral-100">
+                  {cur.photos[i] ? <img src={`${BASE}${cur.photos[i].replace(/^\//, "")}`} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" /> : <Camera className="w-8 h-8" style={{ color: GREEN }} />}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading || i > cur.photos.length} onChange={(e) => { void addPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                </label>
+              ))}
+            </div>
+            {cur.photos.length > 0 && <button type="button" className="text-sm underline" onClick={() => patch({ photos: cur.photos.slice(0, -1) })}>Remove the last photo</button>}
+            {uploading && <div className="text-sm flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Uploading</div>}
+          </div>
+        )}
       </div>
       <div className="fixed bottom-0 inset-x-0 bg-white border-t-[3px] border-black p-3 flex justify-center">
-        <button disabled={saving} onClick={() => void send()} className="rounded-full text-white font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: "#16a34a" }}>
+        <button disabled={saving || uploading} onClick={() => void send()} className="rounded-full text-white font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: "#16a34a" }}>
           {saving && <Loader2 className="w-5 h-5 animate-spin" />} {tab === 0 ? "Send the band answers" : "Send my answers"}
         </button>
       </div>

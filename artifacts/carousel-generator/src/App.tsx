@@ -133,6 +133,7 @@ import FontLabForm from "@/pages/fontlab-form";
 import LtbhForm from "@/pages/ltbh-form";
 import LtbhMembers from "@/pages/ltbh-members";
 import LtbhHome from "@/pages/ltbh-home";
+import LtbhPerson from "@/pages/ltbh-person";
 import ClientTreatments from "@/pages/client-treatments";
 import EditorialPosts from "@/pages/editorial-posts";
 import ContentPreview from "@/pages/content-preview";
@@ -526,6 +527,7 @@ function AppContent() {
   const isSuitsHome = location === "/suits";
   const isTipsHome = location === "/tips";
   const isLtbhHome = location === "/ltbh";
+  const isLtbhPerson = location.startsWith("/ltbh_") && location.length > 6;
 
   if (isMetaOAuth) {
     return <MetaOAuthResult />;
@@ -607,6 +609,9 @@ function AppContent() {
   }
   if (isLtbhHome) {
     return <LtbhHome />;
+  }
+  if (isLtbhPerson) {
+    return <LtbhPerson slug={location.slice(6)} />;
   }
   if (isTipsHome) {
     return <TipsHacksHome />;
