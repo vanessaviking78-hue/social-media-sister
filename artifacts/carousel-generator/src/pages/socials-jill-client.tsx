@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // cybersuite.com/socialsjillclienttab: the page Jill hands to the businesses she introduces.
 // Explains the packages (no prices), the free content day for Yorkshire businesses, About Vanessa and a Contact Vanessa form.
@@ -22,7 +22,8 @@ const CSS = `
 .sj-by { font-weight:900 !important; text-transform:uppercase; letter-spacing:.14em; font-size:14px !important; color:${PINK}; margin:0 0 18px !important; }
 .sj-photo { display:block; width:100%; height:auto; margin:6px 0 26px; border-bottom:8px solid ${PINK}; }
 .sj-lead { font-size:clamp(19px,3.4vw,23px) !important; max-width:680px; }
-.sj-tabs { display:flex; gap:0; margin:8px 0 6px; border-bottom:6px solid ${INK}; flex-wrap:wrap; }
+.sj-tabs { display:flex; gap:0; margin:8px 0 6px; border-bottom:6px solid ${INK}; flex-wrap:wrap; position:sticky; top:0; z-index:5; background:#fff; }
+.sj-sec { scroll-margin-top:70px; }
 .sj-tab { background:#fff; color:${INK}; border:0; padding:14px 20px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; font-size:15px; cursor:pointer; }
 .sj-tab.on { background:${INK}; color:${PINK}; }
 .sj-card { border-left:8px solid ${PINK}; padding:2px 0 2px 16px; margin:0 0 22px; }
@@ -57,13 +58,7 @@ const BIO: string[] = [
 ];
 
 export default function SocialsJillClient() {
-  const initial: Tab = (() => {
-    try {
-      const h = window.location.hash.replace("#", "");
-      return h === "contact" || h === "about" ? (h as Tab) : "packages";
-    } catch { return "packages"; }
-  })();
-  const [tab, setTab] = useState<Tab>(initial);
+  const [tab, setTab] = useState<Tab>("packages");
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
   const [email, setEmail] = useState("");
@@ -77,8 +72,33 @@ export default function SocialsJillClient() {
   const go = (t: Tab) => {
     setTab(t);
     try { window.history.replaceState(null, "", t === "packages" ? window.location.pathname : `#${t}`); } catch { /* ignore */ }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const el = document.getElementById(`sj-${t}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // Everything lives on one page. The tabs are shortcuts that scroll to each part,
+  // and a link ending in #about or #contact lands straight there.
+  useEffect(() => {
+    try {
+      const h = window.location.hash.replace("#", "");
+      if (h === "about" || h === "contact") setTimeout(() => go(h as Tab), 350);
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const ids: Tab[] = ["packages", "about", "contact"];
+    const onScroll = () => {
+      let current: Tab = "packages";
+      for (const id of ids) {
+        const el = document.getElementById(`sj-${id}`);
+        if (el && el.getBoundingClientRect().top <= 120) current = id;
+      }
+      setTab(current);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const ready = name.trim() && business.trim() && email.trim();
 
@@ -94,7 +114,7 @@ export default function SocialsJillClient() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
       setDone(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.getElementById("sj-contact")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
@@ -115,7 +135,7 @@ export default function SocialsJillClient() {
           Social Media Strategy for small to medium <span>enterprises.</span>
         </h1>
         <p className="sj-by">By Vanessa Wormald, The Very Vanessa Media Group</p>
-        {tab !== "about" && <img className="sj-photo" src="/jillprop-vanessa.jpg" alt="Vanessa Wormald at her desk with The Cyber Suite on screen" />}
+        <img className="sj-photo" src="/jillprop-vanessa.jpg" alt="Vanessa Wormald at her desk with The Cyber Suite on screen" />
 
         <div className="sj-tabs">
           <button className={`sj-tab ${tab === "packages" ? "on" : ""}`} onClick={() => go("packages")}>The packages</button>
@@ -123,8 +143,7 @@ export default function SocialsJillClient() {
           <button className={`sj-tab ${tab === "contact" ? "on" : ""}`} onClick={() => go("contact")}>Contact Vanessa</button>
         </div>
 
-        {tab === "packages" && (
-          <div>
+        <div id="sj-packages" className="sj-sec">
             <p className="sj-lead" style={{ marginTop: 22 }}>
               You know that social media job that sits on the to do list and never moves? There are three ways to get it off your plate, and every one starts with me spending time in your business so I learn how you really talk.
             </p>
@@ -161,21 +180,16 @@ export default function SocialsJillClient() {
             <p>Just say so when you get in touch. There is a development rate for businesses in their infancy, and we can talk it through.</p>
 
             <button className="sj-send" onClick={() => go("contact")}>Contact Vanessa</button>
-          </div>
-        )}
+        </div>
 
-        {tab === "about" && (
-          <div>
-            <h2 style={{ marginTop: 28 }}>About Vanessa</h2>
-            <img className="sj-photo" src="/jillprop-vanessa.jpg" alt="Vanessa Wormald at her desk with The Cyber Suite on screen" />
+        <div id="sj-about" className="sj-sec">
+            <h2>About Vanessa</h2>
             {BIO.map((para, i) => (<p key={i}>{para}</p>))}
             <button className="sj-send" onClick={() => go("contact")}>Contact Vanessa</button>
-          </div>
-        )}
+        </div>
 
-        {tab === "contact" && (
-          <div>
-            <h2 style={{ marginTop: 28 }}>Contact Vanessa</h2>
+        <div id="sj-contact" className="sj-sec">
+            <h2>Contact Vanessa</h2>
             {done ? (
               <div className="sj-pink"><p>Thank you. Your enquiry has gone straight to me and I will be in touch very soon. Vanessa x</p></div>
             ) : (
@@ -199,8 +213,7 @@ export default function SocialsJillClient() {
                 <button className="sj-send" disabled={!ready || busy} onClick={submit}>{busy ? "Sending" : "Send to Vanessa"}</button>
               </div>
             )}
-          </div>
-        )}
+        </div>
 
         <div className="sj-foot">Social Media Sister, part of the Very Vanessa Media Group</div>
       </div>
