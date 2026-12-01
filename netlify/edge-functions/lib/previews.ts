@@ -361,5 +361,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "title": "Let There Be House Details Form",
   "desc": "A few quick details so the socials start off exactly right.",
   "img": "/ltbh-logo.jpg"
+ },
+ {
+  "id": "bandmembers",
+  "paths": [
+   "/bandmembers"
+  ],
+  "title": "Let There Be House Band Members",
+  "desc": "Tell me about you so the socials sound like the band.",
+  "img": "/ltbh-logo.jpg"
  }
 ];
