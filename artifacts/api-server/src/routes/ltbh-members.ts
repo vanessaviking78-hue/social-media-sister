@@ -12,7 +12,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
 
 let ready: Promise<unknown> | null = null;
-function ensureTable(): Promise<unknown> {
+export function ensureTable(): Promise<unknown> {
   if (!ready) {
     ready = db.execute(sql`
       CREATE TABLE IF NOT EXISTS ltbh_people (
@@ -23,7 +23,8 @@ function ensureTable(): Promise<unknown> {
         photos JSONB NOT NULL DEFAULT '[]'::jsonb,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
-    `).catch((e) => { ready = null; throw e; });
+    `).then(() => db.execute(sql`ALTER TABLE ltbh_people ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ`))
+      .catch((e) => { ready = null; throw e; });
   }
   return ready;
 }
@@ -94,10 +95,21 @@ router.post("/bandmembers", async (req: Request, res: Response) => {
 router.get("/bandmembers", async (_req: Request, res: Response) => {
   try {
     await ensureTable();
-    const r = await db.execute(sql`SELECT slug, display_name, role, photos, updated_at FROM ltbh_people ORDER BY role DESC, display_name`);
-    res.json({ people: (r.rows as { slug: string; display_name: string; role: string; photos: unknown; updated_at: string }[]).map((x) => ({ slug: x.slug, name: x.display_name, role: x.role, photo: Array.isArray(x.photos) ? String(x.photos[0] ?? "") : "", updatedAt: x.updated_at })) });
+    const r = await db.execute(sql`SELECT slug, display_name, role, photos, updated_at, (seen_at IS NULL OR updated_at > seen_at) AS unseen FROM ltbh_people ORDER BY role DESC, display_name`);
+    res.json({ people: (r.rows as { slug: string; display_name: string; role: string; photos: unknown; updated_at: string; unseen: boolean }[]).map((x) => ({ slug: x.slug, name: x.display_name, role: x.role, photo: Array.isArray(x.photos) ? String(x.photos[0] ?? "") : "", updatedAt: x.updated_at, unseen: !!x.unseen })) });
   } catch (e) {
     res.status(500).json({ error: e instanceof Error ? e.message : "Could not load" });
+  }
+});
+
+router.post("/bandmembers/:slug/seen", async (req: Request, res: Response) => {
+  try {
+    await ensureTable();
+    const slug = slugOf(String(req.params.slug ?? ""));
+    await db.execute(sql`UPDATE ltbh_people SET seen_at = NOW() WHERE slug = ${slug}`);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not update" });
   }
 });
 

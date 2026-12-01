@@ -13,7 +13,7 @@ export default function LtbhPerson({ slug }: { slug: string }) {
   useEffect(() => {
     setP(null); setErr("");
     fetch(`${BASE}api/bandmembers/${encodeURIComponent(slug)}`)
-      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Nothing here yet"); setP(d as Person); })
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Nothing here yet"); setP(d as Person); fetch(`${BASE}api/bandmembers/${encodeURIComponent(slug)}/seen`, { method: "POST" }).catch(() => undefined); })
       .catch((e) => setErr(e instanceof Error ? e.message : "Nothing here yet"));
   }, [slug]);
   return (
