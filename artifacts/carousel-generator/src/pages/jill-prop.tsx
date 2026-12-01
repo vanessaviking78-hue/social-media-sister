@@ -136,7 +136,7 @@ export default function JillProp() {
           <li>A written guide the whole team can use</li>
           <li>DM scripts and engagement techniques (in Train Your Team and Authority)</li>
           <li>A monthly check in on Growth, Authority and Cyber Suite contracts</li>
-          <li>Support by message when something stumps them</li>
+          <li>Full business support by WhatsApp during working hours, included in every package</li>
         </ul>
 
         <h2>What is not included</h2>

@@ -176,6 +176,9 @@ export default function SocialsJillClient() {
             <h2>Written in your voice</h2>
             <p>No AI slop here. Every post reads as human, because every client's work is written in their own brand voice. That might be "ey up duck" colloquial, super high brow professional, or anywhere in between. Nobody should be able to spot that AI was involved. Everything I write is made with feeling, facts and friendliness.</p>
 
+            <h2>Support when you need it</h2>
+            <p>Every package includes full business support by WhatsApp during working hours. If something stumps you, send me a message.</p>
+
             <h2>Newer or smaller business?</h2>
             <p>Just say so when you get in touch. There is a development rate for businesses in their infancy, and we can talk it through.</p>
 
