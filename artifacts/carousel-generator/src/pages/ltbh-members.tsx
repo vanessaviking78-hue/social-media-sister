@@ -21,19 +21,38 @@ const BAND_QS = [
   "What should I never post about, joke about or show?",
 ];
 
-const MEMBER_QS = [
-  "What do you play or do in the band, and how long have you been doing it?",
-  "How did you get into music in the first place?",
-  "What is the funniest or most chaotic thing that has happened to you on stage?",
-  "What do you do before every gig to get ready?",
-  "What is your favourite song to play live, and what is the song you secretly get sick of?",
-  "What do you do when you are not playing music?",
-  "Tell me something about you that most fans would be surprised to know.",
-  "How do you feel about being on camera: photos, reels, talking to the lens, or none of the above?",
-  "What would you like fans to know about you?",
-  "Which are your own social handles, and are you happy for me to tag you?",
-  "Is there anything about you I should keep out of the content?",
+const MEMBER_SECTIONS: [string, string[]][] = [
+  ["About you", [
+    "How old are you, if you are happy for us to share it?",
+    "What year would we find you in your clubbing prime?",
+  ]],
+  ["How you got into music", [
+    "What is your earliest music memory? Where were you and who was there?",
+    "What was the first tune that made you fall for house music?",
+    "What was the first gig or club night you went to? What do you still remember about it?",
+    "Who first got you playing or singing, and what did they teach you?",
+    "What is the story behind how you joined Let There Be House!?",
+  ]],
+  ["Behind the scenes with the band", [
+    "Which song in the set do you most look forward to playing live, and why?",
+    "What is the funniest thing that has happened to you on stage?",
+    "Who in the band would you trust to DJ your birthday, and what would they open with?",
+    "What do you always take to a gig that has absolutely nothing to do with music?",
+    "What would the rest of the band say is your most predictable habit?",
+    "What would people who have only seen you on stage be surprised to learn about you?",
+  ]],
+  ["The old-school house questions", [
+    "If you could go back to one club, one year and one night, where are we going?",
+    "What is the one house tune you would play to someone who says they do not like house?",
+    "Which record from your collection would you never lend to anyone?",
+    "What did you wear clubbing in the 90s that you would need paying to wear now? Bonus points for photographic evidence.",
+    "Which dancefloor rule would you bring back from the 90s?",
+    "What is your most controversial music opinion? The one you would happily argue the toss over.",
+    "You have got three tunes to get an empty dancefloor moving. What are you playing, in order?",
+    "What tune would get you on the dancefloor even if you had already put your coat on?",
+  ]],
 ];
+const MEMBER_QS = MEMBER_SECTIONS.flatMap(([, q]) => q);
 
 const MEMBERS = 10;
 // Tab 0 is the shared band tab, 1 to 10 are the members, 11 is Jill the manager.
@@ -111,7 +130,7 @@ export default function LtbhMembers() {
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
       <div className="max-w-3xl mx-auto px-4 py-8 pb-32 space-y-6">
         <div className="flex items-center gap-4">
-          <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-20 h-20 rounded-xl object-cover border-2 border-black" />
+          <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl object-cover border-2 border-black" />
           <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: GREEN }}>Band Members</span></h1>
         </div>
         <p className="text-black/70">Tap a free tab, type your name at the top, then tell me about yourself. Add three photos at the bottom and press send. Your answers are saved under your own name.</p>
@@ -125,15 +144,23 @@ export default function LtbhMembers() {
         {tab > 0 && (
           <input value={cur.name} onChange={(e) => patch({ name: e.target.value })} placeholder="Your name" className="w-full rounded-lg border-2 border-black p-3 text-lg font-bold" />
         )}
-        {qs.map((q, i) => (
-          <div key={tab + "-" + i} className="space-y-2">
-            <label htmlFor={`m${tab}-${i}`} className="block font-bold">{q}</label>
-            <textarea id={`m${tab}-${i}`} value={cur.answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = GREEN)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
-          </div>
-        ))}
+        {(tab === 0 ? [["", BAND_QS] as [string, string[]]] : MEMBER_SECTIONS).map(([title, list], si, all) => {
+          const offset = all.slice(0, si).reduce((n, [, l]) => n + l.length, 0);
+          return (
+            <section key={tab + "-" + si} className="space-y-5">
+              {title && <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: GREEN }}>{title}</h2>}
+              {list.map((q, i) => (
+                <div key={q} className="space-y-2">
+                  <label htmlFor={`m${tab}-${offset + i}`} className="block font-bold">{tab > 0 ? `${offset + i + 1}. ` : ""}{q}</label>
+                  <textarea id={`m${tab}-${offset + i}`} value={cur.answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = GREEN)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
+                </div>
+              ))}
+            </section>
+          );
+        })}
         {tab > 0 && (
           <div className="space-y-3">
-            <div className="font-bold">Add 3 photos of yourself. Performing, or just everyday you, both are perfect.</div>
+            <div className="font-bold">Add 3 photos of yourself here, on stage or off.</div>
             <div className="grid grid-cols-3 gap-3">
               {[0, 1, 2].map((i) => (
                 <label key={i} className="aspect-square rounded-xl border-2 border-dashed border-black flex items-center justify-center overflow-hidden cursor-pointer bg-neutral-100">
