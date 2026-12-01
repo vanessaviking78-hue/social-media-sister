@@ -24,7 +24,7 @@ const DEFAULT_MIX: Record<Cat, number> = { educational: 5, funny: 4, stoic: 3, t
 type Hook = { id: string; category: Cat; treatment: string; text: string };
 type Pic = { url: string; kind: "approved" | "treatment"; treatment?: string };
 type Look = { titleFont?: string; subFont?: string; box?: string; title?: string; sub?: string; hi?: string };
-type Made = { look: Look; subs: string[]; id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
+type Made = { look: Look; subs: string[]; id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; format: "carousel" | "static"; sent: "" | "bank" | "scheduled" };
 const SLIDE_NAMES = ["1 Cover", "2", "3", "4", "5", "6", "7 Call to action"];
 const SCHEMES: [string, string][] = [["auto", "Their own colours"], ["gold", "Black and gold (metallic)"], ["silver", "Black and silver (metallic)"], ["rosegold", "Black and rose gold (metallic)"], ["champagne", "Black and champagne (metallic)"], ["bronze", "Black and bronze (metallic)"], ["copper", "Black and copper (metallic)"], ["blue", "Black and metallic blue"], ["own-metal", "Their colour, made metallic"]];
 const luma = (hex: string) => { const n = parseInt(hex.replace("#", ""), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
@@ -115,6 +115,7 @@ export default function CyberStudio() {
   const [clin, setClin] = useState<string[]>([]); // approved photos marked as the clinician
   const [clientFont, setClientFont] = useState<{ id: string; upper: boolean } | null>(null);
   const [made, setMade] = useState<Made[]>([]);
+  const [format, setFormat] = useState<"carousel" | "static">("carousel");
   const [open, setOpen] = useState<string | null>(null);
   const [startDay, setStartDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [scheme, setScheme] = useState("auto");
@@ -264,7 +265,7 @@ export default function CyberStudio() {
           setBusy(`Post ${k + 1} of ${chosen.length}: slide ${i + 1} of 7...`);
           slides.push(await drawSlide(i, texts, subs, photos, coverDef, k, look));
         }
-        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, subs, look, photos, coverId: coverDef.id, seed: k, state: "keep", sent: "" });
+        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, subs, look, photos, coverId: coverDef.id, seed: k, state: "keep", format, sent: "" });
         setMade([...out]);
       }
       const nu = [...used, ...chosen.map((h) => h.text)];
@@ -310,9 +311,10 @@ export default function CyberStudio() {
   const changeLook = (lk: Look) => { setLook(lk); if (preset) lsSet(`cs-look-${preset.id}`, lk); };
 
   async function send(m: Made, iso?: string) {
-    const urls = await uploadPngs(m.slides, m.slides.map((_, i) => `cyberstudio-${m.id}-${i + 1}.jpg`));
+    const sendSlides = m.format === "static" ? m.slides.slice(0, 1) : m.slides;
+    const urls = await uploadPngs(sendSlides, sendSlides.map((_, i) => `cyberstudio-${m.id}-${i + 1}.jpg`));
     const content = { caption: m.caption, title: `${m.hook.text.slice(0, 48)} · ${preset!.name}`, platforms: ["instagram"], imageUrls: urls, sourceTool: "cyberstudio" };
-    const body = iso ? { postType: "carousel", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "carousel", content, status: "draft" };
+    const body = iso ? { postType: m.format === "static" ? "single-image" : "carousel", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: m.format === "static" ? "single-image" : "carousel", content, status: "draft" };
     const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, presetId: preset!.id }) });
     if (!r.ok) { const e = await r.json().catch(() => ({ error: "Failed" })); throw new Error(e.error || "Could not send it"); }
   }
@@ -454,6 +456,11 @@ export default function CyberStudio() {
       {preset && (
         <div className={card}>
           <div className="font-semibold mb-2">4. Make them</div>
+          <div className="flex items-center gap-2 mb-3 text-sm">
+            <span className="text-white/60">Posts are carousels. Make them:</span>
+            <button className={format === "carousel" ? primary : btn} onClick={() => setFormat("carousel")}>Carousels</button>
+            <button className={format === "static" ? primary : btn} onClick={() => setFormat("static")}>Static (cover only)</button>
+          </div>
           <button className={primary} disabled={!!busy} onClick={() => void build()}>Make {chosen.length || total} carousels</button>
           {busy && <span className="ml-3 text-sm text-pink-200">{busy}</span>}
         </div>
@@ -468,6 +475,7 @@ export default function CyberStudio() {
                 <img src={m.slides[0]} alt="" className="w-full rounded cursor-pointer" onClick={() => setOpen(m.id)} />
                 <div className="flex justify-between items-center mt-1 text-xs">
                   <span>{m.sent === "bank" ? "In the bank" : m.sent === "scheduled" ? "Scheduled" : ""}</span>
+                  <button className="underline" onClick={() => patchMade(m.id, { format: m.format === "static" ? "carousel" : "static" })}>{m.format === "static" ? "Static" : "Carousel"}</button>
                   <button className="underline" onClick={() => setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, state: x.state === "keep" ? "drop" : "keep" } : x)))}>{m.state === "keep" ? "Drop" : "Keep"}</button>
                 </div>
               </div>
