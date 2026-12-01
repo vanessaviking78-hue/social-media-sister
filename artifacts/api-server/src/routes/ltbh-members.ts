@@ -94,8 +94,8 @@ router.post("/bandmembers", async (req: Request, res: Response) => {
 router.get("/bandmembers", async (_req: Request, res: Response) => {
   try {
     await ensureTable();
-    const r = await db.execute(sql`SELECT slug, display_name, role, updated_at FROM ltbh_people ORDER BY role DESC, display_name`);
-    res.json({ people: (r.rows as { slug: string; display_name: string; role: string; updated_at: string }[]).map((x) => ({ slug: x.slug, name: x.display_name, role: x.role, updatedAt: x.updated_at })) });
+    const r = await db.execute(sql`SELECT slug, display_name, role, photos, updated_at FROM ltbh_people ORDER BY role DESC, display_name`);
+    res.json({ people: (r.rows as { slug: string; display_name: string; role: string; photos: unknown; updated_at: string }[]).map((x) => ({ slug: x.slug, name: x.display_name, role: x.role, photo: Array.isArray(x.photos) ? String(x.photos[0] ?? "") : "", updatedAt: x.updated_at })) });
   } catch (e) {
     res.status(500).json({ error: e instanceof Error ? e.message : "Could not load" });
   }

@@ -54,6 +54,17 @@ const MEMBER_SECTIONS: [string, string[]][] = [
 ];
 const MEMBER_QS = MEMBER_SECTIONS.flatMap(([, q]) => q);
 
+const JILL_SECTIONS: [string, string[]][] = [
+  ["Five questions for the manager", [
+    "How did you end up managing Let There Be House!, and what made you want to get involved?",
+    "What is the one thing you do behind the scenes on gig night that the crowd would never guess?",
+    "What is the funniest thing you have had to sort out for the band five minutes before they went on?",
+    "If you could manage the band for one night at any club in the 90s, where would you book them and what tune would they open with?",
+    "What is the moment with this band that has made you proudest so far?",
+  ]],
+];
+const JILL_QS = JILL_SECTIONS.flatMap(([, q]) => q);
+
 const MEMBERS = 10;
 // Tab 0 is the shared band tab, 1 to 10 are the members, 11 is Jill the manager.
 const MANAGER = MEMBERS + 1;
@@ -86,7 +97,7 @@ export default function LtbhMembers() {
   };
   const patch = (p: Partial<Tab>) => update((t) => t.map((x, i) => (i === tab ? { ...x, ...p } : x)));
 
-  const qs = tab === 0 ? BAND_QS : MEMBER_QS;
+  const qs = tab === 0 ? BAND_QS : tab === MANAGER ? JILL_QS : MEMBER_QS;
   const cur = tabs[tab];
   const setAnswer = (q: string, v: string) => patch({ answers: { ...cur.answers, [q]: v } });
 
@@ -133,7 +144,7 @@ export default function LtbhMembers() {
           <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl object-cover border-2 border-black" />
           <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: GREEN }}>Band Members</span></h1>
         </div>
-        <p className="text-black/70">Tap a free tab, type your name at the top, then tell me about yourself. Add three photos at the bottom and press send. Your answers are saved under your own name.</p>
+        <p className="text-black/70">Tap a free tab, tell me your name, then tell me about yourself. Add three photos at the bottom and press send. Your answers are saved under your own name.</p>
         <div className="flex flex-wrap gap-2">
           {tabs.map((_, i) => (
             <button key={i} type="button" onClick={() => setTab(i)} className="rounded-full border-2 border-black px-4 py-2 font-bold flex items-center gap-1" style={tab === i ? { background: GREEN, borderColor: GREEN, color: "#000" } : { background: "#fff" }}>
@@ -142,9 +153,12 @@ export default function LtbhMembers() {
           ))}
         </div>
         {tab > 0 && (
-          <input value={cur.name} onChange={(e) => patch({ name: e.target.value })} placeholder="Your name" className="w-full rounded-lg border-2 border-black p-3 text-lg font-bold" />
+          <div className="space-y-2">
+            <label htmlFor={`name${tab}`} className="block font-bold">What is your name?</label>
+            <input id={`name${tab}`} value={cur.name} onChange={(e) => patch({ name: e.target.value })} placeholder="First name and surname" className="w-full rounded-lg border-2 border-black p-3 text-lg font-bold" />
+          </div>
         )}
-        {(tab === 0 ? [["", BAND_QS] as [string, string[]]] : MEMBER_SECTIONS).map(([title, list], si, all) => {
+        {(tab === 0 ? [["", BAND_QS] as [string, string[]]] : tab === MANAGER ? JILL_SECTIONS : MEMBER_SECTIONS).map(([title, list], si, all) => {
           const offset = all.slice(0, si).reduce((n, [, l]) => n + l.length, 0);
           return (
             <section key={tab + "-" + si} className="space-y-5">
