@@ -10,6 +10,7 @@ import {
 } from "./xmas-designs";
 import { LAYOUTS_A } from "./unique-layouts-a";
 import { LAYOUTS_B } from "./unique-layouts-b";
+import { finishLook } from "./unique-depth";
 import { washRgba, washAlpha } from "./slide-look";
 
 export { XW as W, XH as H };
@@ -225,6 +226,7 @@ export function drawUnique(ctx: Ctx, d: UniDrawInput): Slot[] {
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
   LAYOUTS[d.design](g);
+  finishLook(ctx);
   if (d.logo && d.logoPos && d.logoPos !== "off") drawLogo(g, d.logo, d.logoPos);
   ctx.restore();
   return g.slots;

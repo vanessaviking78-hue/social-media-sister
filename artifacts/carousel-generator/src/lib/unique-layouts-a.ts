@@ -1,7 +1,7 @@
 // Unique covers 1 to 12.
-import { HU, bg, drawPhoto, paper, paperclip, polaroid, rand, rgba, shade, tape, textBox, type G } from "./xmas-designs";
+import { HU, drawPhoto, rand, rgba, shade, textBox, type G } from "./xmas-designs";
 import { archPath, brush, hline, photoPaper } from "./halloween-designs";
-import { barcode, faint, framedPhoto, pin, redact, roundStamp, sheet, speckle, stampBox, tallWrap as hstack, tx, up } from "./unique-kit";
+import { bg, paper, paperclip, polaroid, tape, barcode, faint, framedPhoto, pin, redact, roundStamp, sheet, speckle, stampBox, tallWrap as hstack, tx, up } from "./unique-kit";
 
 type L = (g: G) => void;
 const W = 1080, H = 1350;
