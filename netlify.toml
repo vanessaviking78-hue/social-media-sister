@@ -50,6 +50,14 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/LTBHFORM"
+  function = "link-og"
+
+[[edge_functions]]
+  path = "/ltbhform"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/fontlab-form"
   function = "link-og"
 

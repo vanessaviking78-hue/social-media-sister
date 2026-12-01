@@ -130,6 +130,7 @@ import KnowMePublic from "@/pages/know-me-public";
 import Welcome from "@/pages/welcome";
 import TreatmentsForm from "@/pages/treatments-form";
 import FontLabForm from "@/pages/fontlab-form";
+import LtbhForm from "@/pages/ltbh-form";
 import ClientTreatments from "@/pages/client-treatments";
 import EditorialPosts from "@/pages/editorial-posts";
 import ContentPreview from "@/pages/content-preview";
@@ -427,6 +428,8 @@ function AppContent() {
   const [isWelcome, welcomeParams] = useRoute("/welcome/:token");
   const [isTreatmentsForm] = useRoute("/treatments-form");
   const [isFontForm] = useRoute("/fontlab-form");
+  const [isLtbhUpper] = useRoute("/LTBHFORM");
+  const [isLtbhLower] = useRoute("/ltbhform");
   const [isSubmit, submitParams] = useRoute("/submit/:token");
   const [isClientQuestion] = useRoute("/clientquestion");
   const [isShowcase, showcaseParams] = useRoute("/showcase/:token");
@@ -537,6 +540,9 @@ function AppContent() {
   }
   if (isFontForm) {
     return <FontLabForm />;
+  }
+  if (isLtbhUpper || isLtbhLower) {
+    return <LtbhForm />;
   }
   if (isWelcome && welcomeParams?.token) {
     return <Welcome token={welcomeParams.token} />;
