@@ -5,7 +5,9 @@ import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { HOOKS, fillArea, fillName, fillTreatment } from "@/lib/hook-bank";
 import { StudioEditor, type StudioEditorHandle } from "@/components/studio-editor";
 import { LOOK_LABELS, STUDIO_LOOKS, applyLook, buildDefaultJson, makeStoryCanvas, remixJson, renderJson, thumbOf, type StudioJson, type StudioLook } from "@/lib/studio-render";
-import { depthifyJson } from "@/lib/studio-depth";
+import { cutoutUrl, depthifyJson } from "@/lib/studio-depth";
+import { StudioStylePicker } from "@/components/studio-style-picker";
+import { buildStyleJson, clientPalette, renderStyle, styleNeedsCut, swapStyleLayer, type StyleDef } from "@/lib/studio-styles";
 import { uploadPngs } from "@/lib/month-engine";
 import { makeParallaxReel, makeRiseReel } from "@/lib/reel";
 import { fontById } from "@/lib/suite-fonts";
@@ -27,6 +29,7 @@ type SPost = {
   id: string; hook: string; photo: string | null; json: StudioJson | null; thumb: string;
   caption: string; post: Out; story: Out; reel: Out; reelUrl: string; reelKind: string; when: string; reelWhen: string;
   look: StudioLook; isReel: boolean; reelMotion: Reelkind;
+  styleId?: string; styleName?: string; hookDrawn?: string; // set when the post was made in one of the 150 styles
 };
 type Reelkind = "rise" | "parallax" | SparkleStyle;
 const MOTION_LABELS: Record<string, string> = { rise: "Rising text", parallax: "Parallax (the words slide behind her)" };
@@ -73,6 +76,8 @@ export default function StudioTab() {
   const raw = useRef<Record<string, string>>({}); // each picked hook as written, so [treatment] and [area] are filled when the posts are made
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploaded, setUploaded] = useState<string[]>([]);
+  const [pickedStyles, setPickedStyles] = useState<string[]>([]);
+  const [styleDefs, setStyleDefs] = useState<StyleDef[]>([]);
 
   const [posts, setPosts] = useState<SPost[]>([]);
   const [i, setI] = useState(0);
@@ -142,7 +147,9 @@ export default function StudioTab() {
   }, [search, season, theme, treatment, area, first]);
 
   const ownLines = own.split("\n").map((l) => l.trim()).filter(Boolean);
-  const total = picked.length + ownLines.length;
+  const fixedPicked = pickedStyles.map((id) => styleDefs.find((d) => d.id === id)).filter((d): d is StyleDef => !!d && d.mode === "fixed");
+  const hookStyles = pickedStyles.map((id) => styleDefs.find((d) => d.id === id)).filter((d): d is StyleDef => !!d && d.mode !== "fixed");
+  const total = picked.length + ownLines.length + fixedPicked.length;
   const foot = (preset?.captionFootnote || "").trim();
 
   const patch = (id: string, c: Partial<SPost>) => setPosts((l) => l.map((p) => (p.id === id ? { ...p, ...c } : p)));
@@ -153,13 +160,19 @@ export default function StudioTab() {
   // ---- Step 1 to 2: every post starts with its photo and its hook ----
   async function start() {
     if (!preset) { toast.error("Choose the client first"); return; }
-    if (!total) { toast.error("Pick at least one hook"); return; }
+    if (!total) { toast.error("Pick at least one hook or one treatment card"); return; }
     const texts = [
       ...picked.map((c) => fillName(fillArea(fillTreatment(raw.current[c] ?? HOOKS.find((h) => h.code === c)?.text ?? "", treatment), area), first)),
       ...ownLines,
     ];
     if (texts.some((t) => /\[(treatment|name)\]/i.test(t))) { toast.error("Some hooks need a treatment or the clinician's first name. Fill those in at the top first."); return; }
     const made: SPost[] = [];
+    const pal = clientPalette(preset.accentColor);
+    const drawStyle = async (def: StyleDef, hook: string, local: string | null) => {
+      const cut = local && styleNeedsCut(def) ? await cutoutUrl(local) : null;
+      return renderStyle(def, { photo: local, cut, hook, name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal });
+    };
+    const styleMotion = (m: Reelkind): Reelkind => (m === "rise" || m === "parallax" ? "gold" : m);
     try {
       const logo = preset.logoUrl ? await resolve(preset.logoUrl).catch(() => null) : null;
       for (const [k, hook] of texts.entries()) {
@@ -173,10 +186,26 @@ export default function StudioTab() {
         const others = STUDIO_LOOKS.filter((l) => l !== bestLook);
         const rotation: StudioLook[] = favour && bestLook ? [bestLook, others[0], bestLook, others[1]] : STUDIO_LOOKS;
         const look: StudioLook = !plan ? "classic" : isReel ? "serif" : rotation[n % rotation.length];
+        if (hookStyles.length) {
+          const def = hookStyles[k % hookStyles.length];
+          const canvas = await drawStyle(def, hook, local);
+          const sj = await buildStyleJson(canvas, def.name);
+          made.push({ id: `s${Date.now()}-${k}`, hook, photo, json: sj, thumb: thumbOf(canvas), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look: "classic", isReel, reelMotion: styleMotion(REEL_MOTIONS[Math.floor(k / 4) % REEL_MOTIONS.length]), styleId: def.id, styleName: def.name, hookDrawn: hook });
+          continue;
+        }
         let json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined, look);
         // Keep the words off her face, and on the Instrument Serif posts cut her out so the words run behind her head.
         if (local) json = await depthifyJson(json, { faceAware, behind: behind && look === "serif" });
         made.push({ id: `s${Date.now()}-${k}`, hook, photo, json, thumb: thumbOf(await renderJson(json)), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look, isReel, reelMotion: REEL_MOTIONS[Math.floor(k / 4) % REEL_MOTIONS.length] });
+      }
+      // Ready made treatment cards: each one picked is one more post, in its own wording.
+      for (const [j, def] of fixedPicked.entries()) {
+        setBusy(`Making treatment card ${j + 1} of ${fixedPicked.length}...`);
+        const photo = photos.length ? photos[(texts.length + j) % photos.length] : null;
+        const local = photo ? await resolve(photo) : null;
+        const fixedHook = texts[j % texts.length] ?? def.name;
+        const canvas = await drawStyle(def, fixedHook, local);
+        made.push({ id: `s${Date.now()}-t${j}`, hook: fixedHook, photo, json: await buildStyleJson(canvas, def.name), thumb: thumbOf(canvas), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look: "classic", isReel: false, reelMotion: "gold", styleId: def.id, styleName: def.name, hookDrawn: fixedHook });
       }
       setPosts(made);
       setI(0);
@@ -219,6 +248,20 @@ export default function StudioTab() {
     }
     setBusy("");
   }
+  // Redraws the open post in its style (or a different style) with the words now in the box. Anything she added on top stays.
+  const redrawStyle = (newId?: string) => cur && run("Redrawing the style...", async () => {
+    const def = styleDefs.find((d) => d.id === (newId || cur.styleId));
+    if (!def || !preset) return;
+    const pal = clientPalette(preset.accentColor);
+    const local = cur.photo ? await resolve(cur.photo) : null;
+    const cut = local && styleNeedsCut(def) ? await cutoutUrl(local) : null;
+    const canvas = await renderStyle(def, { photo: local, cut, hook: cur.hook, name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal });
+    const fresh = await buildStyleJson(canvas, def.name);
+    const next = swapStyleLayer(editorRef.current?.snapshot() ?? cur.json!, fresh);
+    patch(cur.id, { json: next, hookDrawn: cur.hook, styleId: def.id, styleName: def.name });
+    setRev((n) => n + 1);
+    await refreshThumb(cur.id, next);
+  });
   // Remix every post: each one is laid out a new way, so the whole batch stops looking alike.
   async function remixAll() {
     const next = snapshotInto(posts).map((p) => (p.json ? { ...p, json: remixJson(p.json) } : p));
@@ -288,7 +331,7 @@ export default function StudioTab() {
   const flatUrl = async (p: SPost) => (await uploadPngs([(await renderJson(p.json!)).toDataURL("image/jpeg", 0.93)], [`studio-${p.id}.jpg`]))[0];
   async function sendPost(p: SPost, iso?: string) {
     const url = await flatUrl(p);
-    const content = { caption: fullCaption(p), title: title(p), platforms: ["instagram"], imageUrls: [url], sourceTool: "studio", studioLook: p.look };
+    const content = { caption: fullCaption(p), title: title(p), platforms: ["instagram"], imageUrls: [url], sourceTool: "studio", studioLook: p.styleId ?? p.look };
     await postApi(iso ? { postType: "single-image", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "single-image", content, status: "draft" });
   }
   async function sendStory(p: SPost, iso?: string) {
@@ -298,7 +341,7 @@ export default function StudioTab() {
     await postApi(iso ? { postType: "story", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "story", content, status: "draft" });
   }
   async function sendReel(p: SPost, iso?: string) {
-    const content = { caption: fullCaption(p), title: `${title(p)} (reel)`, platforms: ["instagram"], videoUrl: p.reelUrl, sourceTool: "studio-reel", studioLook: p.look, studioMotion: p.reelMotion };
+    const content = { caption: fullCaption(p), title: `${title(p)} (reel)`, platforms: ["instagram"], videoUrl: p.reelUrl, sourceTool: "studio-reel", studioLook: p.styleId ?? p.look, studioMotion: p.reelMotion };
     await postApi(iso ? { postType: "reel", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "reel", content, status: "draft" });
   }
 
@@ -324,13 +367,14 @@ export default function StudioTab() {
   });
   async function reelFor(p: SPost): Promise<string> {
     let url: string;
-    if (p.reelMotion === "rise" || p.reelMotion === "parallax") {
+    const motion: Reelkind = p.styleId && (p.reelMotion === "rise" || p.reelMotion === "parallax") ? "gold" : p.reelMotion;
+    if (motion === "rise" || motion === "parallax") {
       const [bg, text, bow, logo, front] = await Promise.all((["bg", "text", "bow", "logo", "front"] as const).map((k) => renderJson(p.json!, k)));
-      url = p.reelMotion === "rise" ? await makeRiseReel({ bg, text, bow, logo, front }) : await makeParallaxReel({ bg, text, bow, logo, front });
+      url = motion === "rise" ? await makeRiseReel({ bg, text, bow, logo, front }) : await makeParallaxReel({ bg, text, bow, logo, front });
     } else {
-      url = (await sparkleSlides([await renderJson(p.json!)], p.reelMotion, "medium"))[0];
+      url = (await sparkleSlides([await renderJson(p.json!)], motion, "medium"))[0];
     }
-    patch(p.id, { reelUrl: url, reelKind: MOTION_LABELS[p.reelMotion] ?? SPARKLE_STYLE_LABELS[p.reelMotion as SparkleStyle], reel: "" });
+    patch(p.id, { reelUrl: url, reelKind: MOTION_LABELS[motion] ?? SPARKLE_STYLE_LABELS[motion as SparkleStyle], reel: "" });
     return url;
   }
   const makeReel = () => cur?.json && run("Making the reel (this can take a minute)...", async () => { await reelFor(cur); });
@@ -391,7 +435,7 @@ export default function StudioTab() {
         <div className="flex items-end justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-2xl font-semibold">Studio</h1>
-            <p className="text-white/60 text-sm">Pick the hooks and the approved photos, tart each post up, then caption, schedule, share to story or turn it into a reel.</p>
+            <p className="text-white/60 text-sm">Pick the hooks, the approved photos and the styles, and the posts are made. Tart each one up, then caption, schedule, share to story or turn it into a reel.</p>
           </div>
           <div className="flex gap-2 text-xs">
             {(["pick", "studio", "finish"] as const).map((s, n) => (
@@ -419,31 +463,7 @@ export default function StudioTab() {
             </section>
 
             <section className="space-y-2">
-              <h2 className="text-sm font-semibold text-white/80">2. Approved photos {preset ? `for ${preset.name}` : ""} <span className="text-white/40 font-normal">({photos.length} picked, they go to the posts in order)</span></h2>
-              {!preset && <p className="text-sm text-white/50">Choose a client to see their approved photos.</p>}
-              {preset && approved.isLoading && <p className="text-sm text-white/50">Loading approved photos...</p>}
-              {preset && !approved.isLoading && allPhotos.length === 0 && <p className="text-sm text-white/50">No approved photos for this client yet. You can still upload some, or carry on without photos.</p>}
-              <div className="flex flex-wrap gap-2">
-                {allPhotos.map((u) => {
-                  const at = photos.indexOf(u);
-                  return (
-                    <button key={u} type="button" onClick={() => setPhotos((l) => (l.includes(u) ? l.filter((x) => x !== u) : [...l, u]))} className={`relative rounded overflow-hidden border-2 ${at >= 0 ? "border-pink-500" : "border-transparent"}`}>
-                      <img src={u} alt="" className="w-20 h-24 object-cover max-w-none" />
-                      {at >= 0 && <span className="absolute top-1 left-1 bg-pink-500 text-xs rounded-full w-5 h-5 flex items-center justify-center">{at + 1}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex gap-2 flex-wrap items-center">
-                {allPhotos.length > 0 && <button className={btn} onClick={() => setPhotos(photos.length === allPhotos.length ? [] : allPhotos)}>{photos.length === allPhotos.length ? "Clear photos" : "Pick all photos"}</button>}
-                <label className={`${btn} cursor-pointer`}>Upload from this device
-                  <input type="file" accept="image/*" multiple hidden onChange={(e) => { const urls = Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)); setUploaded((l) => [...l, ...urls]); setPhotos((l) => [...l, ...urls]); e.target.value = ""; }} />
-                </label>
-              </div>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="text-sm font-semibold text-white/80">3. Hooks <span className="text-white/40 font-normal">({total} picked, one post each)</span></h2>
+              <h2 className="text-sm font-semibold text-white/80">2. Hooks <span className="text-white/40 font-normal">({total} picked, one post each)</span></h2>
               <div className="flex gap-2 flex-wrap">
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the hook bank" className={`${input} w-64`} />
                 <select value={theme} onChange={(e) => setTheme(e.target.value)} className={input}>
@@ -474,6 +494,35 @@ export default function StudioTab() {
                 <textarea value={own} onChange={(e) => setOwn(e.target.value)} rows={3} className={`${input} w-full`} /></label>
             </section>
 
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-white/80">3. Approved photos {preset ? `for ${preset.name}` : ""} <span className="text-white/40 font-normal">({photos.length} picked, they go to the posts in order)</span></h2>
+              {!preset && <p className="text-sm text-white/50">Choose a client to see their approved photos.</p>}
+              {preset && approved.isLoading && <p className="text-sm text-white/50">Loading approved photos...</p>}
+              {preset && !approved.isLoading && allPhotos.length === 0 && <p className="text-sm text-white/50">No approved photos for this client yet. You can still upload some, or carry on without photos.</p>}
+              <div className="flex flex-wrap gap-2">
+                {allPhotos.map((u) => {
+                  const at = photos.indexOf(u);
+                  return (
+                    <button key={u} type="button" onClick={() => setPhotos((l) => (l.includes(u) ? l.filter((x) => x !== u) : [...l, u]))} className={`relative rounded overflow-hidden border-2 ${at >= 0 ? "border-pink-500" : "border-transparent"}`}>
+                      <img src={u} alt="" className="w-20 h-24 object-cover max-w-none" />
+                      {at >= 0 && <span className="absolute top-1 left-1 bg-pink-500 text-xs rounded-full w-5 h-5 flex items-center justify-center">{at + 1}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2 flex-wrap items-center">
+                {allPhotos.length > 0 && <button className={btn} onClick={() => setPhotos(photos.length === allPhotos.length ? [] : allPhotos)}>{photos.length === allPhotos.length ? "Clear photos" : "Pick all photos"}</button>}
+                <label className={`${btn} cursor-pointer`}>Upload from this device
+                  <input type="file" accept="image/*" multiple hidden onChange={(e) => { const urls = Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)); setUploaded((l) => [...l, ...urls]); setPhotos((l) => [...l, ...urls]); e.target.value = ""; }} />
+                </label>
+              </div>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-white/80">4. Styles <span className="text-white/40 font-normal">({hookStyles.length ? `${hookStyles.length} picked, the posts take them in turn` : "none picked, so the posts use the three classic looks"}{fixedPicked.length ? `, ${fixedPicked.length} treatment ${fixedPicked.length === 1 ? "card" : "cards"}` : ""})</span></h2>
+              <StudioStylePicker picked={pickedStyles} onChange={setPickedStyles} onLoaded={setStyleDefs} />
+            </section>
+
             {preset && board && (
               <section className="space-y-2 rounded border border-white/15 p-3">
                 <h2 className="text-sm font-semibold text-white/80">Look scoreboard for {preset.name}</h2>
@@ -497,7 +546,7 @@ export default function StudioTab() {
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={faceAware} onChange={(e) => setFaceAware(e.target.checked)} className="mt-1 accent-pink-500" /><span>Keep the words off her face. It finds the face in each photo and moves the words into clear space if they land on it.</span></label>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={behind} onChange={(e) => setBehind(e.target.checked)} className="mt-1 accent-pink-500" /><span>Text behind her head on the Instrument Serif posts. It cuts her out of the photo and lays her over the words. The first photo takes a little while, then each one a few seconds.</span></label>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={plan} onChange={(e) => setPlan(e.target.checked)} className="mt-1 accent-pink-500" /><span>Plan it as a month. Out of every 4 posts, 1 is a Monday reel (each with its own motion) and the other 3 are for Wednesday, Friday and Sunday in different looks: Instrument Serif centred on a full bleed photo, the classic lower hook, and a framed print on a blurred backdrop.</span></label>
-            <button className={primary} disabled={!!busy || !preset || !total} onClick={() => void start()}>Start tarting up {total || ""} {total === 1 ? "post" : "posts"}</button>
+            <button className={primary} disabled={!!busy || !preset || !total} onClick={() => void start()}>Make {total || ""} {total === 1 ? "post" : "posts"}</button>
           </div>
         )}
 
@@ -512,14 +561,25 @@ export default function StudioTab() {
               ))}
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="flex-1 min-w-[16rem] space-y-1"><span className="block text-xs text-white/50">Post {i + 1} of {posts.length}{cur.isReel ? " (Monday reel)" : ""} · {LOOK_LABELS[cur.look]}: the hook on this post</span>
-                <textarea value={cur.hook} rows={2} onChange={(e) => { patch(cur.id, { hook: e.target.value }); editorRef.current?.setHook(e.target.value); }} className={`${input} w-full`} /></label>
+              <label className="flex-1 min-w-[16rem] space-y-1"><span className="block text-xs text-white/50">Post {i + 1} of {posts.length}{cur.isReel ? " (Monday reel)" : ""} · {cur.styleName ? cur.styleName : LOOK_LABELS[cur.look]}: the hook on this post</span>
+                <textarea value={cur.hook} rows={2} onChange={(e) => { patch(cur.id, { hook: e.target.value }); if (!cur.styleId) editorRef.current?.setHook(e.target.value); }} className={`${input} w-full`} /></label>
               <button className={btn} disabled={i === 0} onClick={() => goTo(i - 1)}>Previous</button>
               <button className={btn} disabled={i >= posts.length - 1} onClick={() => goTo(i + 1)}>Next post</button>
             </div>
+            {cur.styleId && (
+              <div className="flex flex-wrap items-end gap-3 rounded border border-white/15 p-2">
+                <label className="space-y-1"><span className="block text-xs text-white/50">Style</span>
+                  <select value={cur.styleId} onChange={(e) => void redrawStyle(e.target.value)} className={input}>
+                    {styleDefs.filter((d) => d.mode !== "fixed").map((d) => <option key={d.id} value={d.id}>{d.set}: {d.name}</option>)}
+                    {styleDefs.filter((d) => d.mode === "fixed").map((d) => <option key={d.id} value={d.id}>Treatment card: {d.name}</option>)}
+                  </select></label>
+                <button className={btn} disabled={!!busy || cur.hook === cur.hookDrawn} onClick={() => void redrawStyle()}>Redraw with these words</button>
+                <span className="text-xs text-white/50">The words are part of the style, so change them here and press Redraw. Anything you add on top stays.</span>
+              </div>
+            )}
             {cur.json && <StudioEditor key={`${cur.id}-${rev}`} ref={editorRef} initial={cur.json} tray={allPhotos.filter((u) => photos.includes(u))} logo={preset?.logoUrl ?? null} clientFontId={clientFont?.id ?? null} brand={[preset?.accentColor ?? "", preset?.overlayColor ?? "", preset?.pageColor ?? "", preset?.textColor ?? ""]} resolve={resolve} onChange={() => {}} />}
             <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
-              <button className={btn} disabled={!!busy} onClick={() => void applyToAll()}>Use this look on every post</button>
+              <button className={btn} disabled={!!busy || !!cur.styleId} title={cur.styleId ? "Styles are drawn per post. Pick a style for each one above." : ""} onClick={() => void applyToAll()}>Use this look on every post</button>
               <button className={btn} disabled={!!busy} onClick={() => void remixAll()}>Remix every post</button>
               <button className={btn} onClick={() => { setPosts(snapshotInto(posts)); setStep("pick"); }}>Back to picking</button>
               <button className={primary} disabled={!!busy} onClick={toFinish}>Done tarting up: captions and scheduling</button>
@@ -579,8 +639,8 @@ export default function StudioTab() {
                   <h2 className="text-sm font-semibold text-white/80">Animate it as a reel <span className="text-white/40 font-normal">· {badge(cur.reel)}</span></h2>
                   <div className="flex gap-2 flex-wrap items-center">
                     <select value={cur.reelMotion} onChange={(e) => patch(cur.id, { reelMotion: e.target.value as Reelkind })} className={input}>
-                      <option value="rise">Text rises up the screen</option>
-                      <option value="parallax">Parallax: the words slide behind her</option>
+                      {!cur.styleId && <option value="rise">Text rises up the screen</option>}
+                      {!cur.styleId && <option value="parallax">Parallax: the words slide behind her</option>}
                       {(Object.keys(SPARKLE_STYLE_LABELS) as SparkleStyle[]).map((s) => <option key={s} value={s}>{SPARKLE_STYLE_LABELS[s]}</option>)}
                     </select>
                     <button className={btn} disabled={!!busy} onClick={() => void makeReel()}>{cur.reelUrl ? "Make it again" : "Make the reel"}</button>
