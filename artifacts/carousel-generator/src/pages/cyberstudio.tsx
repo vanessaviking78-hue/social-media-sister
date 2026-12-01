@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { usePresets } from "@/lib/use-presets";
 import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { cutoutUrl } from "@/lib/studio-depth";
+import { drawBow, prepareBow } from "@/lib/bows";
 import { clientPalette, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
 import { flatHexOf } from "@/lib/metal-colours";
 import { SUITE_FONTS } from "@/lib/suite-fonts";
@@ -230,7 +231,12 @@ export default function CyberStudio() {
     const inp = { ...baseInp(lk), sub: subs[idx] || undefined };
     if (idx === 0) {
       const cut = styleNeedsCut(cover) ? await cutoutUrl(local) : null;
-      return jpg(await renderStyle(cover, { ...inp, photo: local, cut, hook: texts[0] }));
+      const cv = await renderStyle(cover, { ...inp, photo: local, cut, hook: texts[0] });
+      if (cover.bow) {
+        const ready = await prepareBow({ on: true, ribbon: cover.bow.ribbon, color: palette.metal || palette.accent, shiny: !!palette.metal, size: cover.bow.size, dx: cover.bow.dx, dy: cover.bow.dy, all: false });
+        drawBow(cv.getContext("2d")!, ready, 0);
+      }
+      return jpg(cv);
     }
     if (idx === 6) return jpg(await renderCarouselSlide("frame", { ...inp, photo: local, hook: texts[6] }));
     return jpg(await renderCarouselSlide("text", { ...inp, photo: local, hook: texts[idx] }, { ...SLIDE_LOOKS[(seed + idx - 1) % SLIDE_LOOKS.length], wash: lk.wash }));

@@ -13,7 +13,7 @@ import { KEEP_PROPS, STUDIO_H, STUDIO_W, type StudioJson } from "@/lib/studio-re
 
 const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 
-export type StyleDef = { id: string; set: string; name: string; mode: "hook" | "baked" | "fixed"; bg: string | null; html: string; boxMode?: "bottom" | "top" | "centre" };
+export type StyleDef = { id: string; set: string; name: string; mode: "hook" | "baked" | "fixed"; bg: string | null; html: string; boxMode?: "bottom" | "top" | "centre"; bow?: { ribbon: "horizontal" | "vertical" | "diagonal" | "corner"; size: number; dx: number; dy: number } };
 export const STYLE_SETS = ["Editorial", "Print and film", "Art and editorial", "Effects", "Bold", "Treatment cards"];
 
 let cache: Promise<StyleDef[]> | null = null;
