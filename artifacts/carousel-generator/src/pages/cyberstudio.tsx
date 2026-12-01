@@ -47,7 +47,7 @@ const lsGet = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem
 const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
 const SWATCHES = ["#0c0c0c", "#ffffff", "#f7f1e3", "#d4a93c", "#fff1a8", "#d9a08f", "#c9ccd1", "#d6577f", "#8c2f55", "#16335f", "#3d5a3d", "#6b4a14"];
-function ColourDot({ label, value, onChange }: { label: string; value?: string; onChange: (v?: string) => void }) {
+function ColourDot({ label, value, onChange, brand = [] }: { label: string; value?: string; onChange: (v?: string) => void; brand?: string[] }) {
   const [openPop, setOpenPop] = useState(false);
   const [hex, setHex] = useState("");
   const picking = useRef(false);
@@ -66,6 +66,14 @@ function ColourDot({ label, value, onChange }: { label: string; value?: string; 
         <>
           <span className="fixed inset-0 z-40" onClick={() => { if (!picking.current) setOpenPop(false); }} />
           <span className="absolute left-0 top-8 z-50 w-48 rounded-lg border border-white/25 bg-[#161616] p-2 shadow-xl">
+            {brand.length > 0 && (
+              <>
+                <span className="block text-[10px] uppercase tracking-wide text-white/50 mb-1">Their colours</span>
+                <span className="grid grid-cols-6 gap-1 mb-2">
+                  {brand.map((c) => <button key={c} type="button" title={c} className="w-6 h-6 rounded border border-pink-300" style={{ background: c.startsWith("metal:") ? metalCss(METAL_FINISHES.find((m) => m.id === c.slice(6)) ?? METAL_FINISHES[1]) : c }} onClick={() => { onChange(c); setOpenPop(false); }} />)}
+                </span>
+              </>
+            )}
             <span className="grid grid-cols-6 gap-1 mb-2">
               {SWATCHES.map((c) => <button key={c} type="button" className="w-6 h-6 rounded border border-white/40" style={{ background: c }} onClick={() => { onChange(c); setOpenPop(false); }} />)}
             </span>
@@ -85,7 +93,7 @@ function ColourDot({ label, value, onChange }: { label: string; value?: string; 
     </span>
   );
 }
-function LookBar({ look, onChange, children }: { look: Look; onChange: (l: Look) => void; children?: React.ReactNode }) {
+function LookBar({ look, onChange, brand, children }: { look: Look; onChange: (l: Look) => void; brand?: string[]; children?: React.ReactNode }) {
   const sel = "bg-[#161616] border border-white/25 rounded px-2 py-1 text-sm";
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -101,10 +109,10 @@ function LookBar({ look, onChange, children }: { look: Look; onChange: (l: Look)
           {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </label>
-      <ColourDot label="Box" value={look.box} onChange={(v) => onChange({ ...look, box: v })} />
-      <ColourDot label="Title" value={look.title} onChange={(v) => onChange({ ...look, title: v })} />
-      <ColourDot label="Subtitle" value={look.sub} onChange={(v) => onChange({ ...look, sub: v })} />
-      <ColourDot label="Highlight word" value={look.hi} onChange={(v) => onChange({ ...look, hi: v })} />
+      <ColourDot label="Box" value={look.box} onChange={(v) => onChange({ ...look, box: v })} brand={brand} />
+      <ColourDot label="Title" value={look.title} onChange={(v) => onChange({ ...look, title: v })} brand={brand} />
+      <ColourDot label="Subtitle" value={look.sub} onChange={(v) => onChange({ ...look, sub: v })} brand={brand} />
+      <ColourDot label="Highlight word" value={look.hi} onChange={(v) => onChange({ ...look, hi: v })} brand={brand} />
       <label className="text-xs text-white/70 flex items-center gap-2">Photo transparency
         <input type="range" min={0} max={95} step={5} value={look.wash ?? 62} onChange={(e) => onChange({ ...look, wash: Number(e.target.value) })} className="w-32 accent-pink-400" />
         <span className="w-8">{look.wash ?? 62}%</span>
@@ -128,6 +136,7 @@ export default function CyberStudio() {
   const [theirIds, setTheirIds] = useState<string[]>([]);
   const [lib, setLib] = useState<{ id: number; treatmentId: string; name: string; url: string }[]>([]);
   const [pics, setPics] = useState<string[]>([]); // ticked picture urls
+  const [brandText, setBrandText] = useState("");
   const [clin, setClin] = useState<string[]>([]); // approved photos marked as the clinician
   const [clientFont, setClientFont] = useState<{ id: string; upper: boolean } | null>(null);
   const [made, setMade] = useState<Made[]>([]);
@@ -151,7 +160,9 @@ export default function CyberStudio() {
     setScheme(lsGet<string>(`cs-colour-${preset.id}`, "auto"));
     setLook(lsGet<Look>(`cs-look-${preset.id}`, {}));
     setShownName(preset.name);
+    setBrandText("");
     fetch(`${BASE}/api/client-profiles/${encodeURIComponent(preset.name)}`).then((r) => r.json()).then((d: { profile?: { answers?: Record<string, string> } | null }) => {
+      setBrandText(d.profile?.answers?.colours ?? "");
       const who = (d.profile?.answers?.who ?? "").trim();
       if (!preset.seoArea && who) { const bits = who.split(/,| in | from | based in /i).map((x) => x.trim()).filter(Boolean); if (bits.length > 1) setArea(bits[bits.length - 1]); }
     }).catch(() => undefined);
@@ -223,6 +234,17 @@ export default function CyberStudio() {
     const dark = luma(flatHexOf(pal.metal || pal.accent, "#8c2f55")) < 70;
     return { accent: pal.accent, metal: pal.metal || (dark ? "metal:gold" : ""), dark };
   }, [preset?.accentColor, scheme]);
+  // Their colours: the colours saved on their preset, plus any hex codes or colour names they wrote in Getting to know you.
+  const brand = useMemo(() => {
+    const NAMED: [RegExp, string][] = [[/rose ?gold/i, "metal:rosegold"], [/gold/i, "metal:gold"], [/silver/i, "metal:silver"], [/champagne/i, "metal:champagne"], [/bronze/i, "metal:bronze"], [/copper/i, "metal:copper"], [/black/i, "#0c0c0c"], [/white/i, "#ffffff"], [/cream|ivory/i, "#f7f1e3"], [/navy/i, "#16335f"], [/blush/i, "#f4c6d0"], [/pink/i, "#d6577f"], [/sage|green/i, "#7d9a7a"], [/burgundy|plum/i, "#6e1f3f"], [/teal/i, "#2a7f86"], [/nude|beige/i, "#d9bfa8"], [/grey|gray/i, "#8a8d92"]];
+    const out: string[] = [];
+    const add = (v?: string | null) => { if (!v) return; const h = v.toLowerCase(); if ((/^#[0-9a-f]{6}$/.test(h) || h.startsWith("metal:")) && !out.includes(h)) out.push(h); };
+    const p = preset as unknown as Record<string, string | null | undefined> | null;
+    for (const k of ["accentColor", "pageColor", "textColor", "overlayColor", "cornerColor", "textBoxOutlineColor", "subheadingColor"]) add(p?.[k]);
+    for (const m of brandText.match(/#[0-9a-f]{6}/gi) ?? []) add(m);
+    for (const [re, v] of NAMED) if (re.test(brandText)) add(v);
+    return out.slice(0, 12);
+  }, [preset, brandText]);
   const baseInp = (lk: Look) => ({ name: shownName || preset!.name, area, fontId: lk.titleFont ?? clientFont?.id, upper: lk.titleFont ? false : clientFont?.upper, subFontId: lk.subFont, look: { box: lk.box, title: lk.title, sub: lk.sub, hi: lk.hi }, accent: palette.accent, metal: palette.metal, dark: palette.dark });
   const subLine = () => [shownName || preset?.name, area].filter(Boolean).join("  ·  ");
 
@@ -418,7 +440,7 @@ export default function CyberStudio() {
         {preset && (
           <div className="mt-3 rounded-lg border border-white/15 p-3">
             <div className="text-xs uppercase tracking-wide text-pink-300 mb-2">Fonts and colours for every post</div>
-            <LookBar look={look} onChange={changeLook}>
+            <LookBar look={look} onChange={changeLook} brand={brand}>
               <button className={btn} disabled={!!busy || !made.length} onClick={() => void redrawAll(look)}>Apply to all {made.length || ""} posts</button>
             </LookBar>
             <p className="text-xs text-white/50 mt-2">Changes here show when you press Apply to all posts. Inside a single post they redraw by themselves a second after you pick.</p>
@@ -546,7 +568,7 @@ export default function CyberStudio() {
             </div>
             <div className="rounded-lg border border-white/15 p-3 mb-4">
               <div className="text-xs uppercase tracking-wide text-pink-300 mb-2">Fonts and colours for this post</div>
-              <LookBar look={openPost.look} onChange={(lk) => patchMade(openPost.id, { look: lk })}>
+              <LookBar look={openPost.look} onChange={(lk) => patchMade(openPost.id, { look: lk })} brand={brand}>
                 <button className={btn} disabled={!!redrawing} onClick={() => void redrawPost(openPost, openPost.look)}>Redraw this post</button>
               </LookBar>
             </div>

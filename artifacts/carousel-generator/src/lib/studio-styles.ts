@@ -43,6 +43,13 @@ export type StyleInput = {
   box?: BoxOpts; // how the floating box sits (the carousel's inner slides use a big, light, centred one)
 };
 export type LookOpts = { box?: string; title?: string; sub?: string; hi?: string };
+// Black or white writing, whichever reads better on this colour (WCAG contrast), so mid tones never flip to the weaker one.
+const readable = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? "#0c0c0c" : "#ffffff";
+};
 const lumaOf = (hex: string) => { const n = parseInt(hex.replace("#", ""), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
 export type BoxOpts = { mode?: "centre" | "bottom" | "top"; size?: number; tone?: 0 | 1 | 2; maxH?: number; sub?: string; subFamily?: string; titleFamily?: string; colours?: LookOpts };
 
@@ -218,7 +225,7 @@ function floatingBox(id: string, hook: string, accent: string, ink: string, crea
   const bg = co.box ? (co.box.startsWith("metal:") ? gradOf(co.box) : co.box) : (tone === 0 ? "rgba(255,255,255,.9)" : tone === 1 ? "rgba(24,10,16,.84)" : accent);
   const darkMetal = (v: string) => ["blue", "gunmetal"].includes(v.slice(6));
   const metalTitle = !!co.title && co.title.startsWith("metal:");
-  const fg = co.title && !metalTitle ? co.title : co.box && co.box.startsWith("metal:") ? (darkMetal(co.box) ? "#ffffff" : "#1a1206") : co.box && /^#[0-9a-f]{6}$/i.test(co.box) ? (lumaOf(co.box) > 140 ? "#0c0c0c" : "#ffffff") : tone === 0 ? ink : cream;
+  const fg = co.title && !metalTitle ? co.title : co.box && co.box.startsWith("metal:") ? (darkMetal(co.box) ? "#ffffff" : "#1a1206") : co.box && /^#[0-9a-f]{6}$/i.test(co.box) ? readable(co.box) : tone === 0 ? ink : cream;
   const box = document.createElement("div");
   box.setAttribute("data-slot", "plate");
   if (opts.maxH) box.dataset.maxh = String(opts.maxH);
