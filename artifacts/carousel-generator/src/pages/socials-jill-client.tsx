@@ -144,7 +144,7 @@ export default function SocialsJillClient() {
             </div>
             <div className="sj-card">
               <h3>Authority</h3>
-              <p>Everything in Growth, plus DM scripts and engagement techniques for your team to win new customers, and a monthly report on the enquiries coming in. This is the one for businesses who want their socials to bring in customers and not just look good.</p>
+              <p>Everything in Growth, plus DM scripts and engagement techniques for your team to win new customers, and a monthly report on the enquiries coming in. This is the one for businesses who want their socials to bring in customers and not just look good. You can have me run it personally, or have my team run it using my strategy at a lower monthly cost.</p>
             </div>
             <div className="sj-card">
               <h3>Your own Cyber Suite</h3>
