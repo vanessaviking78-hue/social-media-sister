@@ -351,5 +351,15 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "title": "Cybersuite Christmas Shoot",
   "desc": "One selfie in, ten festive images out, in your business colours.",
   "img": "/og/xmasshoot.jpg"
+ },
+ {
+  "id": "ltbh-form",
+  "paths": [
+   "/LTBHFORM",
+   "/ltbhform"
+  ],
+  "title": "Let There Be House Details Form",
+  "desc": "A few quick details so the socials start off exactly right.",
+  "img": "/ltbh-logo.jpg"
  }
 ];
