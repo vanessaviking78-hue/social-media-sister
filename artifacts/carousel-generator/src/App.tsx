@@ -178,6 +178,7 @@ import HammeredLinks from "@/pages/hammered-links";
 import HammeredPerformance from "@/pages/hammered-performance";
 import InboxPage from "@/pages/inbox";
 import CommentsPage from "@/pages/comments";
+import ClientChatPage from "@/pages/client-chat";
 import FollowerPipelinePage from "@/pages/follower-pipeline";
 import ChasePage from "@/pages/chase";
 import NotesPage from "@/pages/notes";
@@ -296,6 +297,7 @@ function ProtectedRouter() {
       <Route path="/freehouseperformance" component={FreehousePerformance} />
       <Route path="/inbox" component={InboxPage} />
       <Route path="/comments" component={CommentsPage} />
+      <Route path="/client-chat" component={ClientChatPage} />
       <Route path="/follower-pipeline" component={FollowerPipelinePage} />
       <Route path="/chase" component={ChasePage} />
       <Route path="/notes" component={NotesPage} />

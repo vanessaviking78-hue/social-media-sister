@@ -106,6 +106,7 @@ import competitorScoutRouter from "./competitor-scout";
 import igAuditRouter from "./ig-audit";
 import newsletterRouter from "./newsletter";
 import clientQuestionRouter from "./client-question";
+import clientChatRouter from "./client-chat";
 import yetToPostRouter from "./yet-to-post";
 import toastPhotoRouter from "./toast-photo";
 import freeSamplesRouter from "./free-samples";
@@ -284,6 +285,7 @@ router.use(competitorScoutRouter);
 router.use(igAuditRouter);
 router.use(newsletterRouter);
 router.use(clientQuestionRouter);
+router.use(clientChatRouter);
 router.use(yetToPostRouter);
 router.use(veoRouter);
 

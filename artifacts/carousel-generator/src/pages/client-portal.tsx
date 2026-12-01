@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Loader2, AlertTriangle, CalendarDays, ChevronLeft, X, Clock, CheckCircle2, FileImage, Layers, Film, ImageIcon, ShieldCheck, Camera, ChevronRight, Share, Smile, MessageSquarePlus, ClipboardList, Clapperboard, Circle, Star, FileText, Download, Newspaper, TrendingUp, Bell, BellOff, Gift, ChevronDown, Trophy, Upload, Shirt } from "lucide-react";
 import { toast } from "sonner";
 import { NewsList } from "@/pages/aesthetic-news";
+import PortalChat from "@/pages/client-portal-chat";
 
 const BASE = import.meta.env.BASE_URL || "/";
 const SEND_LABEL = "Send to Vanessa, Aesthetic Angel / Digital Darling";
@@ -281,9 +282,10 @@ const REEL_GROUPS: { heading: string; items: string[] }[] = [
 ];
 const REEL_TOTAL = REEL_GROUPS.reduce((n, g) => n + g.items.length, 0);
 
-type Tab = "reelsChallenge" | "uploadReel" | "toolRequest" | "upcoming" | "published" | "approvals" | "ba" | "selfies" | "wardrobe" | "request" | "onboarding" | "reels" | "reviews" | "resources" | "news" | "revenue" | "homework" | "bonus" | "rants" | "connect" | "activity" | "refer" | "brainstorm";
+type Tab = "chat" | "reelsChallenge" | "uploadReel" | "toolRequest" | "upcoming" | "published" | "approvals" | "ba" | "selfies" | "wardrobe" | "request" | "onboarding" | "reels" | "reviews" | "resources" | "news" | "revenue" | "homework" | "bonus" | "rants" | "connect" | "activity" | "refer" | "brainstorm";
 
 const TAB_ICON: Record<Tab, React.ReactNode> = {
+  chat: <MessageSquarePlus className="w-4 h-4" />,
   reelsChallenge: <Trophy className="w-4 h-4" />,
   uploadReel: <Upload className="w-4 h-4" />,
   upcoming: <CalendarDays className="w-4 h-4" />,
@@ -312,6 +314,7 @@ export default function ClientPortal({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("reelsChallenge");
+  const [chatUnread, setChatUnread] = useState(0);
   const [showTip, setShowTip] = useState(true);
   const [inAppBrowser] = useState<string | null>(() => (typeof navigator !== "undefined" ? detectInAppBrowser() : null));
 
@@ -445,6 +448,20 @@ export default function ClientPortal({ token }: { token: string }) {
   const [brainstormBooking, setBrainstormBooking] = useState<{ start: string; end: string } | null>(null);
   const [brainstormBusy, setBrainstormBusy] = useState(false);
   const [brainstormDone, setBrainstormDone] = useState<{ start: string; end: string } | null>(null);
+  // Badge on the Chat tab: how many replies from Vanessa the clinic has not seen yet.
+  useEffect(() => {
+    if (tab === "chat") return;
+    let stop = false;
+    const check = () => {
+      fetch(`${BASE}api/portal/${token}/chat`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (!stop && d) setChatUnread(Number(d.unread) || 0); })
+        .catch(() => undefined);
+    };
+    check();
+    const id = setInterval(check, 60000);
+    return () => { stop = true; clearInterval(id); };
+  }, [token, tab]);
   useEffect(() => {
     fetch(`${BASE}api/portal/${token}/reels`)
       .then((r) => r.json())
@@ -1023,6 +1040,7 @@ className="absolute bottom-10 flex flex-col items-center gap-1.5 text-zinc-500 h
             <Upload className="w-4 h-4" />
             <span>Upload Reel</span>
           </button>
+          <TabBtn id="chat" label="Chat" badge={chatUnread || undefined} />
           <TabBtn id="upcoming" label="Posts" />
           <TabBtn id="published" label="Past Posts" />
           <TabBtn id="homework" label="Homework" />
@@ -1635,6 +1653,7 @@ className="absolute bottom-10 flex flex-col items-center gap-1.5 text-zinc-500 h
                 </div>
               </section>
             )}
+            {tab === "chat" && <PortalChat token={token} base={BASE} onUnread={setChatUnread} />}
             {tab === "request" && (
           <section>
             <div className="flex items-center gap-2 mb-2"><MessageSquarePlus className="w-5 h-5 text-pink-400" /><h2 className="text-lg font-semibold">Request a Post</h2></div>
