@@ -167,7 +167,7 @@ export default function SocialsJillClient() {
             </div>
             <div className="sj-card">
               <h3>Your own Cyber Suite</h3>
-              <p>Your own branded version of The Cyber Suite, my own tools and software, so you can create and schedule your own posts. Choose a login to my Suite set up with your branding, or a completely separate branded version built just for you.</p>
+              <p>Your own branded version of The Cyber Suite, my own tools and software, so you can create and schedule your own posts. It is a completely separate branded version, built just for you.</p>
             </div>
 
             <h2>Built on consumer psychology</h2>

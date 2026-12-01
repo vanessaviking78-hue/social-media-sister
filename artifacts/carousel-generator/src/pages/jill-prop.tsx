@@ -95,7 +95,7 @@ export default function JillProp() {
         </div>
         <div className="jp-opt">
           <p>
-            <strong>Option 3: Your Own Cyber Suite.</strong> Their own branded version of The Cyber Suite, so "Dale's Dairies" gets "Dale's Dairies, The Cyber Suite", with their name and colours on it. They use it to create and schedule their own posts. <strong>Tester</strong> gives them their own login to my Suite, set up with their branding. <strong>Full build</strong> is a completely separate branded version, built for them.
+            <strong>Option 3: Your Own Cyber Suite.</strong> Their own branded version of The Cyber Suite, so "Dale's Dairies" gets "Dale's Dairies, The Cyber Suite", with their name and colours on it. They use it to create and schedule their own posts. It is a completely separate branded version, built just for them.
           </p>
         </div>
 
@@ -105,8 +105,7 @@ export default function JillProp() {
           <div className="jp-card"><h3>Growth</h3><div className="jp-price">£9,000</div><p>£750 a month, research day included</p><p className="jp-y2">Year two: £9,000</p></div>
           <div className="jp-card"><h3>Authority: my team</h3><div className="jp-price">£12,000</div><p>£1,000 a month, research day included. Run by my team, led by my strategy</p><p className="jp-y2">Year two: £12,000</p></div>
           <div className="jp-card"><h3>Authority: with me</h3><div className="jp-price">£15,000</div><p>£1,250 a month, research day included. Run by me personally</p><p className="jp-y2">Year two: £15,000</p></div>
-          <div className="jp-card"><h3>Suite: Tester</h3><div className="jp-price">£3,000</div><p>£250 a month</p><p className="jp-y2">Year two: £3,000</p></div>
-          <div className="jp-card"><h3>Suite: Full build</h3><div className="jp-price">£5,350</div><p>£2,950 build, then £200 a month</p><p className="jp-y2">Year two: £2,400</p></div>
+          <div className="jp-card"><h3>Your own Cyber Suite</h3><div className="jp-price">£5,350</div><p>£2,950 build, then £200 a month</p><p className="jp-y2">Year two: £2,400</p></div>
         </div>
         <p className="jp-note">
           All prices are year one totals. Pay the year upfront and I take 10% off the monthly charges. If a business starts with Train Your Team and moves to Growth or Authority within 60 days, the training fee comes off their first year.
@@ -152,7 +151,7 @@ export default function JillProp() {
         </p>
         <div className="jp-pink">
           <p>
-            Your commission is 10% of the year one fee actually agreed, paid on the day I am paid. Growth at £9,000 earns you <u>£900</u>. Authority with me at £15,000 earns you <u>£1,500</u>, and Authority with my team at £12,000 earns you <u>£1,200</u>. A Full build at £5,350 earns you <u>£535</u>.
+            Your commission is 10% of the year one fee actually agreed, paid on the day I am paid. Growth at £9,000 earns you <u>£900</u>. Authority with me at £15,000 earns you <u>£1,500</u>, and Authority with my team at £12,000 earns you <u>£1,200</u>. Your own Cyber Suite at £5,350 earns you <u>£535</u>.
           </p>
         </div>
 
