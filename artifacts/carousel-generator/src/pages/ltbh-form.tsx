@@ -3,7 +3,7 @@ import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const BASE = import.meta.env.BASE_URL;
-const GREEN = "#1fc22b";
+const RED = "#e10600";
 const KEY = "ltbhform-v1";
 
 // [section title, [question, starred?][]][]
@@ -99,7 +99,7 @@ export default function LtbhForm() {
     return (
       <div className="min-h-screen bg-white text-black flex items-center justify-center p-6 text-center">
         <div className="max-w-md space-y-3">
-          <Check className="w-12 h-12 mx-auto" style={{ color: GREEN }} />
+          <Check className="w-12 h-12 mx-auto" style={{ color: RED }} />
           <h1 className="text-3xl font-black">All saved</h1>
           <p>Your answers are safely stored. Thank you.</p>
         </div>
@@ -112,19 +112,19 @@ export default function LtbhForm() {
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
       <div className="max-w-3xl mx-auto px-4 py-8 pb-32 space-y-8">
         <div className="flex items-center gap-4">
-          <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-20 h-20 rounded-xl object-cover border-2 border-black" />
-          <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: GREEN }}>Details Form</span></h1>
+          <img src={`${BASE}ltbh-logo.png`} alt="Let There Be House" className="w-20 h-20 rounded-xl object-cover border-2 border-black" />
+          <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: RED }}>Details Form</span></h1>
         </div>
         <p className="text-black/70">Work down the page and type your answers in the spaces. Starred questions come first if time is short. Your answers save on this device as you type.</p>
         {DATA.map(([title, qs]) => (
           <section key={title} className="space-y-5">
-            <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: GREEN }}>{title}</h2>
+            <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: RED }}>{title}</h2>
             {qs.map(([q, key]) => {
               const id = "q" + n++;
               return (
                 <div key={id} className="space-y-2">
-                  <label htmlFor={id} className="block font-bold">{key ? <span style={{ color: GREEN }}>{"\u2605 "}</span> : null}{q}</label>
-                  <textarea id={id} value={answers[id] || ""} onChange={(e) => set(id, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = GREEN)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
+                  <label htmlFor={id} className="block font-bold">{key ? <span style={{ color: RED }}>{"\u2605 "}</span> : null}{q}</label>
+                  <textarea id={id} value={answers[id] || ""} onChange={(e) => set(id, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = RED)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
                 </div>
               );
             })}
@@ -132,7 +132,7 @@ export default function LtbhForm() {
         ))}
       </div>
       <div className="fixed bottom-0 inset-x-0 bg-white border-t-[3px] border-black p-3 flex justify-center">
-        <button disabled={saving} onClick={() => void send()} className="rounded-full text-white font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: "#16a34a" }}>
+        <button disabled={saving} onClick={() => void send()} className="rounded-full text-white font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: "#c40000" }}>
           {saving && <Loader2 className="w-5 h-5 animate-spin" />} Send my answers
         </button>
       </div>

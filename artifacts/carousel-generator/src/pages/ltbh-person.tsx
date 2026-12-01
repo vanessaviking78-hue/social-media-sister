@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
 const BASE = import.meta.env.BASE_URL;
-const GREEN = "#1fc22b";
+const RED = "#e10600";
 
 type Person = { name: string; role: string; answers: { question: string; answer: string }[]; photos: string[]; updatedAt: string };
 
@@ -19,13 +19,13 @@ export default function LtbhPerson({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
-        <Link href="/ltbh" className="text-sm font-bold uppercase tracking-widest" style={{ color: GREEN }}>Let There Be House</Link>
+        <Link href="/ltbh" className="text-sm font-bold uppercase tracking-widest" style={{ color: RED }}>Let There Be House</Link>
         {err && <p>{err}. They have not sent their answers yet.</p>}
         {p && (
           <>
             <div className="flex items-center gap-4">
-              <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-16 h-16 rounded-xl object-cover border-2 border-black" />
-              <h1 className="text-4xl font-black leading-tight">{p.name}{p.role === "manager" ? <span style={{ color: GREEN }}> (manager)</span> : null}</h1>
+              <img src={`${BASE}ltbh-logo.png`} alt="Let There Be House" className="w-16 h-16 rounded-xl object-cover border-2 border-black" />
+              <h1 className="text-4xl font-black leading-tight">{p.name}{p.role === "manager" ? <span style={{ color: RED }}> (manager)</span> : null}</h1>
             </div>
             {p.photos.length > 0 && (
               <div className="grid grid-cols-3 gap-3">
@@ -34,7 +34,7 @@ export default function LtbhPerson({ slug }: { slug: string }) {
             )}
             {p.answers.filter((a) => a.answer.trim()).map((a) => (
               <div key={a.question} className="space-y-1">
-                <div className="font-black" style={{ color: GREEN }}>{a.question}</div>
+                <div className="font-black" style={{ color: RED }}>{a.question}</div>
                 <p className="whitespace-pre-wrap">{a.answer}</p>
               </div>
             ))}
