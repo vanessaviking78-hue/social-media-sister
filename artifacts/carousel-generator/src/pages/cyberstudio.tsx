@@ -5,6 +5,7 @@ import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { cutoutUrl } from "@/lib/studio-depth";
 import { clientPalette, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
 import { flatHexOf } from "@/lib/metal-colours";
+import { SUITE_FONTS } from "@/lib/suite-fonts";
 import { uploadPngs } from "@/lib/month-engine";
 import { COVERS_3D } from "@/lib/studio-covers3d";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
@@ -21,7 +22,8 @@ const DEFAULT_MIX: Record<Cat, number> = { educational: 5, funny: 4, stoic: 3, t
 
 type Hook = { id: string; category: Cat; treatment: string; text: string };
 type Pic = { url: string; kind: "approved" | "treatment"; treatment?: string };
-type Made = { id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
+type Look = { titleFont?: string; subFont?: string; box?: string; title?: string; sub?: string; hi?: string };
+type Made = { look: Look; subs: string[]; id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
 const SLIDE_NAMES = ["1 Cover", "2", "3", "4", "5", "6", "7 Call to action"];
 const SCHEMES: [string, string][] = [["auto", "Their own colours"], ["gold", "Black and gold (metallic)"], ["silver", "Black and silver (metallic)"], ["rosegold", "Black and rose gold (metallic)"], ["champagne", "Black and champagne (metallic)"], ["bronze", "Black and bronze (metallic)"]];
 const luma = (hex: string) => { const n = parseInt(hex.replace("#", ""), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
@@ -41,6 +43,55 @@ const jpg = (c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.9);
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const lsGet = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+
+const SWATCHES = ["#0c0c0c", "#ffffff", "#f7f1e3", "#d4a93c", "#fff1a8", "#d9a08f", "#c9ccd1", "#d6577f", "#8c2f55", "#16335f", "#3d5a3d", "#6b4a14"];
+function ColourDot({ label, value, onChange }: { label: string; value?: string; onChange: (v?: string) => void }) {
+  const [openPop, setOpenPop] = useState(false);
+  return (
+    <span className="relative inline-flex items-center gap-1 text-xs">
+      <span className="text-white/70">{label}</span>
+      <button type="button" title={`${label} colour`} onClick={() => setOpenPop((o) => !o)} className="w-6 h-6 rounded border border-white/60" style={{ background: value ?? "repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 50%/10px 10px" }} />
+      {openPop && (
+        <>
+          <span className="fixed inset-0 z-40" onClick={() => setOpenPop(false)} />
+          <span className="absolute left-0 top-8 z-50 w-48 rounded-lg border border-white/25 bg-[#161616] p-2 shadow-xl">
+            <span className="grid grid-cols-6 gap-1 mb-2">
+              {SWATCHES.map((c) => <button key={c} type="button" className="w-6 h-6 rounded border border-white/40" style={{ background: c }} onClick={() => { onChange(c); setOpenPop(false); }} />)}
+            </span>
+            <span className="flex items-center gap-2">
+              <input type="color" value={value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#d4a93c"} onChange={(e) => onChange(e.target.value)} className="w-8 h-7 bg-transparent" />
+              <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setOpenPop(false); }}>Automatic</button>
+            </span>
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
+function LookBar({ look, onChange, children }: { look: Look; onChange: (l: Look) => void; children?: React.ReactNode }) {
+  const sel = "bg-[#161616] border border-white/25 rounded px-2 py-1 text-sm";
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label className="text-xs text-white/70">Title font
+        <select className={`${sel} ml-1`} value={look.titleFont ?? ""} onChange={(e) => onChange({ ...look, titleFont: e.target.value || undefined })}>
+          <option value="">Their own font</option>
+          {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+        </select>
+      </label>
+      <label className="text-xs text-white/70">Subtitle font
+        <select className={`${sel} ml-1`} value={look.subFont ?? ""} onChange={(e) => onChange({ ...look, subFont: e.target.value || undefined })}>
+          <option value="">Same as title</option>
+          {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+        </select>
+      </label>
+      <ColourDot label="Box" value={look.box} onChange={(v) => onChange({ ...look, box: v })} />
+      <ColourDot label="Title" value={look.title} onChange={(v) => onChange({ ...look, title: v })} />
+      <ColourDot label="Subtitle" value={look.sub} onChange={(v) => onChange({ ...look, sub: v })} />
+      <ColourDot label="Highlight word" value={look.hi} onChange={(v) => onChange({ ...look, hi: v })} />
+      {children}
+    </div>
+  );
+}
 
 export default function CyberStudio() {
   const { presets } = usePresets();
@@ -62,6 +113,8 @@ export default function CyberStudio() {
   const [open, setOpen] = useState<string | null>(null);
   const [startDay, setStartDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [scheme, setScheme] = useState("auto");
+  const [look, setLook] = useState<Look>({});
+  const [shownName, setShownName] = useState("");
   const [redrawing, setRedrawing] = useState("");
 
   useEffect(() => {
@@ -74,6 +127,12 @@ export default function CyberStudio() {
     setUsed(lsGet<string[]>(`cs-used-${preset.id}`, []));
     setClin(lsGet<string[]>(`cs-clin-${preset.id}`, []));
     setScheme(lsGet<string>(`cs-colour-${preset.id}`, "auto"));
+    setLook(lsGet<Look>(`cs-look-${preset.id}`, {}));
+    setShownName(preset.name);
+    fetch(`${BASE}/api/client-profiles/${encodeURIComponent(preset.name)}`).then((r) => r.json()).then((d: { profile?: { answers?: Record<string, string> } | null }) => {
+      const who = (d.profile?.answers?.who ?? "").trim();
+      if (!preset.seoArea && who) { const bits = who.split(/,| in | from | based in /i).map((x) => x.trim()).filter(Boolean); if (bits.length > 1) setArea(bits[bits.length - 1]); }
+    }).catch(() => undefined);
     fetch(`${BASE}/api/client-treatments/by-client?name=${encodeURIComponent(preset.name)}`).then((r) => r.json()).then((d: { client?: { treatments?: string[] } | null }) => setTheirIds(d.client?.treatments ?? [])).catch(() => undefined);
     fetch(`${BASE}/api/client-fonts`).then((r) => r.json()).then((d) => {
       const hit = ((d.clients ?? []) as { clientName: string; fontId: string; upper: boolean }[]).find((c) => sameClientName(c.clientName, preset.name));
@@ -135,16 +194,18 @@ export default function CyberStudio() {
     const dark = luma(flatHexOf(pal.metal || pal.accent, "#8c2f55")) < 70;
     return { accent: pal.accent, metal: pal.metal || (dark ? "metal:gold" : ""), dark };
   }, [preset?.accentColor, scheme]);
-  const baseInp = () => ({ name: preset!.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: palette.accent, metal: palette.metal, dark: palette.dark });
+  const baseInp = (lk: Look) => ({ name: shownName || preset!.name, area, fontId: lk.titleFont ?? clientFont?.id, upper: lk.titleFont ? false : clientFont?.upper, subFontId: lk.subFont, look: { box: lk.box, title: lk.title, sub: lk.sub, hi: lk.hi }, accent: palette.accent, metal: palette.metal, dark: palette.dark });
+  const subLine = () => [shownName || preset?.name, area].filter(Boolean).join("  ·  ");
 
-  async function drawSlide(idx: number, texts: string[], photos: string[], cover: StyleDef, seed: number): Promise<string> {
+  async function drawSlide(idx: number, texts: string[], subs: string[], photos: string[], cover: StyleDef, seed: number, lk: Look): Promise<string> {
     const local = await resolve(localUrl(photos[idx]));
+    const inp = { ...baseInp(lk), sub: subs[idx] || undefined };
     if (idx === 0) {
       const cut = styleNeedsCut(cover) ? await cutoutUrl(local) : null;
-      return jpg(await renderStyle(cover, { ...baseInp(), photo: local, cut, hook: texts[0] }));
+      return jpg(await renderStyle(cover, { ...inp, photo: local, cut, hook: texts[0] }));
     }
-    if (idx === 6) return jpg(await renderCarouselSlide("frame", { ...baseInp(), photo: local, hook: texts[6] }));
-    return jpg(await renderCarouselSlide("text", { ...baseInp(), photo: local, hook: texts[idx] }, SLIDE_LOOKS[(seed + idx - 1) % SLIDE_LOOKS.length]));
+    if (idx === 6) return jpg(await renderCarouselSlide("frame", { ...inp, photo: local, hook: texts[6] }));
+    return jpg(await renderCarouselSlide("text", { ...inp, photo: local, hook: texts[idx] }, SLIDE_LOOKS[(seed + idx - 1) % SLIDE_LOOKS.length]));
   }
 
   async function build() {
@@ -191,12 +252,13 @@ export default function CyberStudio() {
         const coverDef = COVERS_3D[(k * 7 + Math.floor(Math.random() * 3)) % COVERS_3D.length];
         const photos = [cover.url, ...inner, clinicianPhotos[(clinStart + k) % clinicianPhotos.length]];
         const texts = [h.text, ...c.slides, c.cta];
+        const subs = ["", ...Array(6).fill(subLine())] as string[];
         const slides: string[] = [];
         for (let i = 0; i < 7; i++) {
           setBusy(`Post ${k + 1} of ${chosen.length}: slide ${i + 1} of 7...`);
-          slides.push(await drawSlide(i, texts, photos, coverDef, k));
+          slides.push(await drawSlide(i, texts, subs, photos, coverDef, k, look));
         }
-        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, photos, coverId: coverDef.id, seed: k, state: "keep", sent: "" });
+        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, subs, look, photos, coverId: coverDef.id, seed: k, state: "keep", sent: "" });
         setMade([...out]);
       }
       const nu = [...used, ...chosen.map((h) => h.text)];
@@ -207,15 +269,23 @@ export default function CyberStudio() {
   }
 
   const patchMade = (id: string, p: Partial<Made>) => setMade((ms) => ms.map((x) => (x.id === id ? { ...x, ...p } : x)));
-  async function redraw(m: Made, idx: number, over?: { texts?: string[]; photos?: string[]; coverId?: string }) {
-    const texts = over?.texts ?? m.texts, photos = over?.photos ?? m.photos, coverId = over?.coverId ?? m.coverId;
+  async function redraw(m: Made, idx: number, over?: { texts?: string[]; subs?: string[]; photos?: string[]; coverId?: string }) {
+    const texts = over?.texts ?? m.texts, subs = over?.subs ?? m.subs, photos = over?.photos ?? m.photos, coverId = over?.coverId ?? m.coverId;
     const cover = COVERS_3D.find((c) => c.id === coverId) ?? COVERS_3D[0];
     setRedrawing(`${m.id}-${idx}`);
     try {
-      const img = await drawSlide(idx, texts, photos, cover, m.seed);
-      setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, texts, photos, coverId, slides: x.slides.map((v, i) => (i === idx ? img : v)), hook: idx === 0 ? { ...x.hook, text: texts[0] } : x.hook, cta: idx === 6 ? texts[6] : x.cta } : x)));
+      const img = await drawSlide(idx, texts, subs, photos, cover, m.seed, m.look);
+      setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, texts, subs, photos, coverId, slides: x.slides.map((v, i) => (i === idx ? img : v)), hook: idx === 0 ? { ...x.hook, text: texts[0] } : x.hook, cta: idx === 6 ? texts[6] : x.cta } : x)));
     } catch (e) { toast.error(e instanceof Error ? e.message : "That did not redraw"); }
     setRedrawing("");
+  }
+  // Redraw all 7 slides of one post with a new look.
+  async function redrawPost(m: Made, lk: Look) {
+    const cover = COVERS_3D.find((c) => c.id === m.coverId) ?? COVERS_3D[0];
+    const slides: string[] = [];
+    for (let i = 0; i < 7; i++) { setRedrawing(`${m.id}-${i}`); slides.push(await drawSlide(i, m.texts, m.subs, m.photos, cover, m.seed, lk)); }
+    setRedrawing("");
+    setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, look: lk, slides } : x)));
   }
   const otherPhoto = (m: Made, idx: number) => {
     const list = idx === 6 ? clinicianPhotos : poolAll.map((p) => p.url);
@@ -223,13 +293,15 @@ export default function CyberStudio() {
     const next = free.length ? free[Math.floor(Math.random() * free.length)] : list[(list.indexOf(m.photos[idx]) + 1) % Math.max(1, list.length)];
     return next ?? m.photos[idx];
   };
-  // Redraw every slide in every post (after changing the colours).
-  async function redrawAll() {
+  // Redraw every slide of every post, with the look from the panel.
+  async function redrawAll(lk: Look = look) {
     for (const [k, m] of made.entries()) {
-      for (let i = 0; i < 7; i++) { setBusy(`Redrawing post ${k + 1} of ${made.length}, slide ${i + 1}...`); await redraw(m, i); }
+      setBusy(`Redrawing post ${k + 1} of ${made.length}...`);
+      try { await redrawPost(m, lk); } catch (e) { toast.error(e instanceof Error ? e.message : "That did not redraw"); break; }
     }
     setBusy("");
   }
+  const changeLook = (lk: Look) => { setLook(lk); if (preset) lsSet(`cs-look-${preset.id}`, lk); };
 
   async function send(m: Made, iso?: string) {
     const urls = await uploadPngs(m.slides, m.slides.map((_, i) => `cyberstudio-${m.id}-${i + 1}.jpg`));
@@ -277,7 +349,8 @@ export default function CyberStudio() {
             <option value="">Choose a client</option>
             {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <input className={input} placeholder="Area (for the hashtags)" value={area} onChange={(e) => setArea(e.target.value)} />
+          <input className={input} placeholder="Clinic name" value={shownName} onChange={(e) => setShownName(e.target.value)} />
+          <input className={input} placeholder="Area (for the hashtags and the subtitle)" value={area} onChange={(e) => setArea(e.target.value)} />
         </div>
         {preset && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
@@ -286,6 +359,14 @@ export default function CyberStudio() {
               {SCHEMES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <span className="text-white/50">Remembered for this client.</span>
+          </div>
+        )}
+        {preset && (
+          <div className="mt-3 rounded-lg border border-white/15 p-3">
+            <div className="text-xs uppercase tracking-wide text-pink-300 mb-2">Fonts and colours for every post</div>
+            <LookBar look={look} onChange={changeLook}>
+              <button className={btn} disabled={!!busy || !made.length} onClick={() => void redrawAll(look)}>Apply to all {made.length || ""} posts</button>
+            </LookBar>
           </div>
         )}
         {preset && (
@@ -390,7 +471,7 @@ export default function CyberStudio() {
             <label className="text-sm">Start from <input type="date" className={input} value={startDay} onChange={(e) => setStartDay(e.target.value)} /></label>
             <button className={primary} disabled={!!busy} onClick={() => void finish("schedule")}>Schedule on Mon, Wed, Fri, Sun</button>
             <button className={btn} disabled={!!busy} onClick={() => void finish("bank")}>Send to the Client Bank</button>
-            <button className={btn} disabled={!!busy} onClick={() => void redrawAll()}>Redraw everything in the colours above</button>
+            <button className={btn} disabled={!!busy} onClick={() => void redrawAll(look)}>Redraw everything with the fonts and colours above</button>
           </div>
         </div>
       )}
@@ -402,12 +483,19 @@ export default function CyberStudio() {
               <button className={btn} onClick={() => setOpen(null)}>Close</button>
               <span className="text-sm text-white/60">Change any words, swap a photo, or pick another cover, then Redraw that slide.</span>
             </div>
+            <div className="rounded-lg border border-white/15 p-3 mb-4">
+              <div className="text-xs uppercase tracking-wide text-pink-300 mb-2">Fonts and colours for this post</div>
+              <LookBar look={openPost.look} onChange={(lk) => patchMade(openPost.id, { look: lk })}>
+                <button className={btn} disabled={!!redrawing} onClick={() => void redrawPost(openPost, openPost.look)}>Redraw this post</button>
+              </LookBar>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-4">
               {openPost.slides.map((img, i) => (
                 <div key={i} className="rounded-lg border border-white/15 p-2">
                   <div className="text-xs text-pink-300 mb-1">Slide {SLIDE_NAMES[i]}</div>
                   <img src={img} alt="" className={`w-full rounded mb-2 ${redrawing === `${openPost.id}-${i}` ? "opacity-40" : ""}`} />
                   <textarea className={`${input} w-full h-32 text-base`} value={openPost.texts[i]} onChange={(e) => patchMade(openPost.id, { texts: openPost.texts.map((t, j) => (j === i ? e.target.value : t)) })} />
+                  <input className={`${input} w-full mt-1`} placeholder="Subtitle (small line)" value={openPost.subs[i]} onChange={(e) => patchMade(openPost.id, { subs: openPost.subs.map((t, j) => (j === i ? e.target.value : t)) })} />
                   {i === 0 && (
                     <select className={`${input} w-full mt-1`} value={openPost.coverId} onChange={(e) => void redraw(openPost, 0, { coverId: e.target.value })}>
                       {COVERS_3D.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
