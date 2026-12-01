@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
 // cybersuite.com/choose : where she picks which leg of the business she is working in today.
@@ -11,6 +12,10 @@ const TURQ = "#1de9c3";
 const RED = "#e10600";
 
 export default function ChooseBusiness() {
+  const [unseen, setUnseen] = useState(0);
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}api/ltbh-unseen`).then((r) => r.json()).then((d) => setUnseen(Number((d as { total?: number }).total ?? 0))).catch(() => undefined);
+  }, []);
   return (
     <div className="cb">
       <style>{`
@@ -50,6 +55,8 @@ export default function ChooseBusiness() {
         .cb .ltb .kicker, .cb .ltb h2 { color: ${RED}; }
         .cb .ltb .line { background: ${RED}; }
         .cb .ltb .go { background: ${RED}; color: #fff; border-color: ${RED}; }
+        .cb .badge { position: absolute; top: 2.5vh; right: 2.5vw; min-width: 3.4vh; height: 3.4vh; padding: 0 1vh; border-radius: 999px; background: ${RED}; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 2vh; box-shadow: 0 0 0 0 rgba(225,6,0,.7); animation: cbpulse 1.8s infinite; }
+        @keyframes cbpulse { 70% { box-shadow: 0 0 0 1.4vh rgba(225,6,0,0); } 100% { box-shadow: 0 0 0 0 rgba(225,6,0,0); } }
         .cb .ltb img { width: min(13vh, 11vw); height: min(13vh, 11vw); object-fit: cover; border-radius: 12px; margin-bottom: 2vh; border: 2px solid ${RED}; }
         .cb .freehouselink { position: absolute; bottom: 2.2vh; left: 50%; transform: translateX(-50%); z-index: 5; background: #000; color: ${BLUE}; padding: 7px 14px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; border: 2px solid ${BLUE}; white-space: nowrap; }
         .cb .freehouselink:hover { background: ${BLUE}; color: #000; }
@@ -89,6 +96,7 @@ export default function ChooseBusiness() {
         <span className="go">Go to Tips and Hacks</span>
       </Link>
       <Link href="/ltbh" className="half ltb">
+        {unseen > 0 && <span className="badge" title="New responses">{unseen}</span>}
         <img src={`${import.meta.env.BASE_URL}ltbh-logo.png`} alt="Let There Be House" />
         <div className="kicker">Business six</div>
         <h2>Let There<br />Be House</h2>

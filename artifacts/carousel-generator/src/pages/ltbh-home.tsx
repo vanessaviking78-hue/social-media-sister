@@ -11,10 +11,15 @@ const TILES = [
   { href: "/bandmembers", name: "Band Members", description: "The one link to send everyone: a tab for the band, ten members and Jill." },
 ];
 
-type Person = { slug: string; name: string; role: string; photo: string; updatedAt: string };
+type Person = { slug: string; name: string; role: string; photo: string; updatedAt: string; unseen?: boolean };
+type Reply = { id: number; answers: { section: string; question: string; answer: string }[]; createdAt: string; unseen: boolean };
+
+const Badge = ({ n }: { n: number }) => n > 0 ? <span className="ml-2 inline-flex items-center justify-center min-w-[1.4rem] h-[1.4rem] px-1 rounded-full text-xs font-black text-white align-middle" style={{ background: "#c40000", border: "2px solid #fff", boxShadow: "0 0 0 1px #000" }}>{n}</span> : null;
 
 export default function LtbhHome() {
-  const [tab, setTab] = useState<"tools" | "members">("tools");
+  const [tab, setTab] = useState<"tools" | "members" | "replies">("tools");
+  const [replies, setReplies] = useState<Reply[]>([]);
+  const [formUnseen, setFormUnseen] = useState(0);
   const [people, setPeople] = useState<Person[]>([]);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -23,9 +28,18 @@ export default function LtbhHome() {
       .then((d) => setPeople((d as { people?: Person[] }).people ?? []))
       .catch(() => undefined)
       .finally(() => setLoaded(true));
+    fetch(`${BASE}api/ltbhform/responses`)
+      .then((r) => r.json())
+      .then((d) => { const list = (d as { responses?: Reply[] }).responses ?? []; setReplies(list); setFormUnseen(list.filter((x) => x.unseen).length); })
+      .catch(() => undefined);
   }, []);
-  const tabBtn = (id: "tools" | "members", label: string) => (
-    <button type="button" onClick={() => setTab(id)} className="rounded-full border-2 border-black px-5 py-2 font-black" style={tab === id ? { background: RED, borderColor: RED, color: "#fff" } : { background: "#fff" }}>{label}</button>
+  const openReplies = () => {
+    setTab("replies");
+    if (formUnseen > 0) fetch(`${BASE}api/ltbhform/seen`, { method: "POST" }).then(() => setFormUnseen(0)).catch(() => undefined);
+  };
+  const membersUnseen = people.filter((p) => p.unseen).length;
+  const tabBtn = (id: "tools" | "members" | "replies", label: string, n = 0) => (
+    <button type="button" onClick={() => (id === "replies" ? openReplies() : setTab(id))} className="rounded-full border-2 border-black px-5 py-2 font-black" style={tab === id ? { background: RED, borderColor: RED, color: "#fff" } : { background: "#fff" }}>{label}<Badge n={n} /></button>
   );
   return (
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
@@ -35,7 +49,7 @@ export default function LtbhHome() {
           <img src={`${BASE}ltbh-logo.png`} alt="Let There Be House" className="w-24 h-24 rounded-xl object-cover border-2 border-black" />
           <h1 className="text-4xl font-black leading-tight">Let There Be <span style={{ color: RED }}>House</span></h1>
         </div>
-        <div className="flex gap-2">{tabBtn("tools", "Tools")}{tabBtn("members", `Members${people.length ? ` (${people.length})` : ""}`)}</div>
+        <div className="flex gap-2">{tabBtn("tools", "Tools")}{tabBtn("members", `Members${people.length ? ` (${people.length})` : ""}`, membersUnseen)}{tabBtn("replies", "Form replies", formUnseen)}</div>
         {tab === "tools" && (
           <div className="grid sm:grid-cols-2 gap-4">
             {TILES.map((t) => (
@@ -54,12 +68,25 @@ export default function LtbhHome() {
                 <Link key={p.slug} href={`/ltbh_${p.slug}`} className="flex items-center gap-4 rounded-xl border-[3px] border-black p-4 hover:bg-neutral-50">
                   {p.photo ? <img src={`${BASE}${p.photo.replace(/^\//, "")}`} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-black" /> : <div className="w-16 h-16 rounded-full border-2 border-black flex items-center justify-center text-xl font-black" style={{ color: RED }}>{p.name.slice(0, 1)}</div>}
                   <div>
-                    <div className="text-xl font-black">{p.name}{p.role === "manager" ? <span style={{ color: RED }}> (manager)</span> : null}</div>
+                    <div className="text-xl font-black">{p.name}{p.role === "manager" ? <span style={{ color: RED }}> (manager)</span> : null}{p.unseen ? <span className="ml-2 text-xs rounded-full px-2 py-0.5 align-middle text-white" style={{ background: "#c40000" }}>NEW</span> : null}</div>
                     <div className="text-sm text-black/60">/ltbh_{p.slug}</div>
                   </div>
                 </Link>
               ))}
             </div>
+          </div>
+        )}
+        {tab === "replies" && (
+          <div className="space-y-6">
+            {replies.length === 0 && <p className="text-black/70">No replies to the details form yet.</p>}
+            {replies.map((r) => (
+              <div key={r.id} className="rounded-xl border-[3px] border-black p-5 space-y-3">
+                <div className="text-sm font-bold uppercase tracking-widest" style={{ color: RED }}>{new Date(r.createdAt).toLocaleString("en-GB")}</div>
+                {r.answers.filter((a) => a.answer.trim()).map((a, i) => (
+                  <div key={i}><div className="font-black">{a.question}</div><p className="whitespace-pre-wrap text-black/80">{a.answer}</p></div>
+                ))}
+              </div>
+            ))}
           </div>
         )}
       </div>

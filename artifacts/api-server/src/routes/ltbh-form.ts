@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import nodemailer from "nodemailer";
+import { ensureTable as ensurePeopleTable } from "./ltbh-members";
 
 // LET THERE BE HOUSE DETAILS FORM. Answers are kept in Postgres and emailed to NOTIFY_EMAIL.
 const router: IRouter = Router();
@@ -15,7 +16,8 @@ function ensureTable(): Promise<unknown> {
         answers JSONB NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
-    `).catch((e) => { ready = null; throw e; });
+    `).then(() => db.execute(sql`ALTER TABLE ltbh_form ADD COLUMN IF NOT EXISTS seen_at TIMESTAMPTZ`))
+      .catch((e) => { ready = null; throw e; });
   }
   return ready;
 }
@@ -62,6 +64,39 @@ router.post("/ltbhform", async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: e instanceof Error ? e.message : "Could not save" });
+  }
+});
+
+// New responses waiting for her: people who have sent or changed answers since she last opened their page, plus form replies not yet opened.
+router.get("/ltbh-unseen", async (_req, res) => {
+  try {
+    await ensureTable(); await ensurePeopleTable();
+    const p = await db.execute(sql`SELECT COUNT(*)::int AS n FROM ltbh_people WHERE seen_at IS NULL OR updated_at > seen_at`);
+    const f = await db.execute(sql`SELECT COUNT(*)::int AS n FROM ltbh_form WHERE seen_at IS NULL`);
+    const people = Number((p.rows[0] as { n: number }).n), form = Number((f.rows[0] as { n: number }).n);
+    res.json({ people, form, total: people + form });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not load" });
+  }
+});
+
+router.get("/ltbhform/responses", async (_req, res) => {
+  try {
+    await ensureTable();
+    const r = await db.execute(sql`SELECT id, answers, created_at, (seen_at IS NULL) AS unseen FROM ltbh_form ORDER BY created_at DESC LIMIT 50`);
+    res.json({ responses: (r.rows as { id: number; answers: Item[]; created_at: string; unseen: boolean }[]).map((x) => ({ id: x.id, answers: x.answers, createdAt: x.created_at, unseen: !!x.unseen })) });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not load" });
+  }
+});
+
+router.post("/ltbhform/seen", async (_req, res) => {
+  try {
+    await ensureTable();
+    await db.execute(sql`UPDATE ltbh_form SET seen_at = NOW() WHERE seen_at IS NULL`);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not update" });
   }
 });
 
