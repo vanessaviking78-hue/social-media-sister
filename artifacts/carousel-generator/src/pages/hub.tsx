@@ -121,6 +121,16 @@ border: "hover:border-pink-500/50",
 iconColor: "text-pink-400",
 },
 {
+href: "/client-chat",
+group: "today",
+icon: MessageSquare,
+name: "Client Chat",
+description: "Every message and request your clients send from their portal, saved in one place. Reply, and tick requests off as new, in progress or done.",
+color: "from-pink-500/20 to-pink-500/5",
+border: "hover:border-pink-500/50",
+iconColor: "text-pink-400",
+},
+{
 href: "/scheduler",
 group: "admin",
 icon: CalendarClock,
@@ -1295,6 +1305,7 @@ const [newCount, setNewCount] = useState(0);
 const [hwCount, setHwCount] = useState(0);
 const [reelCaptionCount, setReelCaptionCount] = useState(0);
 const [cqCount, setCqCount] = useState(0);
+const [chatCount, setChatCount] = useState(0);
 const [inboxCount, setInboxCount] = useState(0);
 const [freeWaiting, setFreeWaiting] = useState(0);
 const [creditLow, setCreditLow] = useState(false);
@@ -1364,6 +1375,19 @@ fetch(`${BASE}/api/inbox/summary`, { headers: { "x-app-password": pw, "Authoriza
 loadInbox();
 const idInbox = setInterval(loadInbox, 60000);
 return () => clearInterval(idInbox);
+}, []);
+useEffect(() => {
+const pw = localStorage.getItem("cybersuite-pw") || "";
+if (!pw) return;
+const loadChat = () => {
+fetch(`${BASE}/api/client-chat/unseen-count`, { headers: { "x-app-password": pw, "Authorization": "Bearer " + pw } })
+.then((r) => (r.ok ? r.json() : { count: 0 }))
+.then((d) => setChatCount(Number(d.count) || 0))
+.catch(() => {});
+};
+loadChat();
+const idChat = setInterval(loadChat, 30000);
+return () => clearInterval(idChat);
 }, []);
 useEffect(() => {
 const pw = localStorage.getItem("cybersuite-pw") || "";
@@ -1481,7 +1505,7 @@ style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", bo
 {/* Filtered grid */}
 {activeGroup !== "notes" && (() => {
   const q = query.trim().toLowerCase();
-  const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
+  const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/client-chat" ? chatCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
   if (q) {
     const found = TOOLS.filter((t) => !HIDDEN_TOOLS.has(t.name) && (t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)));
     return found.length ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{found.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} />)}</div> : <p style={{ fontWeight: 800 }}>Nothing matches that.</p>;
