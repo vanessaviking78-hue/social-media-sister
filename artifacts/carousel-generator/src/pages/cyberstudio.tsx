@@ -6,6 +6,7 @@ import { cutoutUrl } from "@/lib/studio-depth";
 import { clientPalette, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
 import { flatHexOf } from "@/lib/metal-colours";
 import { SUITE_FONTS } from "@/lib/suite-fonts";
+import { METAL_FINISHES, metalCss } from "@/lib/metal-colours";
 import { uploadPngs } from "@/lib/month-engine";
 import { COVERS_3D } from "@/lib/studio-covers3d";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
@@ -25,7 +26,7 @@ type Pic = { url: string; kind: "approved" | "treatment"; treatment?: string };
 type Look = { titleFont?: string; subFont?: string; box?: string; title?: string; sub?: string; hi?: string };
 type Made = { look: Look; subs: string[]; id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
 const SLIDE_NAMES = ["1 Cover", "2", "3", "4", "5", "6", "7 Call to action"];
-const SCHEMES: [string, string][] = [["auto", "Their own colours"], ["gold", "Black and gold (metallic)"], ["silver", "Black and silver (metallic)"], ["rosegold", "Black and rose gold (metallic)"], ["champagne", "Black and champagne (metallic)"], ["bronze", "Black and bronze (metallic)"]];
+const SCHEMES: [string, string][] = [["auto", "Their own colours"], ["gold", "Black and gold (metallic)"], ["silver", "Black and silver (metallic)"], ["rosegold", "Black and rose gold (metallic)"], ["champagne", "Black and champagne (metallic)"], ["bronze", "Black and bronze (metallic)"], ["copper", "Black and copper (metallic)"], ["blue", "Black and metallic blue"], ["own-metal", "Their colour, made metallic"]];
 const luma = (hex: string) => { const n = parseInt(hex.replace("#", ""), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
 
 const localCache = new Map<string, Promise<string>>();
@@ -50,13 +51,17 @@ function ColourDot({ label, value, onChange }: { label: string; value?: string; 
   return (
     <span className="relative inline-flex items-center gap-1 text-xs">
       <span className="text-white/70">{label}</span>
-      <button type="button" title={`${label} colour`} onClick={() => setOpenPop((o) => !o)} className="w-6 h-6 rounded border border-white/60" style={{ background: value ?? "repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 50%/10px 10px" }} />
+      <button type="button" title={`${label} colour`} onClick={() => setOpenPop((o) => !o)} className="w-6 h-6 rounded border border-white/60" style={{ background: value ? (value.startsWith("metal:") ? metalCss(METAL_FINISHES.find((m) => m.id === value.slice(6)) ?? METAL_FINISHES[1]) : value) : "repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 50%/10px 10px" }} />
       {openPop && (
         <>
           <span className="fixed inset-0 z-40" onClick={() => setOpenPop(false)} />
           <span className="absolute left-0 top-8 z-50 w-48 rounded-lg border border-white/25 bg-[#161616] p-2 shadow-xl">
             <span className="grid grid-cols-6 gap-1 mb-2">
               {SWATCHES.map((c) => <button key={c} type="button" className="w-6 h-6 rounded border border-white/40" style={{ background: c }} onClick={() => { onChange(c); setOpenPop(false); }} />)}
+            </span>
+            <span className="block text-[10px] uppercase tracking-wide text-white/50 mb-1">Metallic</span>
+            <span className="grid grid-cols-4 gap-1 mb-2">
+              {METAL_FINISHES.map((m) => <button key={m.id} type="button" title={m.name} className="h-6 rounded border border-white/40" style={{ background: metalCss(m) }} onClick={() => { onChange(`metal:${m.id}`); setOpenPop(false); }} />)}
             </span>
             <span className="flex items-center gap-2">
               <input type="color" value={value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#d4a93c"} onChange={(e) => onChange(e.target.value)} className="w-8 h-7 bg-transparent" />
@@ -190,6 +195,7 @@ export default function CyberStudio() {
 
   const palette = useMemo(() => {
     const pal = clientPalette(preset?.accentColor);
+    if (scheme === "own-metal") return { accent: pal.accent, metal: `metal:${flatHexOf(pal.metal || pal.accent, "#8c2f55")}`, dark: false };
     if (scheme !== "auto") return { accent: "#0c0c0c", metal: `metal:${scheme}`, dark: true };
     const dark = luma(flatHexOf(pal.metal || pal.accent, "#8c2f55")) < 70;
     return { accent: pal.accent, metal: pal.metal || (dark ? "metal:gold" : ""), dark };

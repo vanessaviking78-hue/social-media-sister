@@ -1,6 +1,6 @@
 import { FabricImage, StaticCanvas } from "fabric";
 import { fontById } from "@/lib/suite-fonts";
-import { flatHexOf, isHexColour, metalOfValue } from "@/lib/metal-colours";
+import { flatHexOf, isHexColour, metalCss, metalOfValue } from "@/lib/metal-colours";
 import { makeTreatment, type TreatmentId } from "@/lib/studio-treatments";
 import { KEEP_PROPS, STUDIO_H, STUDIO_W, type StudioJson } from "@/lib/studio-render";
 
@@ -108,9 +108,11 @@ export function nameParts(name: string) {
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const gradOf = (v: string) => { const m = metalOfValue(v); return m ? metalCss(m) : ""; };
+const CLIP = "-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;display:inline-block;padding-right:.14em;margin-right:-.14em;";
 function accentLast(t: string, hi?: string) {
   const m = t.trim().match(/^(.*\s)?(\S+)$/);
-  const open = hi ? `<i class="m" style="background:none;color:${hi};-webkit-text-fill-color:${hi}">` : `<i class="m">`;
+  const open = hi ? (hi.startsWith("metal:") ? `<i class="m" style="background:${gradOf(hi)};${CLIP}">` : `<i class="m" style="background:none;color:${hi};-webkit-text-fill-color:${hi}">`) : `<i class="m">`;
   if (!m || !m[1]) return `${open}${esc(t.trim())}</i>`;
   return `${esc(m[1])}${open}${esc(m[2])}</i>`;
 }
@@ -213,14 +215,17 @@ function floatingBox(id: string, hook: string, accent: string, ink: string, crea
   const where = opts.mode === "centre" ? "top:50%;transform:translateY(-50%)" : opts.mode === "bottom" ? "bottom:70px" : opts.mode === "top" ? "top:70px" : ["bottom:70px", "top:50%;transform:translateY(-50%)", "top:70px"][h % 3];
   const tone = opts.tone ?? (h >> 3) % 3;
   const co = opts.colours ?? {};
-  const bg = co.box ?? (tone === 0 ? "rgba(255,255,255,.9)" : tone === 1 ? "rgba(24,10,16,.84)" : accent);
-  const fg = co.title ?? (co.box && /^#[0-9a-f]{6}$/i.test(co.box) ? (lumaOf(co.box) > 140 ? "#0c0c0c" : "#ffffff") : tone === 0 ? ink : cream);
+  const bg = co.box ? (co.box.startsWith("metal:") ? gradOf(co.box) : co.box) : (tone === 0 ? "rgba(255,255,255,.9)" : tone === 1 ? "rgba(24,10,16,.84)" : accent);
+  const darkMetal = (v: string) => ["blue", "gunmetal"].includes(v.slice(6));
+  const metalTitle = !!co.title && co.title.startsWith("metal:");
+  const fg = co.title && !metalTitle ? co.title : co.box && co.box.startsWith("metal:") ? (darkMetal(co.box) ? "#ffffff" : "#1a1206") : co.box && /^#[0-9a-f]{6}$/i.test(co.box) ? (lumaOf(co.box) > 140 ? "#0c0c0c" : "#ffffff") : tone === 0 ? ink : cream;
   const box = document.createElement("div");
   box.setAttribute("data-slot", "plate");
   if (opts.maxH) box.dataset.maxh = String(opts.maxH);
   box.setAttribute("style", `position:absolute;left:70px;right:70px;${where};z-index:80;padding:38px 46px;border-radius:30px;background:${bg};color:${fg};text-align:center;font-size:${opts.size ?? 58}px;line-height:1.14;${opts.titleFamily ? `font-family:'${opts.titleFamily}',Georgia,serif;` : ""}box-shadow:0 26px 60px rgba(0,0,0,.38),0 4px 14px rgba(0,0,0,.2);${tone === 0 ? "border:2px solid rgba(255,255,255,.9);" : ""}`);
-  const subHtml = opts.sub ? `<div style="margin-top:.55em;font-family:'${opts.subFamily ?? opts.titleFamily ?? ""}',Georgia,serif;font-size:.46em;letter-spacing:.16em;text-transform:uppercase;line-height:1.35;color:${co.sub ?? fg};opacity:.9">${esc(opts.sub)}</div>` : "";
-  box.innerHTML = (tone === 2 && !co.hi ? esc(hook) : accentLast(hook, co.hi)) + subHtml;
+  const subHtml = opts.sub ? `<div style="margin-top:.55em;font-family:'${opts.subFamily ?? opts.titleFamily ?? ""}',Georgia,serif;font-size:.46em;letter-spacing:.16em;text-transform:uppercase;line-height:1.35;${co.sub?.startsWith("metal:") ? `background:${gradOf(co.sub)};${CLIP}` : `color:${co.sub ?? fg};`}opacity:.95">${esc(opts.sub)}</div>` : "";
+  const body = tone === 2 && !co.hi ? esc(hook) : accentLast(hook, co.hi);
+  box.innerHTML = (metalTitle ? `<span style="background:${gradOf(co.title!)};${CLIP}">${body}</span>` : body) + subHtml;
   return box;
 }
 
