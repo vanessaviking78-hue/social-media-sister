@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { usePresets } from "@/lib/use-presets";
 import { sameClientName, useApprovedImages } from "@/lib/use-approval";
@@ -361,6 +361,18 @@ export default function CyberStudio() {
   const tickPic = (u: string) => setPics((p) => (p.includes(u) ? p.filter((x) => x !== u) : [...p, u]));
   const markClin = (u: string) => { if (!preset) return; const n = clin.includes(u) ? clin.filter((x) => x !== u) : [...clin, u]; setClin(n); lsSet(`cs-clin-${preset.id}`, n); };
   const openPost = made.find((m) => m.id === open) ?? null;
+  // Changing a font, colour or the transparency slider on an open post redraws that post by itself.
+  const drawnLook = useRef<Record<string, string>>({});
+  const lookKey = openPost ? JSON.stringify(openPost.look) : "";
+  useEffect(() => {
+    if (!openPost) return;
+    const seen = drawnLook.current[openPost.id];
+    if (seen === undefined) { drawnLook.current[openPost.id] = lookKey; return; }
+    if (seen === lookKey) return;
+    const t = setTimeout(() => { drawnLook.current[openPost.id] = lookKey; void redrawPost(openPost, openPost.look); }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openPost?.id, lookKey]);
 
   return (
     <div className="min-h-screen bg-black text-white p-4 md:p-6 max-w-6xl mx-auto">
@@ -392,6 +404,7 @@ export default function CyberStudio() {
             <LookBar look={look} onChange={changeLook}>
               <button className={btn} disabled={!!busy || !made.length} onClick={() => void redrawAll(look)}>Apply to all {made.length || ""} posts</button>
             </LookBar>
+            <p className="text-xs text-white/50 mt-2">Changes here show when you press Apply to all posts. Inside a single post they redraw by themselves a second after you pick.</p>
           </div>
         )}
         {preset && (
