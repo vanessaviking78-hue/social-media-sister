@@ -23,8 +23,8 @@ const DEFAULT_MIX: Record<Cat, number> = { educational: 5, funny: 4, stoic: 3, t
 
 type Hook = { id: string; category: Cat; treatment: string; text: string };
 type Pic = { url: string; kind: "approved" | "treatment"; treatment?: string };
-type Look = { titleFont?: string; subFont?: string; box?: string; title?: string; sub?: string; hi?: string };
-type Made = { look: Look; subs: string[]; id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; format: "carousel" | "static"; sent: "" | "bank" | "scheduled" };
+type Look = { titleFont?: string; subFont?: string; box?: string; title?: string; sub?: string; hi?: string; wash?: number };
+type Made = { look: Look; subs: string[]; id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; format: "carousel" | "static"; tId: string; sent: "" | "bank" | "scheduled" };
 const SLIDE_NAMES = ["1 Cover", "2", "3", "4", "5", "6", "7 Call to action"];
 const SCHEMES: [string, string][] = [["auto", "Their own colours"], ["gold", "Black and gold (metallic)"], ["silver", "Black and silver (metallic)"], ["rosegold", "Black and rose gold (metallic)"], ["champagne", "Black and champagne (metallic)"], ["bronze", "Black and bronze (metallic)"], ["copper", "Black and copper (metallic)"], ["blue", "Black and metallic blue"], ["own-metal", "Their colour, made metallic"]];
 const luma = (hex: string) => { const n = parseInt(hex.replace("#", ""), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
@@ -93,6 +93,10 @@ function LookBar({ look, onChange, children }: { look: Look; onChange: (l: Look)
       <ColourDot label="Title" value={look.title} onChange={(v) => onChange({ ...look, title: v })} />
       <ColourDot label="Subtitle" value={look.sub} onChange={(v) => onChange({ ...look, sub: v })} />
       <ColourDot label="Highlight word" value={look.hi} onChange={(v) => onChange({ ...look, hi: v })} />
+      <label className="text-xs text-white/70 flex items-center gap-2">Photo transparency
+        <input type="range" min={0} max={95} step={5} value={look.wash ?? 62} onChange={(e) => onChange({ ...look, wash: Number(e.target.value) })} className="w-32 accent-pink-400" />
+        <span className="w-8">{look.wash ?? 62}%</span>
+      </label>
       {children}
     </div>
   );
@@ -212,7 +216,7 @@ export default function CyberStudio() {
       return jpg(await renderStyle(cover, { ...inp, photo: local, cut, hook: texts[0] }));
     }
     if (idx === 6) return jpg(await renderCarouselSlide("frame", { ...inp, photo: local, hook: texts[6] }));
-    return jpg(await renderCarouselSlide("text", { ...inp, photo: local, hook: texts[idx] }, SLIDE_LOOKS[(seed + idx - 1) % SLIDE_LOOKS.length]));
+    return jpg(await renderCarouselSlide("text", { ...inp, photo: local, hook: texts[idx] }, { ...SLIDE_LOOKS[(seed + idx - 1) % SLIDE_LOOKS.length], wash: lk.wash }));
   }
 
   async function build() {
@@ -251,7 +255,7 @@ export default function CyberStudio() {
         const inner: string[] = [];
         const tRest = tUrls.filter((u) => u !== cover!.url);
         for (let s = 0; s < 5; s++) {
-          if (s % 2 === 0 && tRest.length) { const u = tRest.find((x) => !inUse.has(x)) ?? tRest[s % tRest.length]; inUse.add(u); inner.push(u); continue; }
+          if (tRest.length) { const u = tRest.find((x) => !inUse.has(x)) ?? tRest[s % tRest.length]; inUse.add(u); inner.push(u); continue; }
           let pick = order[(k * 5 + s * 3 + 1) % order.length];
           for (let t = 0; t < order.length && inUse.has(pick.url) && inUse.size < order.length; t++) pick = order[(k * 5 + s * 3 + 1 + t) % order.length];
           inUse.add(pick.url); inner.push(pick.url);
@@ -265,7 +269,7 @@ export default function CyberStudio() {
           setBusy(`Post ${k + 1} of ${chosen.length}: slide ${i + 1} of 7...`);
           slides.push(await drawSlide(i, texts, subs, photos, coverDef, k, look));
         }
-        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, subs, look, photos, coverId: coverDef.id, seed: k, state: "keep", format, sent: "" });
+        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, subs, look, photos, coverId: coverDef.id, seed: k, state: "keep", format, tId: tId ?? "", sent: "" });
         setMade([...out]);
       }
       const nu = [...used, ...chosen.map((h) => h.text)];
@@ -294,12 +298,19 @@ export default function CyberStudio() {
     setRedrawing("");
     setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, look: lk, slides } : x)));
   }
+  // Next photo in order. Treatment posts cycle through that treatment's own bank first.
   const otherPhoto = (m: Made, idx: number) => {
-    const list = idx === 6 ? clinicianPhotos : poolAll.map((p) => p.url);
-    const free = list.filter((u) => !m.photos.includes(u));
-    const next = free.length ? free[Math.floor(Math.random() * free.length)] : list[(list.indexOf(m.photos[idx]) + 1) % Math.max(1, list.length)];
-    return next ?? m.photos[idx];
+    const tList = m.tId ? lib.filter((i) => i.treatmentId === m.tId).map((i) => i.url) : [];
+    const list = idx === 6 ? clinicianPhotos : tList.length ? tList : poolAll.map((p) => p.url);
+    if (!list.length) return m.photos[idx];
+    const at = list.indexOf(m.photos[idx]);
+    for (let t = 1; t <= list.length; t++) {
+      const u = list[(at + t + list.length) % list.length];
+      if (!m.photos.some((x, j) => j !== idx && x === u) || t === list.length) return u;
+    }
+    return m.photos[idx];
   };
+  const nextPhoto = (m: Made, i: number) => { if (redrawing) return; const ph = m.photos.map((u, j) => (j === i ? otherPhoto(m, i) : u)); void redraw(m, i, { photos: ph }); };
   // Redraw every slide of every post, with the look from the panel.
   async function redrawAll(lk: Look = look) {
     for (const [k, m] of made.entries()) {
@@ -495,7 +506,7 @@ export default function CyberStudio() {
           <div className="max-w-[1500px] mx-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex gap-2 mb-3 items-center">
               <button className={btn} onClick={() => setOpen(null)}>Close</button>
-              <span className="text-sm text-white/60">Change any words, swap a photo, or pick another cover, then Redraw that slide.</span>
+              <span className="text-sm text-white/60">Click any slide to change to the next photo. Change any words or pick another cover, then Redraw that slide.</span>
             </div>
             <div className="rounded-lg border border-white/15 p-3 mb-4">
               <div className="text-xs uppercase tracking-wide text-pink-300 mb-2">Fonts and colours for this post</div>
@@ -507,7 +518,7 @@ export default function CyberStudio() {
               {openPost.slides.map((img, i) => (
                 <div key={i} className="rounded-lg border border-white/15 p-2">
                   <div className="text-xs text-pink-300 mb-1">Slide {SLIDE_NAMES[i]}</div>
-                  <img src={img} alt="" className={`w-full rounded mb-2 ${redrawing === `${openPost.id}-${i}` ? "opacity-40" : ""}`} />
+                  <img src={img} alt="" title="Click for the next photo" onClick={() => nextPhoto(openPost, i)} className={`w-full rounded mb-2 cursor-pointer ${redrawing === `${openPost.id}-${i}` ? "opacity-40" : ""}`} />
                   <textarea className={`${input} w-full h-32 text-base`} value={openPost.texts[i]} onChange={(e) => patchMade(openPost.id, { texts: openPost.texts.map((t, j) => (j === i ? e.target.value : t)) })} />
                   <input className={`${input} w-full mt-1`} placeholder="Subtitle (small line)" value={openPost.subs[i]} onChange={(e) => patchMade(openPost.id, { subs: openPost.subs.map((t, j) => (j === i ? e.target.value : t)) })} />
                   {i === 0 && (
@@ -517,7 +528,7 @@ export default function CyberStudio() {
                   )}
                   <div className="flex gap-1 mt-1">
                     <button className={btn} disabled={!!redrawing} onClick={() => void redraw(openPost, i)}>Redraw</button>
-                    <button className={btn} disabled={!!redrawing} onClick={() => { const ph = openPost.photos.map((u, j) => (j === i ? otherPhoto(openPost, i) : u)); void redraw(openPost, i, { photos: ph }); }}>Other photo</button>
+                    <button className={btn} disabled={!!redrawing} onClick={() => nextPhoto(openPost, i)}>Next photo</button>
                   </div>
                 </div>
               ))}
