@@ -224,6 +224,7 @@ import SmsKirsty from "@/pages/sms-kirsty";
 import KirstyProposal from "@/pages/kirsty-proposal";
 import JillSocialProposal from "@/pages/jill-social-proposal";
 import JillProp from "@/pages/jill-prop";
+import SocialsJillClient from "@/pages/socials-jill-client";
 import TenFreeTracker from "@/pages/ten-free-tracker";
 import Over50 from "@/pages/over50";
 import Photoshoot, { PhotosView } from "@/pages/photoshoot";
@@ -503,6 +504,8 @@ function AppContent() {
   const [isKirstyProposal] = useRoute("/kirstyproposal");
   const [isJillSocialProposal] = useRoute("/jillsocialproposal");
   const [isJillProp] = useRoute("/jillprop");
+  const [isSocialsJillClient] = useRoute("/socialsjillclienttab");
+  const [isSocialsJillClientCaps] = useRoute("/Socialsjillclienttab");
   const [isSuitsCrm] = useRoute("/suitscrm");
   const [isTenFreePublic, tenFreeParams] = useRoute("/10free/:slug");
   const [isYearPass, yearPassParams] = useRoute("/yearpass/:token");
@@ -775,6 +778,7 @@ function AppContent() {
   if (isKirstyProposal) return <KirstyProposal />;
   if (isJillSocialProposal) return <JillSocialProposal />;
   if (isJillProp) return <JillProp />;
+  if (isSocialsJillClient || isSocialsJillClientCaps) return <SocialsJillClient />;
   if (isSuitsCrm) return <SuitsCrmPage />;
   if (isClubPortal && clubParams?.token) {
     return <ClubPortal token={clubParams.token} />;
