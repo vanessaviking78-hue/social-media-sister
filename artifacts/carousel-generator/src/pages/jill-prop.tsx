@@ -4,13 +4,13 @@ const PINK = "#ff1f8e";
 const INK = "#111";
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=League+Spartan:wght@400;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;700;900&display=swap');
 .jp, .jp * { font-family:'League Spartan',sans-serif; box-sizing:border-box; }
 .jp { background:#fff; color:${INK}; min-height:100vh; }
 .jp-w { max-width:880px; margin:0 auto; padding:0 22px 90px; }
 .jp-top { display:flex; justify-content:space-between; gap:12px; padding:26px 0 8px; letter-spacing:.26em; font-size:12px; text-transform:uppercase; font-weight:900; }
-.jp h1, .jp h2, .jp h3 { font-family:'Anton',Impact,sans-serif !important; font-weight:400; text-transform:uppercase; letter-spacing:.02em; }
-.jp h1 { font-size:clamp(46px,11vw,92px); line-height:.98; margin:26px 0 18px; }
+.jp h1, .jp h2, .jp h3 { font-weight:900; text-transform:uppercase; letter-spacing:-.01em; }
+.jp h1 { font-size:clamp(44px,10.5vw,92px); line-height:.92; letter-spacing:-.02em; margin:26px 0 18px; }
 .jp h1 span { color:${PINK}; }
 .jp h2 { display:inline-block; font-size:clamp(26px,5vw,38px); line-height:1.05; border-bottom:6px solid ${PINK}; padding-bottom:6px; margin:52px 0 18px; }
 .jp p, .jp li { font-size:18px; line-height:1.5; margin:0 0 14px; font-weight:700; }
@@ -19,7 +19,7 @@ const CSS = `
 .jp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:18px 0; }
 .jp-card { background:${INK}; color:#fff; padding:18px 16px; }
 .jp-card h3 { font-size:22px; margin:0 0 10px; border-bottom:3px solid ${PINK}; display:inline-block; padding-bottom:3px; }
-.jp-card .jp-price { font-family:'Anton',Impact,sans-serif !important; font-size:36px; color:${PINK}; line-height:1.1; margin:6px 0 4px; }
+.jp-card .jp-price { font-weight:900; font-size:36px; color:${PINK}; line-height:1.1; margin:6px 0 4px; }
 .jp-card p { color:#fff; font-size:15px; margin:0 0 8px; }
 .jp-card .jp-y2 { font-size:13px; border-top:1px solid #444; padding-top:8px; margin:8px 0 0; }
 .jp-pink { background:${PINK}; color:${INK}; padding:24px 22px; margin:10px 0 18px; }
