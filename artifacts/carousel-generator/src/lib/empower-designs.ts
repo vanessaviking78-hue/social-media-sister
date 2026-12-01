@@ -6,6 +6,7 @@ import { fillTokens, type Fill } from "./basic-covers";
 import { DEFAULT_PALETTES, drawLogo, headWeightFor, leftoverPlaceholders, type Ctx, type Focus, type G, type LogoPos, type Slot } from "./xmas-designs";
 import { S, XH, XW, type EG, type EKey, type EMetal, type EPalette } from "./empower-kit";
 import { LAYOUTS } from "./empower-layouts";
+import { finishLook } from "./empower-depth";
 
 export { XW, XH, leftoverPlaceholders };
 export type { EKey, EMetal, EPalette };
@@ -105,6 +106,7 @@ export function drawEmpower(ctx: Ctx, d: EmpowerDrawInput): Slot[] {
   ctx.scale(S, S);
   (LAYOUTS[d.design] ?? LAYOUTS["group-project"])(g);
   ctx.restore();
+  finishLook(ctx);
   if (d.logo && d.logoPos && d.logoPos !== "off") drawLogo(g as G, d.logo, d.logoPos);
   ctx.restore();
   return g.slots;

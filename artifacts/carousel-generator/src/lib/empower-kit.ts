@@ -10,6 +10,7 @@ import {
   XW, XH, HU, drawPhoto, rand, shade, rgba, textBox,
   type Ctx, type Focus, type G, type P, type Slot,
 } from "./xmas-designs";
+import { cast, lightFace, photoFinish } from "./empower-depth";
 
 export { XW, XH, HU, rgba, shade, rand };
 export type { Ctx, Focus, P, Slot };
@@ -62,8 +63,23 @@ export const tone = (g: EG, key: EKey, amt: number) => shade(g.p[key], amt);
 // Switched off for the 10 free posts: no crosshairs, target marks, plus signs or hairline rules, just the design itself.
 export const decor = { off: false };
 
+const isDark = (style: unknown) => {
+  if (typeof style !== "string" || style[0] !== "#") return false;
+  const h = style.length === 4 ? style.slice(1).split("").map((c) => c + c).join("") : style.slice(1, 7);
+  const r = parseInt(h.slice(0, 2), 16), gg = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * gg + 0.114 * b < 70;
+};
+
 export function rect(g: EG, x: number, y: number, w: number, h: number, style: string) {
   if (decor.off && ((h <= 3 && w >= 12) || (w <= 3 && h >= 12))) return;
+  const slab = w >= 12 && h >= 12 && !(w >= W - 1 && h >= H - 1);
+  if (slab) {
+    const path = () => { g.ctx.beginPath(); g.ctx.rect(x, y, w, h); };
+    cast(g.ctx, path, 1);
+    g.ctx.fillStyle = style; path(); g.ctx.fill();
+    lightFace(g.ctx, path, [x, y, w, h], { metal: typeof style !== "string", u: 1 / S, dark: isDark(style) });
+    return;
+  }
   g.ctx.fillStyle = style;
   g.ctx.fillRect(x, y, w, h);
 }
@@ -76,9 +92,19 @@ export function polyPath(ctx: Ctx, pts: P[]) {
 
 export function poly(g: EG, pts: P[], style: string, o?: { alpha?: number; shadow?: boolean }) {
   const { ctx } = g;
+  if (o?.alpha == null || o.alpha >= 1) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    pts.forEach(([px, py]) => { x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); });
+    const path = () => polyPath(ctx, pts);
+    ctx.save();
+    cast(ctx, path, 1);
+    ctx.fillStyle = style; path(); ctx.fill();
+    lightFace(ctx, path, [x0, y0, x1 - x0, y1 - y0], { metal: typeof style !== "string", u: 1 / S, dark: isDark(style) });
+    ctx.restore();
+    return;
+  }
   ctx.save();
-  if (o?.alpha != null) ctx.globalAlpha = o.alpha;
-  if (o?.shadow) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6; }
+  ctx.globalAlpha = o.alpha;
   polyPath(ctx, pts);
   ctx.fillStyle = style;
   ctx.fill();
@@ -158,11 +184,18 @@ function slotFor(g: EG, x: number, y: number, w: number, h: number) {
 // The main photo, cut to any shape. The box is what drags.
 export function photoPoly(g: EG, pts: P[], bx: number, by: number, bw: number, bh: number) {
   const { ctx } = g;
+  const path = () => polyPath(ctx, pts);
+  ctx.save();
+  cast(ctx, path, 1.2);
+  ctx.restore();
   ctx.save();
   polyPath(ctx, pts);
   ctx.clip();
   ctx.translate(bx + bw / 2, by + bh / 2);
   drawPhoto(g, bw, bh);
+  ctx.restore();
+  ctx.save();
+  photoFinish(ctx, path, [bx, by, bw, bh], 1 / S);
   ctx.restore();
   slotFor(g, bx, by, bw, bh);
 }
@@ -291,7 +324,7 @@ export function sprockets(g: EG, x: number, y: number, len: number, horizontal: 
 export function card(g: EG, x: number, y: number, w: number, h: number, style: string, shadow = true) {
   const { ctx } = g;
   ctx.save();
-  if (shadow) { ctx.shadowColor = "rgba(0,0,0,0.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4; }
+  if (shadow) cast(ctx, () => { ctx.beginPath(); ctx.rect(x, y, w, h); }, 0.9);
   ctx.fillStyle = style;
   ctx.fillRect(x, y, w, h);
   ctx.restore();
