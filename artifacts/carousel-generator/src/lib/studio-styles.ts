@@ -36,7 +36,9 @@ export type StyleInput = {
   upper?: boolean;
   accent: string; // the client's main colour, a hex
   metal?: string; // "metal:gold", "metal:#d6006f" or empty for the client colour made shiny
+  box?: BoxOpts; // how the floating box sits (the carousel's inner slides use a big, light, centred one)
 };
+export type BoxOpts = { mode?: "centre" | "bottom"; size?: number; tone?: 0 | 1 | 2; maxH?: number };
 
 // ---------- colours ----------
 const BASE_HUE = 340;
@@ -198,16 +200,17 @@ i{font-style:italic}
 `;
 
 /** The floating box the hook sits in. Where it floats and whether it is light, dark or the client's colour depends on the style, so a run of posts does not all look the same. */
-function floatingBox(id: string, hook: string, accent: string, ink: string, cream: string): HTMLElement {
+function floatingBox(id: string, hook: string, accent: string, ink: string, cream: string, opts: BoxOpts = {}): HTMLElement {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const where = ["bottom:70px", "top:50%;transform:translateY(-50%)", "top:70px"][h % 3];
-  const tone = (h >> 3) % 3;
+  const where = opts.mode === "centre" ? "top:50%;transform:translateY(-50%)" : opts.mode === "bottom" ? "bottom:70px" : ["bottom:70px", "top:50%;transform:translateY(-50%)", "top:70px"][h % 3];
+  const tone = opts.tone ?? (h >> 3) % 3;
   const bg = tone === 0 ? "rgba(255,255,255,.9)" : tone === 1 ? "rgba(24,10,16,.84)" : accent;
   const fg = tone === 0 ? ink : cream;
   const box = document.createElement("div");
   box.setAttribute("data-slot", "plate");
-  box.setAttribute("style", `position:absolute;left:70px;right:70px;${where};z-index:80;padding:38px 46px;border-radius:30px;background:${bg};color:${fg};text-align:center;font-size:58px;line-height:1.14;box-shadow:0 26px 60px rgba(0,0,0,.38),0 4px 14px rgba(0,0,0,.2);${tone === 0 ? "border:2px solid rgba(255,255,255,.9);" : ""}`);
+  if (opts.maxH) box.dataset.maxh = String(opts.maxH);
+  box.setAttribute("style", `position:absolute;left:70px;right:70px;${where};z-index:80;padding:38px 46px;border-radius:30px;background:${bg};color:${fg};text-align:center;font-size:${opts.size ?? 58}px;line-height:1.14;box-shadow:0 26px 60px rgba(0,0,0,.38),0 4px 14px rgba(0,0,0,.2);${tone === 0 ? "border:2px solid rgba(255,255,255,.9);" : ""}`);
   box.innerHTML = tone === 2 ? esc(hook) : accentLast(hook);
   return box;
 }
@@ -219,7 +222,7 @@ function fit(root: HTMLElement) {
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-slot="hook"],[data-slot="plate"]'))) {
     const plate = el.dataset.slot === "plate";
     let fs = parseFloat(getComputedStyle(el).fontSize) || 60;
-    const maxH = plate ? 330 : Math.min(640, Math.max(300, fs * 3.8));
+    const maxH = plate ? Number(el.dataset.maxh) || 330 : Math.min(640, Math.max(300, fs * 3.8));
     if (!plate && !el.style.width && !/right\s*:/.test(el.getAttribute("style") || "")) {
       const left = parseFloat(el.style.left || "60") || 60;
       el.style.maxWidth = `${Math.max(480, STUDIO_W - left - 60)}px`;
@@ -295,7 +298,7 @@ export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLC
     const texts: Node[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n);
     texts.forEach((n) => { n.textContent = ""; });
-    root.appendChild(floatingBox(def.id, hookText, inp.accent, rec("#2b0f1f"), rec("#f5ede6")));
+    root.appendChild(floatingBox(def.id, hookText, inp.accent, rec("#2b0f1f"), rec("#f5ede6"), inp.box));
     fit(root);
     holder.style.cssText = "";
     const xml = new XMLSerializer().serializeToString(holder);
@@ -351,4 +354,38 @@ export function swapStyleLayer(json: StudioJson, fresh: StudioJson): StudioJson 
   if (at >= 0) copy.objects![at] = newLayer;
   else (copy.objects ??= []).unshift(newLayer);
   return copy as StudioJson;
+}
+
+
+// ---------- carousel slides 2 to 7 ----------
+// Slides 2 to 6: a full bleed photo, faded under a wash of the client's colour, with a big floating box of text over the top.
+// Slide 7: a framed photo of the clinician (a gilded frame with depth) over a soft wash, with the call to action in the floating box.
+export type SlideKind = "text" | "frame";
+export type SlideLook = { zoom: number; px: number; py: number };
+
+/** A different crop and zoom for each slide, so one photo can still feel like six. */
+export const SLIDE_LOOKS: SlideLook[] = [
+  { zoom: 1.0, px: 50, py: 20 }, { zoom: 1.35, px: 30, py: 25 }, { zoom: 1.2, px: 70, py: 30 },
+  { zoom: 1.6, px: 50, py: 15 }, { zoom: 1.1, px: 20, py: 40 }, { zoom: 1.45, px: 80, py: 25 },
+];
+
+export function slideDef(kind: SlideKind, look: SlideLook = SLIDE_LOOKS[0]): StyleDef {
+  const html = kind === "text"
+    ? `<div class="abs" style="inset:0;overflow:hidden"><div class="abs" style="inset:0;background-image:var(--ph);background-size:cover;background-position:${look.px}% ${look.py}%;transform:scale(${look.zoom})"></div></div>
+<div class="abs" style="inset:0;background:var(--blush);opacity:.62"></div>
+<div class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.0),var(--rose) 160%);opacity:.35"></div>`
+    : `<div class="abs" style="inset:0;background:linear-gradient(160deg,var(--cream),var(--blush))"></div>
+<div class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.65),rgba(255,255,255,0) 70%)"></div>
+<div class="abs" style="left:190px;top:110px;width:700px;height:860px;transform:rotate(-2.2deg);padding:30px;border-radius:10px;background:var(--m);box-shadow:0 40px 70px rgba(30,10,20,.42),0 10px 20px rgba(30,10,20,.3),inset 0 0 0 3px rgba(255,255,255,.55),inset 0 0 24px rgba(0,0,0,.28)">
+  <div class="abs" style="left:30px;top:30px;right:30px;bottom:30px;padding:26px;background:#fbf7f2;box-shadow:inset 0 0 22px rgba(0,0,0,.35)">
+    <div class="abs" style="left:26px;top:26px;right:26px;bottom:26px;background-image:var(--ph);background-size:cover;background-position:50% 18%;box-shadow:inset 0 0 18px rgba(0,0,0,.25)"></div>
+  </div>
+</div>`;
+  return { id: kind === "text" ? "SL-text" : "SL-frame", set: "Carousel", name: kind, mode: "hook", bg: "", html, shot: "" } as StyleDef;
+}
+
+/** One inner slide of a carousel: the text goes in the floating box. */
+export function renderCarouselSlide(kind: SlideKind, inp: Omit<StyleInput, "box">, look: SlideLook = SLIDE_LOOKS[0]): Promise<HTMLCanvasElement> {
+  const box: BoxOpts = kind === "text" ? { mode: "centre", size: 46, tone: 0, maxH: 980 } : { mode: "bottom", size: 52, tone: 1, maxH: 300 };
+  return renderStyle(slideDef(kind, look), { ...inp, box });
 }

@@ -1,0 +1,357 @@
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { usePresets } from "@/lib/use-presets";
+import { sameClientName, useApprovedImages } from "@/lib/use-approval";
+import { cutoutUrl } from "@/lib/studio-depth";
+import { clientPalette, loadStyles, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
+import { uploadPngs } from "@/lib/month-engine";
+import { U_TREATMENTS } from "@/lib/universal-treatments";
+import { POST_TIME, nthPostingSlot } from "@/lib/schedule";
+
+const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const fullUrl = (u: string) => (u.startsWith("http") ? u : `${BASE}${u}`);
+const localUrl = (u: string) => { const i = u.indexOf("/api/content/images/"); return i >= 0 ? `${BASE}${u.slice(i)}` : fullUrl(u); };
+
+const CATS = ["educational", "funny", "stoic", "treatment", "clinician"] as const;
+type Cat = (typeof CATS)[number];
+const CAT_LABEL: Record<Cat, string> = { educational: "Educational", funny: "Funny", stoic: "Stoic", treatment: "Treatment", clinician: "About the clinician" };
+const DEFAULT_MIX: Record<Cat, number> = { educational: 5, funny: 4, stoic: 3, treatment: 4, clinician: 4 };
+
+type Hook = { id: string; category: Cat; treatment: string; text: string };
+type Pic = { url: string; kind: "approved" | "treatment"; treatment?: string };
+type Made = { id: string; hook: Hook; caption: string; cta: string; slides: string[]; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
+
+const localCache = new Map<string, Promise<string>>();
+function resolve(url: string): Promise<string> {
+  if (url.startsWith("blob:") || url.startsWith("data:")) return Promise.resolve(url);
+  let p = localCache.get(url);
+  if (!p) {
+    p = fetch(url).then((r) => { if (!r.ok) throw new Error("A photo would not load"); return r.blob(); }).then((b) => URL.createObjectURL(b));
+    p.catch(() => localCache.delete(url));
+    localCache.set(url, p);
+  }
+  return p;
+}
+const jpg = (c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.9);
+const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const lsGet = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
+const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+
+export default function CyberStudio() {
+  const { presets } = usePresets();
+  const [presetId, setPresetId] = useState<number | null>(null);
+  const preset = presets.find((p) => p.id === presetId) ?? null;
+  const [area, setArea] = useState("");
+  const [mix, setMix] = useState<Record<Cat, number>>(DEFAULT_MIX);
+  const [hooks, setHooks] = useState<Hook[]>([]);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState("");
+  const [used, setUsed] = useState<string[]>([]);
+  const [theirIds, setTheirIds] = useState<string[]>([]);
+  const [lib, setLib] = useState<{ id: number; treatmentId: string; name: string; url: string }[]>([]);
+  const [pics, setPics] = useState<string[]>([]); // ticked picture urls
+  const [clin, setClin] = useState<string[]>([]); // approved photos marked as the clinician
+  const [clientFont, setClientFont] = useState<{ id: string; upper: boolean } | null>(null);
+  const [made, setMade] = useState<Made[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [startDay, setStartDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [styles, setStyles] = useState<StyleDef[]>([]);
+
+  useEffect(() => { loadStyles().then(setStyles).catch(() => undefined); }, []);
+  useEffect(() => {
+    fetch(`${BASE}/api/universal/images`).then((r) => r.json()).then((d) => setLib(d.images ?? [])).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    setHooks([]); setTicked([]); setMade([]); setPics([]); setNote(""); setTheirIds([]); setClientFont(null);
+    if (!preset) return;
+    setArea(preset.seoArea || "");
+    setUsed(lsGet<string[]>(`cs-used-${preset.id}`, []));
+    setClin(lsGet<string[]>(`cs-clin-${preset.id}`, []));
+    fetch(`${BASE}/api/client-treatments/by-client?name=${encodeURIComponent(preset.name)}`).then((r) => r.json()).then((d: { client?: { treatments?: string[] } | null }) => setTheirIds(d.client?.treatments ?? [])).catch(() => undefined);
+    fetch(`${BASE}/api/client-fonts`).then((r) => r.json()).then((d) => {
+      const hit = ((d.clients ?? []) as { clientName: string; fontId: string; upper: boolean }[]).find((c) => sameClientName(c.clientName, preset.name));
+      if (hit?.fontId) setClientFont({ id: hit.fontId, upper: !!hit.upper });
+    }).catch(() => undefined);
+  }, [preset?.id]);
+
+  const approved = useApprovedImages(preset?.name ?? "");
+  const approvedUrls = useMemo(() => !preset ? [] : (approved.data ?? []).filter((x) => x.presetId === preset.id || sameClientName(x.clientName, preset.name)).map((x) => x.imageUrl), [approved.data, preset]);
+  const theirs = useMemo(() => U_TREATMENTS.filter((t) => theirIds.includes(t.id)), [theirIds]);
+  const treatPics = useMemo(() => theirs.map((t) => ({ t, imgs: lib.filter((i) => i.treatmentId === t.id) })).filter((x) => x.imgs.length), [theirs, lib]);
+
+  const isUsed = (h: Hook) => used.includes(h.text);
+  const chosen = hooks.filter((h) => ticked.includes(h.id));
+  const total = Object.values(mix).reduce((a, b) => a + b, 0);
+
+  const toggle = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  const edit = (id: string, text: string) => setHooks((hs) => hs.map((h) => (h.id === id ? { ...h, text } : h)));
+
+  async function getHooks(more: boolean) {
+    if (!preset) return;
+    setBusy(more ? "Finding more hooks..." : "Writing your hook shortlist...");
+    try {
+      const r = await fetch(`${BASE}/api/cyberstudio/hooks`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          presetId: preset.id, clientName: preset.name, area, treatments: theirs.map((t) => t.name),
+          avoid: [...used, ...hooks.map((h) => h.text)], mix: more ? { educational: 0, funny: 0, stoic: 0, treatment: 0, clinician: 0 } : mix, extra: more ? 3 : 0,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "The hooks would not write");
+      setHooks((hs) => [...hs, ...(d.hooks as Hook[])]);
+      if (d.note) setNote(d.note);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "The hooks would not write"); }
+    setBusy("");
+  }
+
+  const autopilot = () => {
+    const pick: string[] = [];
+    for (const c of CATS) pick.push(...hooks.filter((h) => h.category === c && !isUsed(h)).slice(0, mix[c]).map((h) => h.id));
+    setTicked(pick);
+  };
+
+  const poolAll = useMemo<Pic[]>(() => {
+    const out: Pic[] = [];
+    for (const u of pics) {
+      const li = lib.find((i) => i.url === u);
+      if (li) out.push({ url: u, kind: "treatment", treatment: U_TREATMENTS.find((t) => t.id === li.treatmentId)?.name });
+      else out.push({ url: u, kind: "approved" });
+    }
+    return out;
+  }, [pics, lib]);
+  const clinicianPhotos = useMemo(() => [...clin, ...(preset?.clientPhotoUrl && !clin.length ? [preset.clientPhotoUrl] : [])], [clin, preset?.clientPhotoUrl]);
+
+  async function build() {
+    if (!preset) return;
+    if (chosen.length === 0) { toast.error("Tick some hooks first"); return; }
+    if (poolAll.length < 3) { toast.error("Tick at least 3 photos first"); return; }
+    if (!clinicianPhotos.length) { toast.error("Mark one approved photo as the clinician, so slide 7 has her in it"); return; }
+    const covers = styles.filter((s) => s.mode !== "fixed" && s.set !== "Treatment cards");
+    if (!covers.length) { toast.error("The styles have not loaded yet, give it a moment"); return; }
+    const pal = clientPalette(preset.accentColor);
+    const base = { name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal };
+    try {
+      // 1. The words
+      const copy = new Map<string, { slides: string[]; cta: string; caption: string }>();
+      const items = chosen.map((h) => ({ id: h.id, category: h.category, hook: h.text, treatment: h.treatment }));
+      for (let i = 0; i < items.length; i += 5) {
+        setBusy(`Writing the words for posts ${i + 1} to ${Math.min(i + 5, items.length)} of ${items.length}...`);
+        const r = await fetch(`${BASE}/api/cyberstudio/write`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ presetId: preset.id, clientName: preset.name, area, items: items.slice(i, i + 5) }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "The words would not write");
+        for (const p of d.posts as { id: string; slides: string[]; cta: string; caption: string }[]) copy.set(p.id, p);
+      }
+      // 2. The pictures
+      const order = shuffle(poolAll);
+      const coverUsed = new Set<string>();
+      const out: Made[] = [];
+      let cursor = 0;
+      const clinStart = Math.floor(Math.random() * clinicianPhotos.length);
+      for (const [k, h] of chosen.entries()) {
+        const c = copy.get(h.id);
+        if (!c) continue;
+        setBusy(`Designing post ${k + 1} of ${chosen.length}...`);
+        // Slide 1: a different cover photo each time, treatment hooks lead with that treatment's own picture.
+        let cover = h.category === "treatment" ? order.find((p) => p.treatment && p.treatment.toLowerCase() === h.treatment.toLowerCase() && !coverUsed.has(p.url)) : undefined;
+        if (!cover) { for (let t = 0; t < order.length; t++) { const cand = order[(cursor + t) % order.length]; if (!coverUsed.has(cand.url) || coverUsed.size >= order.length) { cover = cand; cursor = (cursor + t + 1) % order.length; break; } } }
+        cover = cover ?? order[0];
+        coverUsed.add(cover.url);
+        if (coverUsed.size >= order.length) coverUsed.clear();
+        const inUse = new Set<string>([cover.url]);
+        const inner: string[] = [];
+        for (let s = 0; s < 5; s++) {
+          let pick = order[(k * 5 + s * 3 + 1) % order.length];
+          for (let t = 0; t < order.length && inUse.has(pick.url) && inUse.size < order.length; t++) pick = order[(k * 5 + s * 3 + 1 + t) % order.length];
+          inUse.add(pick.url); inner.push(pick.url);
+        }
+        const def = covers[(k * 7 + Math.floor(Math.random() * 3)) % covers.length];
+        const local = await resolve(localUrl(cover.url));
+        const cut = styleNeedsCut(def) ? await cutoutUrl(local) : null;
+        const slides: string[] = [jpg(await renderStyle(def, { ...base, photo: local, cut, hook: h.text }))];
+        for (let s = 0; s < 5; s++) {
+          setBusy(`Post ${k + 1} of ${chosen.length}: slide ${s + 2} of 7...`);
+          slides.push(jpg(await renderCarouselSlide("text", { ...base, photo: await resolve(localUrl(inner[s])), hook: c.slides[s] }, SLIDE_LOOKS[(k + s) % SLIDE_LOOKS.length])));
+        }
+        setBusy(`Post ${k + 1} of ${chosen.length}: slide 7 of 7...`);
+        const clinPhoto = clinicianPhotos[(clinStart + k) % clinicianPhotos.length];
+        slides.push(jpg(await renderCarouselSlide("frame", { ...base, photo: await resolve(localUrl(clinPhoto)), hook: c.cta })));
+        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, state: "keep", sent: "" });
+        setMade([...out]);
+      }
+      const nu = [...used, ...chosen.map((h) => h.text)];
+      setUsed(nu); lsSet(`cs-used-${preset.id}`, nu);
+      toast.success(`${out.length} carousels are ready to review`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "That did not work"); }
+    setBusy("");
+  }
+
+  async function send(m: Made, iso?: string) {
+    const urls = await uploadPngs(m.slides, m.slides.map((_, i) => `cyberstudio-${m.id}-${i + 1}.jpg`));
+    const content = { caption: m.caption, title: `${m.hook.text.slice(0, 48)} · ${preset!.name}`, platforms: ["instagram"], imageUrls: urls, sourceTool: "cyberstudio" };
+    const body = iso ? { postType: "carousel", content, scheduledAt: iso, isTrial: false, notes: "" } : { postType: "carousel", content, status: "draft" };
+    const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, presetId: preset!.id }) });
+    if (!r.ok) { const e = await r.json().catch(() => ({ error: "Failed" })); throw new Error(e.error || "Could not send it"); }
+  }
+  async function finish(mode: "bank" | "schedule") {
+    const list = made.filter((m) => m.state === "keep" && !m.sent);
+    if (!list.length) { toast.error("Nothing is waiting"); return; }
+    const start = new Date(`${startDay}T00:00:00`);
+    const [hh, mm] = POST_TIME.split(":").map(Number);
+    let done = 0;
+    for (const [k, m] of list.entries()) {
+      setBusy(`${mode === "bank" ? "Sending" : "Scheduling"} ${k + 1} of ${list.length}...`);
+      try {
+        const slot = nthPostingSlot(start, k); slot.setHours(hh, mm, 0, 0);
+        await send(m, mode === "schedule" ? slot.toISOString() : undefined);
+        setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, sent: mode === "bank" ? "bank" : "scheduled" } : x)));
+        done++;
+      } catch (e) { toast.error(`Stopped after ${done}: ${e instanceof Error ? e.message : "something failed"}`); break; }
+    }
+    setBusy("");
+    if (done) toast.success(mode === "bank" ? `${done} are in the Client Bank` : `${done} scheduled on Monday, Wednesday, Friday and Sunday`);
+  }
+
+  const btn = "px-3 py-1.5 rounded-full text-sm border border-white/25 hover:bg-white/10 disabled:opacity-40";
+  const primary = "px-4 py-2 rounded-full text-sm bg-pink-500 text-white hover:bg-pink-400 disabled:opacity-40";
+  const input = "bg-[#161616] border border-white/25 rounded px-2 py-1.5 text-sm";
+  const card = "rounded-xl border border-white/15 bg-[#101010] p-4 mb-4";
+  const tickPic = (u: string) => setPics((p) => (p.includes(u) ? p.filter((x) => x !== u) : [...p, u]));
+  const markClin = (u: string) => { if (!preset) return; const n = clin.includes(u) ? clin.filter((x) => x !== u) : [...clin, u]; setClin(n); lsSet(`cs-clin-${preset.id}`, n); };
+  const openPost = made.find((m) => m.id === open) ?? null;
+
+  return (
+    <div className="min-h-screen bg-black text-white p-4 md:p-6 max-w-5xl mx-auto">
+      <h1 className="text-2xl font-bold mb-1">CYBERSTUDIO</h1>
+      <p className="text-sm text-white/60 mb-4">Pick a client, approve the hooks, tick the photos, and 20 seven slide carousels come out. Best in Chrome on a computer.</p>
+
+      <div className={card}>
+        <div className="font-semibold mb-2">1. Client</div>
+        <div className="flex flex-wrap gap-2 items-center">
+          <select className={input} value={presetId ?? ""} onChange={(e) => setPresetId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Choose a client</option>
+            {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <input className={input} placeholder="Area (for the hashtags)" value={area} onChange={(e) => setArea(e.target.value)} />
+        </div>
+        {preset && (
+          <div className="mt-3 flex flex-wrap gap-3 text-sm">
+            {CATS.map((c) => (
+              <label key={c} className="flex items-center gap-1">{CAT_LABEL[c]}
+                <input type="number" min={0} max={20} className={`${input} w-14`} value={mix[c]} onChange={(e) => setMix({ ...mix, [c]: Math.max(0, Number(e.target.value) || 0) })} />
+              </label>
+            ))}
+            <span className="text-white/60 self-center">{total} posts</span>
+          </div>
+        )}
+      </div>
+
+      {preset && (
+        <div className={card}>
+          <div className="font-semibold mb-2">2. Hooks (you approve these before anything is built)</div>
+          <div className="flex flex-wrap gap-2 mb-3">
+            <button className={primary} disabled={!!busy} onClick={() => void getHooks(false)}>{hooks.length ? "Write a fresh shortlist" : "Write my hook shortlist"}</button>
+            <button className={btn} disabled={!!busy || !hooks.length} onClick={() => void getHooks(true)}>Give me more</button>
+            <button className={btn} disabled={!hooks.length} onClick={autopilot}>Autopilot pick {total}</button>
+            <button className={btn} disabled={!ticked.length} onClick={() => setTicked([])}>Clear</button>
+            <span className="text-sm self-center text-white/70">{chosen.length} ticked</span>
+          </div>
+          {note && <p className="text-xs text-white/50 mb-2">{note}</p>}
+          {CATS.map((c) => {
+            const list = hooks.filter((h) => h.category === c);
+            if (!list.length) return null;
+            return (
+              <div key={c} className="mb-3">
+                <div className="text-xs uppercase tracking-wide text-pink-300 mb-1">{CAT_LABEL[c]}</div>
+                {list.map((h) => (
+                  <label key={h.id} className="flex items-start gap-2 py-1">
+                    <input type="checkbox" className="mt-2" checked={ticked.includes(h.id)} onChange={() => toggle(h.id)} />
+                    <input className={`${input} flex-1 ${isUsed(h) ? "line-through opacity-50" : ""}`} value={h.text} onChange={(e) => edit(h.id, e.target.value)} />
+                    {h.treatment && <span className="text-xs text-white/50 mt-2">{h.treatment}</span>}
+                  </label>
+                ))}
+              </div>
+            );
+          })}
+          {!hooks.length && <p className="text-sm text-white/50">Hooks already used for this client are crossed out and left unticked.</p>}
+        </div>
+      )}
+
+      {preset && (
+        <div className={card}>
+          <div className="font-semibold mb-1">3. Photos ({pics.length} ticked)</div>
+          <p className="text-xs text-white/50 mb-2">Tick whichever you like. Slide 1 never repeats a photo until they are all used. Tap CLINICIAN on any approved photo of her, so slide 7 has her in the frame.</p>
+          <div className="text-xs uppercase tracking-wide text-pink-300 mb-1">Approved images</div>
+          <div className="flex gap-2 mb-2">
+            <button className={btn} onClick={() => setPics((p) => Array.from(new Set([...p, ...approvedUrls])))}>Tick all</button>
+            <button className={btn} onClick={() => setPics((p) => p.filter((u) => !approvedUrls.includes(u)))}>Clear</button>
+          </div>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {approvedUrls.map((u) => (
+              <div key={u} className={`relative w-20 ${pics.includes(u) ? "ring-2 ring-pink-400" : ""} rounded`}>
+                <img src={fullUrl(u)} alt="" className="w-20 h-24 object-cover rounded cursor-pointer" onClick={() => tickPic(u)} />
+                <button className={`absolute bottom-0 inset-x-0 text-[10px] ${clin.includes(u) ? "bg-pink-500" : "bg-black/70"}`} onClick={() => markClin(u)}>CLINICIAN</button>
+              </div>
+            ))}
+            {!approvedUrls.length && <span className="text-sm text-white/50">No approved images for this client yet.</span>}
+          </div>
+          <div className="text-xs uppercase tracking-wide text-pink-300 mb-1">Treatment images (from Universal)</div>
+          {treatPics.map(({ t, imgs }) => (
+            <div key={t.id} className="mb-2">
+              <div className="text-sm mb-1">{t.name}</div>
+              <div className="flex flex-wrap gap-2">
+                {imgs.map((i) => (
+                  <img key={i.id} src={localUrl(i.url)} alt="" className={`w-16 h-20 object-cover rounded cursor-pointer ${pics.includes(i.url) ? "ring-2 ring-pink-400" : ""}`} onClick={() => tickPic(i.url)} />
+                ))}
+              </div>
+            </div>
+          ))}
+          {!treatPics.length && <span className="text-sm text-white/50">No Universal images yet for the treatments this client offers.</span>}
+        </div>
+      )}
+
+      {preset && (
+        <div className={card}>
+          <div className="font-semibold mb-2">4. Make them</div>
+          <button className={primary} disabled={!!busy} onClick={() => void build()}>Make {chosen.length || total} carousels</button>
+          {busy && <span className="ml-3 text-sm text-pink-200">{busy}</span>}
+        </div>
+      )}
+
+      {made.length > 0 && (
+        <div className={card}>
+          <div className="font-semibold mb-2">5. Review ({made.filter((m) => m.state === "keep").length} kept)</div>
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mb-4">
+            {made.map((m) => (
+              <div key={m.id} className={m.state === "drop" ? "opacity-30" : ""}>
+                <img src={m.slides[0]} alt="" className="w-full rounded cursor-pointer" onClick={() => setOpen(m.id)} />
+                <div className="flex justify-between items-center mt-1 text-xs">
+                  <span>{m.sent === "bank" ? "In the bank" : m.sent === "scheduled" ? "Scheduled" : ""}</span>
+                  <button className="underline" onClick={() => setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, state: x.state === "keep" ? "drop" : "keep" } : x)))}>{m.state === "keep" ? "Drop" : "Keep"}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-sm">Start from <input type="date" className={input} value={startDay} onChange={(e) => setStartDay(e.target.value)} /></label>
+            <button className={primary} disabled={!!busy} onClick={() => void finish("schedule")}>Schedule on Mon, Wed, Fri, Sun</button>
+            <button className={btn} disabled={!!busy} onClick={() => void finish("bank")}>Send to the Client Bank</button>
+          </div>
+        </div>
+      )}
+
+      {openPost && (
+        <div className="fixed inset-0 bg-black/90 z-50 overflow-auto p-4" onClick={() => setOpen(null)}>
+          <div className="max-w-5xl mx-auto" onClick={(e) => e.stopPropagation()}>
+            <button className={`${btn} mb-3`} onClick={() => setOpen(null)}>Close</button>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+              {openPost.slides.map((s, i) => <img key={i} src={s} alt="" className="w-full rounded" />)}
+            </div>
+            <p className="text-sm whitespace-pre-wrap text-white/80">{openPost.caption}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
