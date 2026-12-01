@@ -13,7 +13,7 @@ import { KEEP_PROPS, STUDIO_H, STUDIO_W, type StudioJson } from "@/lib/studio-re
 
 const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 
-export type StyleDef = { id: string; set: string; name: string; mode: "hook" | "baked" | "fixed"; bg: string | null; html: string };
+export type StyleDef = { id: string; set: string; name: string; mode: "hook" | "baked" | "fixed"; bg: string | null; html: string; boxMode?: "bottom" | "top" | "centre" };
 export const STYLE_SETS = ["Editorial", "Print and film", "Art and editorial", "Effects", "Bold", "Treatment cards"];
 
 let cache: Promise<StyleDef[]> | null = null;
@@ -38,7 +38,7 @@ export type StyleInput = {
   metal?: string; // "metal:gold", "metal:#d6006f" or empty for the client colour made shiny
   box?: BoxOpts; // how the floating box sits (the carousel's inner slides use a big, light, centred one)
 };
-export type BoxOpts = { mode?: "centre" | "bottom"; size?: number; tone?: 0 | 1 | 2; maxH?: number };
+export type BoxOpts = { mode?: "centre" | "bottom" | "top"; size?: number; tone?: 0 | 1 | 2; maxH?: number };
 
 // ---------- colours ----------
 const BASE_HUE = 340;
@@ -203,7 +203,7 @@ i{font-style:italic}
 function floatingBox(id: string, hook: string, accent: string, ink: string, cream: string, opts: BoxOpts = {}): HTMLElement {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const where = opts.mode === "centre" ? "top:50%;transform:translateY(-50%)" : opts.mode === "bottom" ? "bottom:70px" : ["bottom:70px", "top:50%;transform:translateY(-50%)", "top:70px"][h % 3];
+  const where = opts.mode === "centre" ? "top:50%;transform:translateY(-50%)" : opts.mode === "bottom" ? "bottom:70px" : opts.mode === "top" ? "top:70px" : ["bottom:70px", "top:50%;transform:translateY(-50%)", "top:70px"][h % 3];
   const tone = opts.tone ?? (h >> 3) % 3;
   const bg = tone === 0 ? "rgba(255,255,255,.9)" : tone === 1 ? "rgba(24,10,16,.84)" : accent;
   const fg = tone === 0 ? ink : cream;
@@ -298,7 +298,7 @@ export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLC
     const texts: Node[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n);
     texts.forEach((n) => { n.textContent = ""; });
-    root.appendChild(floatingBox(def.id, hookText, inp.accent, rec("#2b0f1f"), rec("#f5ede6"), inp.box));
+    root.appendChild(floatingBox(def.id, hookText, inp.accent, rec("#2b0f1f"), rec("#f5ede6"), { ...(def.boxMode ? { mode: def.boxMode } : {}), ...inp.box }));
     fit(root);
     holder.style.cssText = "";
     const xml = new XMLSerializer().serializeToString(holder);
