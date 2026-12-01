@@ -5,6 +5,7 @@ import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { cutoutUrl } from "@/lib/studio-depth";
 import { clientPalette, loadStyles, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
 import { uploadPngs } from "@/lib/month-engine";
+import { COVERS_3D } from "@/lib/studio-covers3d";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
 import { POST_TIME, nthPostingSlot } from "@/lib/schedule";
 
@@ -128,9 +129,8 @@ export default function CyberStudio() {
     if (chosen.length === 0) { toast.error("Tick some hooks first"); return; }
     if (poolAll.length < 3) { toast.error("Tick at least 3 photos first"); return; }
     if (!clinicianPhotos.length) { toast.error("Mark one approved photo as the clinician, so slide 7 has her in it"); return; }
-    const covers = styles.filter((s) => s.mode !== "fixed" && s.set !== "Treatment cards");
-    if (!covers.length) { toast.error("The styles have not loaded yet, give it a moment"); return; }
-    const pal = clientPalette(preset.accentColor);
+    const covers = COVERS_3D;
+        const pal = clientPalette(preset.accentColor);
     const base = { name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal };
     try {
       // 1. The words
