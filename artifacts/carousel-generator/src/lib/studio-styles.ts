@@ -382,7 +382,7 @@ export function swapStyleLayer(json: StudioJson, fresh: StudioJson): StudioJson 
 // Slides 2 to 6: a full bleed photo, faded under a wash of the client's colour, with a big floating box of text over the top.
 // Slide 7: a framed photo of the clinician (a gilded frame with depth) over a soft wash, with the call to action in the floating box.
 export type SlideKind = "text" | "frame";
-export type SlideLook = { zoom: number; px: number; py: number };
+export type SlideLook = { zoom: number; px: number; py: number; wash?: number };
 
 /** A different crop and zoom for each slide, so one photo can still feel like six. */
 export const SLIDE_LOOKS: SlideLook[] = [
@@ -393,8 +393,8 @@ export const SLIDE_LOOKS: SlideLook[] = [
 export function slideDef(kind: SlideKind, look: SlideLook = SLIDE_LOOKS[0]): StyleDef {
   const html = kind === "text"
     ? `<div class="abs" style="inset:0;overflow:hidden"><div class="abs" style="inset:0;background-image:var(--ph);background-size:cover;background-position:${look.px}% ${look.py}%;transform:scale(${look.zoom})"></div></div>
-<div class="abs" style="inset:0;background:var(--blush);opacity:.62"></div>
-<div class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.0),var(--rose) 160%);opacity:.35"></div>`
+<div class="abs" style="inset:0;background:var(--blush);opacity:${((look.wash ?? 62) / 100).toFixed(2)}"></div>
+<div class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.0),var(--rose) 160%);opacity:${(0.35 * (look.wash ?? 62) / 62).toFixed(2)}"></div>`
     : `<div class="abs" style="inset:0;background:linear-gradient(160deg,var(--cream),var(--blush))"></div>
 <div class="abs" style="inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.65),rgba(255,255,255,0) 70%)"></div>
 <div class="abs" style="left:190px;top:110px;width:700px;height:860px;transform:rotate(-2.2deg);padding:30px;border-radius:10px;background:var(--m);box-shadow:0 40px 70px rgba(30,10,20,.42),0 10px 20px rgba(30,10,20,.3),inset 0 0 0 3px rgba(255,255,255,.55),inset 0 0 24px rgba(0,0,0,.28)">
