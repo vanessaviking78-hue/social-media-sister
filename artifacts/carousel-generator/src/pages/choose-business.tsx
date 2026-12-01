@@ -1,14 +1,14 @@
 import { Link } from "wouter";
 
 // cybersuite.com/choose : where she picks which leg of the business she is working in today.
-// Six tiles, three on the top row and three below (Let There Be House in black and green with their logo): Social Media Sister (white, black and hot pink) to the hub, Hammered (black and yellow), Freehold Socials (black and blue), Suits in Social Media (black and purple) and Tips and Hacks (black and turquoise) each to their own home.
+// Six tiles, three on the top row and three below (Let There Be House in black and red with their logo): Social Media Sister (white, black and hot pink) to the hub, Hammered (black and yellow), Freehold Socials (black and blue), Suits in Social Media (black and purple) and Tips and Hacks (black and turquoise) each to their own home.
 
 const PINK = "#ff1493";
 const YELLOW = "#ffd60a";
 const BLUE = "#00e5ff";
 const PURPLE = "#b05cff";
 const TURQ = "#1de9c3";
-const LIME = "#1fc22b";
+const RED = "#e10600";
 
 export default function ChooseBusiness() {
   return (
@@ -46,11 +46,11 @@ export default function ChooseBusiness() {
         .cb .tip .kicker, .cb .tip h2 { color: ${TURQ}; }
         .cb .tip .line { background: ${TURQ}; }
         .cb .tip .go { background: ${TURQ}; color: #000; border-color: ${TURQ}; }
-        .cb .ltb { background: #050d1a; color: #fff; border-top: 3px solid ${LIME}; }
-        .cb .ltb .kicker, .cb .ltb h2 { color: ${LIME}; }
-        .cb .ltb .line { background: ${LIME}; }
-        .cb .ltb .go { background: ${LIME}; color: #000; border-color: ${LIME}; }
-        .cb .ltb img { width: min(13vh, 11vw); height: min(13vh, 11vw); object-fit: cover; border-radius: 12px; margin-bottom: 2vh; border: 2px solid ${LIME}; }
+        .cb .ltb { background: #000; color: #fff; border-top: 3px solid ${RED}; }
+        .cb .ltb .kicker, .cb .ltb h2 { color: ${RED}; }
+        .cb .ltb .line { background: ${RED}; }
+        .cb .ltb .go { background: ${RED}; color: #fff; border-color: ${RED}; }
+        .cb .ltb img { width: min(13vh, 11vw); height: min(13vh, 11vw); object-fit: cover; border-radius: 12px; margin-bottom: 2vh; border: 2px solid ${RED}; }
         .cb .freehouselink { position: absolute; bottom: 2.2vh; left: 50%; transform: translateX(-50%); z-index: 5; background: #000; color: ${BLUE}; padding: 7px 14px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; border: 2px solid ${BLUE}; white-space: nowrap; }
         .cb .freehouselink:hover { background: ${BLUE}; color: #000; }
         .cb .back { position: absolute; top: 50%; margin-top: -18px; left: 50%; transform: translateX(-50%); z-index: 5; background: #000; color: #fff; padding: 8px 16px; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; border: 2px solid #fff; }
@@ -89,7 +89,7 @@ export default function ChooseBusiness() {
         <span className="go">Go to Tips and Hacks</span>
       </Link>
       <Link href="/ltbh" className="half ltb">
-        <img src={`${import.meta.env.BASE_URL}ltbh-logo.jpg`} alt="Let There Be House" />
+        <img src={`${import.meta.env.BASE_URL}ltbh-logo.png`} alt="Let There Be House" />
         <div className="kicker">Business six</div>
         <h2>Let There<br />Be House</h2>
         <div className="line" />

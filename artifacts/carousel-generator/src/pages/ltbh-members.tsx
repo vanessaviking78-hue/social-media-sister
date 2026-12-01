@@ -3,7 +3,7 @@ import { Camera, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const BASE = import.meta.env.BASE_URL;
-const GREEN = "#1fc22b";
+const RED = "#e10600";
 const KEY = "ltbh-members-v2";
 
 const BAND_QS = [
@@ -141,13 +141,13 @@ export default function LtbhMembers() {
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
       <div className="max-w-3xl mx-auto px-4 py-8 pb-32 space-y-6">
         <div className="flex items-center gap-4">
-          <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl object-cover border-2 border-black" />
-          <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: GREEN }}>Band Members</span></h1>
+          <img src={`${BASE}ltbh-logo.png`} alt="Let There Be House" className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl object-cover border-2 border-black" />
+          <h1 className="text-3xl sm:text-4xl font-black leading-tight">Let There Be House <span style={{ color: RED }}>Band Members</span></h1>
         </div>
         <p className="text-black/70">Tap a free tab, tell me your name, then tell me about yourself. Add three photos at the bottom and press send. Your answers are saved under your own name.</p>
         <div className="flex flex-wrap gap-2">
           {tabs.map((_, i) => (
-            <button key={i} type="button" onClick={() => setTab(i)} className="rounded-full border-2 border-black px-4 py-2 font-bold flex items-center gap-1" style={tab === i ? { background: GREEN, borderColor: GREEN, color: "#000" } : { background: "#fff" }}>
+            <button key={i} type="button" onClick={() => setTab(i)} className="rounded-full border-2 border-black px-4 py-2 font-bold flex items-center gap-1" style={tab === i ? { background: RED, borderColor: RED, color: "#fff" } : { background: "#fff" }}>
               {sent[i] && <Check className="w-4 h-4" />}{label(i)}
             </button>
           ))}
@@ -162,11 +162,11 @@ export default function LtbhMembers() {
           const offset = all.slice(0, si).reduce((n, [, l]) => n + l.length, 0);
           return (
             <section key={tab + "-" + si} className="space-y-5">
-              {title && <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: GREEN }}>{title}</h2>}
+              {title && <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: RED }}>{title}</h2>}
               {list.map((q, i) => (
                 <div key={q} className="space-y-2">
                   <label htmlFor={`m${tab}-${offset + i}`} className="block font-bold">{tab > 0 ? `${offset + i + 1}. ` : ""}{q}</label>
-                  <textarea id={`m${tab}-${offset + i}`} value={cur.answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = GREEN)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
+                  <textarea id={`m${tab}-${offset + i}`} value={cur.answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[150px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = RED)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
                 </div>
               ))}
             </section>
@@ -178,7 +178,7 @@ export default function LtbhMembers() {
             <div className="grid grid-cols-3 gap-3">
               {[0, 1, 2].map((i) => (
                 <label key={i} className="aspect-square rounded-xl border-2 border-dashed border-black flex items-center justify-center overflow-hidden cursor-pointer bg-neutral-100">
-                  {cur.photos[i] ? <img src={`${BASE}${cur.photos[i].replace(/^\//, "")}`} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" /> : <Camera className="w-8 h-8" style={{ color: GREEN }} />}
+                  {cur.photos[i] ? <img src={`${BASE}${cur.photos[i].replace(/^\//, "")}`} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" /> : <Camera className="w-8 h-8" style={{ color: RED }} />}
                   <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading || i > cur.photos.length} onChange={(e) => { void addPhoto(e.target.files?.[0]); e.target.value = ""; }} />
                 </label>
               ))}
@@ -189,7 +189,7 @@ export default function LtbhMembers() {
         )}
       </div>
       <div className="fixed bottom-0 inset-x-0 bg-white border-t-[3px] border-black p-3 flex justify-center">
-        <button disabled={saving || uploading} onClick={() => void send()} className="rounded-full text-white font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: "#16a34a" }}>
+        <button disabled={saving || uploading} onClick={() => void send()} className="rounded-full text-white font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: "#c40000" }}>
           {saving && <Loader2 className="w-5 h-5 animate-spin" />} {tab === 0 ? "Send the band answers" : "Send my answers"}
         </button>
       </div>

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
 const BASE = import.meta.env.BASE_URL;
-const GREEN = "#1fc22b";
+const RED = "#e10600";
 
-// cybersuite.com/ltbh : the home of Let There Be House. White with black and green, their logo as the thumbnail.
+// cybersuite.com/ltbh : the home of Let There Be House. White with black and red, their logo as the thumbnail.
 // Two tabs: Tools (the forms) and Members (one page per person, filled as they send their answers on /bandmembers).
 const TILES = [
   { href: "/LTBHFORM", name: "Details Form", description: "Questions for the manager: goals, access, rights, photography, money and dates." },
@@ -25,22 +25,22 @@ export default function LtbhHome() {
       .finally(() => setLoaded(true));
   }, []);
   const tabBtn = (id: "tools" | "members", label: string) => (
-    <button type="button" onClick={() => setTab(id)} className="rounded-full border-2 border-black px-5 py-2 font-black" style={tab === id ? { background: GREEN, borderColor: GREEN } : { background: "#fff" }}>{label}</button>
+    <button type="button" onClick={() => setTab(id)} className="rounded-full border-2 border-black px-5 py-2 font-black" style={tab === id ? { background: RED, borderColor: RED, color: "#fff" } : { background: "#fff" }}>{label}</button>
   );
   return (
     <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
-        <Link href="/choose" className="text-sm font-bold uppercase tracking-widest" style={{ color: GREEN }}>The Cyber Suite</Link>
+        <Link href="/choose" className="text-sm font-bold uppercase tracking-widest" style={{ color: RED }}>The Cyber Suite</Link>
         <div className="flex items-center gap-4">
-          <img src={`${BASE}ltbh-logo.jpg`} alt="Let There Be House" className="w-24 h-24 rounded-xl object-cover border-2 border-black" />
-          <h1 className="text-4xl font-black leading-tight">Let There Be <span style={{ color: GREEN }}>House</span></h1>
+          <img src={`${BASE}ltbh-logo.png`} alt="Let There Be House" className="w-24 h-24 rounded-xl object-cover border-2 border-black" />
+          <h1 className="text-4xl font-black leading-tight">Let There Be <span style={{ color: RED }}>House</span></h1>
         </div>
         <div className="flex gap-2">{tabBtn("tools", "Tools")}{tabBtn("members", `Members${people.length ? ` (${people.length})` : ""}`)}</div>
         {tab === "tools" && (
           <div className="grid sm:grid-cols-2 gap-4">
             {TILES.map((t) => (
               <Link key={t.href} href={t.href} className="block rounded-xl border-[3px] border-black p-5 hover:bg-neutral-50">
-                <div className="text-2xl font-black" style={{ color: GREEN }}>{t.name}</div>
+                <div className="text-2xl font-black" style={{ color: RED }}>{t.name}</div>
                 <p className="mt-2 text-black/70">{t.description}</p>
               </Link>
             ))}
@@ -52,9 +52,9 @@ export default function LtbhHome() {
             <div className="grid sm:grid-cols-2 gap-4">
               {people.map((p) => (
                 <Link key={p.slug} href={`/ltbh_${p.slug}`} className="flex items-center gap-4 rounded-xl border-[3px] border-black p-4 hover:bg-neutral-50">
-                  {p.photo ? <img src={`${BASE}${p.photo.replace(/^\//, "")}`} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-black" /> : <div className="w-16 h-16 rounded-full border-2 border-black flex items-center justify-center text-xl font-black" style={{ color: GREEN }}>{p.name.slice(0, 1)}</div>}
+                  {p.photo ? <img src={`${BASE}${p.photo.replace(/^\//, "")}`} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-black" /> : <div className="w-16 h-16 rounded-full border-2 border-black flex items-center justify-center text-xl font-black" style={{ color: RED }}>{p.name.slice(0, 1)}</div>}
                   <div>
-                    <div className="text-xl font-black">{p.name}{p.role === "manager" ? <span style={{ color: GREEN }}> (manager)</span> : null}</div>
+                    <div className="text-xl font-black">{p.name}{p.role === "manager" ? <span style={{ color: RED }}> (manager)</span> : null}</div>
                     <div className="text-sm text-black/60">/ltbh_{p.slug}</div>
                   </div>
                 </Link>
