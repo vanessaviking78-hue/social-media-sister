@@ -183,6 +183,7 @@ import FollowerPipelinePage from "@/pages/follower-pipeline";
 import ChasePage from "@/pages/chase";
 import NotesPage from "@/pages/notes";
 import StudioPage from "@/pages/studio-tab";
+import CyberStudio from "@/pages/cyberstudio";
 import TenFreePublic from "@/pages/ten-free-public";
 import YearPass from "@/pages/yearpass";
 import YearPassAdmin from "@/pages/yearpass-admin";
@@ -302,6 +303,7 @@ function ProtectedRouter() {
       <Route path="/chase" component={ChasePage} />
       <Route path="/notes" component={NotesPage} />
       <Route path="/studio" component={StudioPage} />
+      <Route path="/cyberstudio" component={CyberStudio} />
       <Route path="/clare" component={ClarePage} />
       <Route path="/clients" component={ClientsIndexPage} />
       <Route path="/client/:id" component={ClientByIdPage} />
