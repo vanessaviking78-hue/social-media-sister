@@ -131,6 +131,8 @@ import Welcome from "@/pages/welcome";
 import TreatmentsForm from "@/pages/treatments-form";
 import FontLabForm from "@/pages/fontlab-form";
 import LtbhForm from "@/pages/ltbh-form";
+import LtbhMembers from "@/pages/ltbh-members";
+import LtbhHome from "@/pages/ltbh-home";
 import ClientTreatments from "@/pages/client-treatments";
 import EditorialPosts from "@/pages/editorial-posts";
 import ContentPreview from "@/pages/content-preview";
@@ -430,6 +432,7 @@ function AppContent() {
   const [isFontForm] = useRoute("/fontlab-form");
   const [isLtbhUpper] = useRoute("/LTBHFORM");
   const [isLtbhLower] = useRoute("/ltbhform");
+  const [isBandMembers] = useRoute("/bandmembers");
   const [isSubmit, submitParams] = useRoute("/submit/:token");
   const [isClientQuestion] = useRoute("/clientquestion");
   const [isShowcase, showcaseParams] = useRoute("/showcase/:token");
@@ -522,6 +525,7 @@ function AppContent() {
   const isFreehouse = location === "/freehouse";
   const isSuitsHome = location === "/suits";
   const isTipsHome = location === "/tips";
+  const isLtbhHome = location === "/ltbh";
 
   if (isMetaOAuth) {
     return <MetaOAuthResult />;
@@ -543,6 +547,9 @@ function AppContent() {
   }
   if (isLtbhUpper || isLtbhLower) {
     return <LtbhForm />;
+  }
+  if (isBandMembers) {
+    return <LtbhMembers />;
   }
   if (isWelcome && welcomeParams?.token) {
     return <Welcome token={welcomeParams.token} />;
@@ -597,6 +604,9 @@ function AppContent() {
   }
   if (isSuitsHome) {
     return <SuitsHome />;
+  }
+  if (isLtbhHome) {
+    return <LtbhHome />;
   }
   if (isTipsHome) {
     return <TipsHacksHome />;
