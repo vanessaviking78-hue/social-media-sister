@@ -49,7 +49,7 @@ const BIO: string[] = [
   "Then, at 40, in my infinite wisdom, I decided I wanted to be a barrister. A barrister, with the wig. Not a barista. It was an ADHD moment.",
   "Off I trotted to The Bradford School of Law. Two years in, about to enrol on year three, a thought crept over me: \"What the hell am I doing here?\" I was an exemplary student and I loved the course, but I'm far too verbose and creative for that world, and I'd have been starting again at the bottom of the ladder in my mid forties. No thanks.",
   "So I took a job at a pharmacy that sold aesthetics products to medical injectors. It's a highly compliant industry with very specific rules around MHRA and ASA wording (zzzz). I was employed as a customer service assistant, but when I looked at the pharmacy's socials I realised I could help them far more. I was promoted to Business Development Manager, and I made them an obscene amount of money in a very short time. I received no bonus and very little thanks. So I took the hint and realised my skills would be better used, and better paid, working for the clinics themselves. I left and started working alongside practitioners, getting them new clients and more bookings.",
-  "My job is to make your shop window look nice so people want to come inside.",
+  "My job is to make your shop window look nice so people want to come inside. Every piece of work I do sits under the umbrella of consumer psychology, because I don't post images and hope for the best.",
   "Anyone who promises you X followers, X revenue or X anything is a charlatan. I only promise to bring your social media to life and put your personality into it.",
   "Seven years on, I have managed over 400 clinics, plus plenty of businesses in other industries along the way. My forte is talking to your customers as a lay person who knows your business, in plain English, with the legalese saved for when it's genuinely needed.",
   "That's enough waffle from me. Get used to it, I can't half gab.",
@@ -150,6 +150,9 @@ export default function SocialsJillClient() {
               <h3>Your own Cyber Suite</h3>
               <p>Your own branded version of The Cyber Suite, my own tools and software, so you can create and schedule your own posts. Choose a login to my Suite set up with your branding, or a completely separate branded version built just for you.</p>
             </div>
+
+            <h2>Built on consumer psychology</h2>
+            <p>Every piece of work I do sits under the umbrella of consumer psychology. I think about why people stop scrolling, why they trust a business and why they finally press the button. I don't post images and hope for the best.</p>
 
             <h2>Written in your voice</h2>
             <p>No AI slop here. Every post reads as human, because every client's work is written in their own brand voice. That might be "ey up duck" colloquial, super high brow professional, or anywhere in between. Nobody should be able to spot that AI was involved.</p>
