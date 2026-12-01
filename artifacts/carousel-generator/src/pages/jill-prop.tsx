@@ -77,7 +77,7 @@ export default function JillProp() {
         </div>
         <div className="jp-opt">
           <p>
-            <strong>Option 2: Done For You.</strong> I start with a research day: their competitors, their customers, their tone of voice. Then I write a proposal for what I recommend, and once they say yes I run their socials on a 12 month contract. There are two levels. <strong>Growth</strong> is full content management. <strong>Authority</strong> is everything in Growth plus DM scripts and engagement techniques for their team to win new customers, with a monthly report on the enquiries coming in.
+            <strong>Option 2: Done For You.</strong> I start with a research day: their competitors, their customers, their tone of voice. Then I write a proposal for what I recommend, and once they say yes I run their socials on a 12 month contract. There are two levels. <strong>Growth</strong> is full content management. <strong>Authority</strong> is everything in Growth plus DM scripts and engagement techniques for their team to win new customers, with a monthly report on the enquiries coming in. It comes two ways: run by me personally, or run by my team using my strategy, at a lower monthly price.
           </p>
         </div>
         <div className="jp-opt">
@@ -90,7 +90,8 @@ export default function JillProp() {
         <div className="jp-grid">
           <div className="jp-card"><h3>Train Your Team</h3><div className="jp-price">£1,950</div><p>One day, up to 8 staff</p><p className="jp-y2">Year two: top up days at £1,250</p></div>
           <div className="jp-card"><h3>Growth</h3><div className="jp-price">£9,000</div><p>£750 a month, research day included</p><p className="jp-y2">Year two: £9,000</p></div>
-          <div className="jp-card"><h3>Authority</h3><div className="jp-price">£15,000</div><p>£1,250 a month, research day included</p><p className="jp-y2">Year two: £15,000</p></div>
+          <div className="jp-card"><h3>Authority: my team</h3><div className="jp-price">£12,000</div><p>£1,000 a month, research day included. Run by my team, led by my strategy</p><p className="jp-y2">Year two: £12,000</p></div>
+          <div className="jp-card"><h3>Authority: with me</h3><div className="jp-price">£15,000</div><p>£1,250 a month, research day included. Run by me personally</p><p className="jp-y2">Year two: £15,000</p></div>
           <div className="jp-card"><h3>Suite: Tester</h3><div className="jp-price">£3,000</div><p>£250 a month</p><p className="jp-y2">Year two: £3,000</p></div>
           <div className="jp-card"><h3>Suite: Full build</h3><div className="jp-price">£5,350</div><p>£2,950 build, then £200 a month</p><p className="jp-y2">Year two: £2,400</p></div>
         </div>
@@ -138,7 +139,7 @@ export default function JillProp() {
         </p>
         <div className="jp-pink">
           <p>
-            Your commission is 10% of the year one fee actually agreed, paid on the day I am paid. Growth at £9,000 earns you <u>£900</u>. Authority at £15,000 earns you <u>£1,500</u>. A Full build at £5,350 earns you <u>£535</u>.
+            Your commission is 10% of the year one fee actually agreed, paid on the day I am paid. Growth at £9,000 earns you <u>£900</u>. Authority with me at £15,000 earns you <u>£1,500</u>, and Authority with my team at £12,000 earns you <u>£1,200</u>. A Full build at £5,350 earns you <u>£535</u>.
           </p>
         </div>
 
