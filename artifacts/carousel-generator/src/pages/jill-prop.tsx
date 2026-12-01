@@ -59,6 +59,11 @@ export default function JillProp() {
           Every business you introduce chooses one of three ways to work with me: I train their team to use AI and social media properly, I run their socials for them, or they get their own version of The Cyber Suite to create and schedule posts themselves. Whichever they pick, I start by spending time in the business, so I learn how they really talk about what they do.
         </p>
 
+        <h2>Built on consumer psychology</h2>
+        <p>
+          Every piece of work I do sits under the umbrella of consumer psychology. I think about why people stop scrolling, why they trust a business and why they finally press the button. I don't post images and hope for the best.
+        </p>
+
         <h2>Written in their voice</h2>
         <p>
           No AI slop here. Every post reads as human, because every client's work is written in their own brand voice. That might be "ey up duck" colloquial, super high brow professional, or anywhere in between. Nobody should be able to spot that AI was involved.
