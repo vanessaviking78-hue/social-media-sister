@@ -48,13 +48,22 @@ const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 const SWATCHES = ["#0c0c0c", "#ffffff", "#f7f1e3", "#d4a93c", "#fff1a8", "#d9a08f", "#c9ccd1", "#d6577f", "#8c2f55", "#16335f", "#3d5a3d", "#6b4a14"];
 function ColourDot({ label, value, onChange }: { label: string; value?: string; onChange: (v?: string) => void }) {
   const [openPop, setOpenPop] = useState(false);
+  const [hex, setHex] = useState("");
+  const picking = useRef(false);
+  const hasDropper = typeof window !== "undefined" && "EyeDropper" in window;
+  const drop = async () => {
+    picking.current = true;
+    try { const r = await new (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open(); onChange(r.sRGBHex); setHex(r.sRGBHex); } catch { /* cancelled */ }
+    picking.current = false;
+  };
+  const typed = (v: string) => { setHex(v); const h = v.startsWith("#") ? v : `#${v}`; if (/^#[0-9a-f]{6}$/i.test(h)) onChange(h.toLowerCase()); };
   return (
     <span className="relative inline-flex items-center gap-1 text-xs">
       <span className="text-white/70">{label}</span>
       <button type="button" title={`${label} colour`} onClick={() => setOpenPop((o) => !o)} className="w-6 h-6 rounded border border-white/60" style={{ background: value ? (value.startsWith("metal:") ? metalCss(METAL_FINISHES.find((m) => m.id === value.slice(6)) ?? METAL_FINISHES[1]) : value) : "repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 50%/10px 10px" }} />
       {openPop && (
         <>
-          <span className="fixed inset-0 z-40" onClick={() => setOpenPop(false)} />
+          <span className="fixed inset-0 z-40" onClick={() => { if (!picking.current) setOpenPop(false); }} />
           <span className="absolute left-0 top-8 z-50 w-48 rounded-lg border border-white/25 bg-[#161616] p-2 shadow-xl">
             <span className="grid grid-cols-6 gap-1 mb-2">
               {SWATCHES.map((c) => <button key={c} type="button" className="w-6 h-6 rounded border border-white/40" style={{ background: c }} onClick={() => { onChange(c); setOpenPop(false); }} />)}
@@ -63,8 +72,10 @@ function ColourDot({ label, value, onChange }: { label: string; value?: string; 
             <span className="grid grid-cols-4 gap-1 mb-2">
               {METAL_FINISHES.map((m) => <button key={m.id} type="button" title={m.name} className="h-6 rounded border border-white/40" style={{ background: metalCss(m) }} onClick={() => { onChange(`metal:${m.id}`); setOpenPop(false); }} />)}
             </span>
-            <span className="flex items-center gap-2">
-              <input type="color" value={value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#d4a93c"} onChange={(e) => onChange(e.target.value)} className="w-8 h-7 bg-transparent" />
+            <input className="w-full mb-2 bg-[#0c0c0c] border border-white/25 rounded px-2 py-1 text-xs" placeholder="Type a hex, e.g. #d4a93c" value={hex || (value && /^#/.test(value) ? value : "")} onChange={(e) => typed(e.target.value)} />
+            <span className="flex flex-wrap items-center gap-2">
+              <input type="color" value={value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#d4a93c"} onFocus={() => { picking.current = true; }} onBlur={() => { picking.current = false; }} onChange={(e) => { onChange(e.target.value); setHex(e.target.value); }} className="w-8 h-7 bg-transparent" />
+              {hasDropper && <button type="button" className="text-xs underline" onClick={() => void drop()}>Pick from screen</button>}
               <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setOpenPop(false); }}>Automatic</button>
             </span>
           </span>
