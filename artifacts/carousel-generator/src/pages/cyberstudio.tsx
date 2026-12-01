@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { usePresets } from "@/lib/use-presets";
 import { sameClientName, useApprovedImages } from "@/lib/use-approval";
 import { cutoutUrl } from "@/lib/studio-depth";
-import { clientPalette, loadStyles, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
+import { clientPalette, renderCarouselSlide, renderStyle, SLIDE_LOOKS, styleNeedsCut, type StyleDef } from "@/lib/studio-styles";
+import { flatHexOf } from "@/lib/metal-colours";
 import { uploadPngs } from "@/lib/month-engine";
 import { COVERS_3D } from "@/lib/studio-covers3d";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
@@ -20,7 +21,10 @@ const DEFAULT_MIX: Record<Cat, number> = { educational: 5, funny: 4, stoic: 3, t
 
 type Hook = { id: string; category: Cat; treatment: string; text: string };
 type Pic = { url: string; kind: "approved" | "treatment"; treatment?: string };
-type Made = { id: string; hook: Hook; caption: string; cta: string; slides: string[]; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
+type Made = { id: string; hook: Hook; caption: string; cta: string; slides: string[]; texts: string[]; photos: string[]; coverId: string; seed: number; state: "keep" | "drop"; sent: "" | "bank" | "scheduled" };
+const SLIDE_NAMES = ["1 Cover", "2", "3", "4", "5", "6", "7 Call to action"];
+const SCHEMES: [string, string][] = [["auto", "Their own colours"], ["gold", "Black and gold (metallic)"], ["silver", "Black and silver (metallic)"], ["rosegold", "Black and rose gold (metallic)"], ["champagne", "Black and champagne (metallic)"], ["bronze", "Black and bronze (metallic)"]];
+const luma = (hex: string) => { const n = parseInt(hex.replace("#", ""), 16); return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
 
 const localCache = new Map<string, Promise<string>>();
 function resolve(url: string): Promise<string> {
@@ -57,9 +61,9 @@ export default function CyberStudio() {
   const [made, setMade] = useState<Made[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [startDay, setStartDay] = useState(() => new Date().toISOString().slice(0, 10));
-  const [styles, setStyles] = useState<StyleDef[]>([]);
+  const [scheme, setScheme] = useState("auto");
+  const [redrawing, setRedrawing] = useState("");
 
-  useEffect(() => { loadStyles().then(setStyles).catch(() => undefined); }, []);
   useEffect(() => {
     fetch(`${BASE}/api/universal/images`).then((r) => r.json()).then((d) => setLib(d.images ?? [])).catch(() => undefined);
   }, []);
@@ -69,6 +73,7 @@ export default function CyberStudio() {
     setArea(preset.seoArea || "");
     setUsed(lsGet<string[]>(`cs-used-${preset.id}`, []));
     setClin(lsGet<string[]>(`cs-clin-${preset.id}`, []));
+    setScheme(lsGet<string>(`cs-colour-${preset.id}`, "auto"));
     fetch(`${BASE}/api/client-treatments/by-client?name=${encodeURIComponent(preset.name)}`).then((r) => r.json()).then((d: { client?: { treatments?: string[] } | null }) => setTheirIds(d.client?.treatments ?? [])).catch(() => undefined);
     fetch(`${BASE}/api/client-fonts`).then((r) => r.json()).then((d) => {
       const hit = ((d.clients ?? []) as { clientName: string; fontId: string; upper: boolean }[]).find((c) => sameClientName(c.clientName, preset.name));
@@ -124,16 +129,30 @@ export default function CyberStudio() {
   }, [pics, lib]);
   const clinicianPhotos = useMemo(() => [...clin, ...(preset?.clientPhotoUrl && !clin.length ? [preset.clientPhotoUrl] : [])], [clin, preset?.clientPhotoUrl]);
 
+  const palette = useMemo(() => {
+    const pal = clientPalette(preset?.accentColor);
+    if (scheme !== "auto") return { accent: "#0c0c0c", metal: `metal:${scheme}`, dark: true };
+    const dark = luma(flatHexOf(pal.metal || pal.accent, "#8c2f55")) < 70;
+    return { accent: pal.accent, metal: pal.metal || (dark ? "metal:gold" : ""), dark };
+  }, [preset?.accentColor, scheme]);
+  const baseInp = () => ({ name: preset!.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: palette.accent, metal: palette.metal, dark: palette.dark });
+
+  async function drawSlide(idx: number, texts: string[], photos: string[], cover: StyleDef, seed: number): Promise<string> {
+    const local = await resolve(localUrl(photos[idx]));
+    if (idx === 0) {
+      const cut = styleNeedsCut(cover) ? await cutoutUrl(local) : null;
+      return jpg(await renderStyle(cover, { ...baseInp(), photo: local, cut, hook: texts[0] }));
+    }
+    if (idx === 6) return jpg(await renderCarouselSlide("frame", { ...baseInp(), photo: local, hook: texts[6] }));
+    return jpg(await renderCarouselSlide("text", { ...baseInp(), photo: local, hook: texts[idx] }, SLIDE_LOOKS[(seed + idx - 1) % SLIDE_LOOKS.length]));
+  }
+
   async function build() {
     if (!preset) return;
     if (chosen.length === 0) { toast.error("Tick some hooks first"); return; }
     if (poolAll.length < 3) { toast.error("Tick at least 3 photos first"); return; }
     if (!clinicianPhotos.length) { toast.error("Mark one approved photo as the clinician, so slide 7 has her in it"); return; }
-    const covers = COVERS_3D;
-        const pal = clientPalette(preset.accentColor);
-    const base = { name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal };
     try {
-      // 1. The words
       const copy = new Map<string, { slides: string[]; cta: string; caption: string }>();
       const items = chosen.map((h) => ({ id: h.id, category: h.category, hook: h.text, treatment: h.treatment }));
       for (let i = 0; i < items.length; i += 5) {
@@ -143,7 +162,6 @@ export default function CyberStudio() {
         if (!r.ok) throw new Error(d.error || "The words would not write");
         for (const p of d.posts as { id: string; slides: string[]; cta: string; caption: string }[]) copy.set(p.id, p);
       }
-      // 2. The pictures
       const order = shuffle(poolAll);
       const coverUsed = new Set<string>();
       const out: Made[] = [];
@@ -152,38 +170,64 @@ export default function CyberStudio() {
       for (const [k, h] of chosen.entries()) {
         const c = copy.get(h.id);
         if (!c) continue;
-        setBusy(`Designing post ${k + 1} of ${chosen.length}...`);
-        // Slide 1: a different cover photo each time, treatment hooks lead with that treatment's own picture.
-        let cover = h.category === "treatment" ? order.find((p) => p.treatment && p.treatment.toLowerCase() === h.treatment.toLowerCase() && !coverUsed.has(p.url)) : undefined;
+        // Treatment posts always use that treatment's own pictures from the Universal bank, ticked or not.
+        const tId = h.category === "treatment" ? U_TREATMENTS.find((t) => t.name.toLowerCase() === h.treatment.toLowerCase())?.id : undefined;
+        const tUrls = tId ? shuffle(lib.filter((i) => i.treatmentId === tId).map((i) => i.url)) : [];
+        if (h.category === "treatment" && !tUrls.length) toast.message(`No Universal images yet for ${h.treatment || "this treatment"}, so that post uses your ticked photos.`);
+        let cover: Pic | undefined = tUrls.find((u) => !coverUsed.has(u)) ?? tUrls[0] ? { url: tUrls.find((u) => !coverUsed.has(u)) ?? tUrls[0], kind: "treatment", treatment: h.treatment } : undefined;
         if (!cover) { for (let t = 0; t < order.length; t++) { const cand = order[(cursor + t) % order.length]; if (!coverUsed.has(cand.url) || coverUsed.size >= order.length) { cover = cand; cursor = (cursor + t + 1) % order.length; break; } } }
         cover = cover ?? order[0];
         coverUsed.add(cover.url);
         if (coverUsed.size >= order.length) coverUsed.clear();
         const inUse = new Set<string>([cover.url]);
         const inner: string[] = [];
+        const tRest = tUrls.filter((u) => u !== cover!.url);
         for (let s = 0; s < 5; s++) {
+          if (s % 2 === 0 && tRest.length) { const u = tRest.find((x) => !inUse.has(x)) ?? tRest[s % tRest.length]; inUse.add(u); inner.push(u); continue; }
           let pick = order[(k * 5 + s * 3 + 1) % order.length];
           for (let t = 0; t < order.length && inUse.has(pick.url) && inUse.size < order.length; t++) pick = order[(k * 5 + s * 3 + 1 + t) % order.length];
           inUse.add(pick.url); inner.push(pick.url);
         }
-        const def = covers[(k * 7 + Math.floor(Math.random() * 3)) % covers.length];
-        const local = await resolve(localUrl(cover.url));
-        const cut = styleNeedsCut(def) ? await cutoutUrl(local) : null;
-        const slides: string[] = [jpg(await renderStyle(def, { ...base, photo: local, cut, hook: h.text }))];
-        for (let s = 0; s < 5; s++) {
-          setBusy(`Post ${k + 1} of ${chosen.length}: slide ${s + 2} of 7...`);
-          slides.push(jpg(await renderCarouselSlide("text", { ...base, photo: await resolve(localUrl(inner[s])), hook: c.slides[s] }, SLIDE_LOOKS[(k + s) % SLIDE_LOOKS.length])));
+        const coverDef = COVERS_3D[(k * 7 + Math.floor(Math.random() * 3)) % COVERS_3D.length];
+        const photos = [cover.url, ...inner, clinicianPhotos[(clinStart + k) % clinicianPhotos.length]];
+        const texts = [h.text, ...c.slides, c.cta];
+        const slides: string[] = [];
+        for (let i = 0; i < 7; i++) {
+          setBusy(`Post ${k + 1} of ${chosen.length}: slide ${i + 1} of 7...`);
+          slides.push(await drawSlide(i, texts, photos, coverDef, k));
         }
-        setBusy(`Post ${k + 1} of ${chosen.length}: slide 7 of 7...`);
-        const clinPhoto = clinicianPhotos[(clinStart + k) % clinicianPhotos.length];
-        slides.push(jpg(await renderCarouselSlide("frame", { ...base, photo: await resolve(localUrl(clinPhoto)), hook: c.cta })));
-        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, state: "keep", sent: "" });
+        out.push({ id: h.id, hook: h, caption: c.caption, cta: c.cta, slides, texts, photos, coverId: coverDef.id, seed: k, state: "keep", sent: "" });
         setMade([...out]);
       }
       const nu = [...used, ...chosen.map((h) => h.text)];
       setUsed(nu); lsSet(`cs-used-${preset.id}`, nu);
       toast.success(`${out.length} carousels are ready to review`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "That did not work"); }
+    setBusy("");
+  }
+
+  const patchMade = (id: string, p: Partial<Made>) => setMade((ms) => ms.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  async function redraw(m: Made, idx: number, over?: { texts?: string[]; photos?: string[]; coverId?: string }) {
+    const texts = over?.texts ?? m.texts, photos = over?.photos ?? m.photos, coverId = over?.coverId ?? m.coverId;
+    const cover = COVERS_3D.find((c) => c.id === coverId) ?? COVERS_3D[0];
+    setRedrawing(`${m.id}-${idx}`);
+    try {
+      const img = await drawSlide(idx, texts, photos, cover, m.seed);
+      setMade((ms) => ms.map((x) => (x.id === m.id ? { ...x, texts, photos, coverId, slides: x.slides.map((v, i) => (i === idx ? img : v)), hook: idx === 0 ? { ...x.hook, text: texts[0] } : x.hook, cta: idx === 6 ? texts[6] : x.cta } : x)));
+    } catch (e) { toast.error(e instanceof Error ? e.message : "That did not redraw"); }
+    setRedrawing("");
+  }
+  const otherPhoto = (m: Made, idx: number) => {
+    const list = idx === 6 ? clinicianPhotos : poolAll.map((p) => p.url);
+    const free = list.filter((u) => !m.photos.includes(u));
+    const next = free.length ? free[Math.floor(Math.random() * free.length)] : list[(list.indexOf(m.photos[idx]) + 1) % Math.max(1, list.length)];
+    return next ?? m.photos[idx];
+  };
+  // Redraw every slide in every post (after changing the colours).
+  async function redrawAll() {
+    for (const [k, m] of made.entries()) {
+      for (let i = 0; i < 7; i++) { setBusy(`Redrawing post ${k + 1} of ${made.length}, slide ${i + 1}...`); await redraw(m, i); }
+    }
     setBusy("");
   }
 
@@ -222,7 +266,7 @@ export default function CyberStudio() {
   const openPost = made.find((m) => m.id === open) ?? null;
 
   return (
-    <div className="min-h-screen bg-black text-white p-4 md:p-6 max-w-5xl mx-auto">
+    <div className="min-h-screen bg-black text-white p-4 md:p-6 max-w-6xl mx-auto">
       <h1 className="text-2xl font-bold mb-1">CYBERSTUDIO</h1>
       <p className="text-sm text-white/60 mb-4">Pick a client, approve the hooks, tick the photos, and 20 seven slide carousels come out. Best in Chrome on a computer.</p>
 
@@ -235,6 +279,15 @@ export default function CyberStudio() {
           </select>
           <input className={input} placeholder="Area (for the hashtags)" value={area} onChange={(e) => setArea(e.target.value)} />
         </div>
+        {preset && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <span>Colours</span>
+            <select className={input} value={scheme} onChange={(e) => { setScheme(e.target.value); lsSet(`cs-colour-${preset.id}`, e.target.value); }}>
+              {SCHEMES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <span className="text-white/50">Remembered for this client.</span>
+          </div>
+        )}
         {preset && (
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
             {CATS.map((c) => (
@@ -322,7 +375,7 @@ export default function CyberStudio() {
       {made.length > 0 && (
         <div className={card}>
           <div className="font-semibold mb-2">5. Review ({made.filter((m) => m.state === "keep").length} kept)</div>
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-5 mb-4">
             {made.map((m) => (
               <div key={m.id} className={m.state === "drop" ? "opacity-30" : ""}>
                 <img src={m.slides[0]} alt="" className="w-full rounded cursor-pointer" onClick={() => setOpen(m.id)} />
@@ -337,18 +390,38 @@ export default function CyberStudio() {
             <label className="text-sm">Start from <input type="date" className={input} value={startDay} onChange={(e) => setStartDay(e.target.value)} /></label>
             <button className={primary} disabled={!!busy} onClick={() => void finish("schedule")}>Schedule on Mon, Wed, Fri, Sun</button>
             <button className={btn} disabled={!!busy} onClick={() => void finish("bank")}>Send to the Client Bank</button>
+            <button className={btn} disabled={!!busy} onClick={() => void redrawAll()}>Redraw everything in the colours above</button>
           </div>
         </div>
       )}
 
       {openPost && (
         <div className="fixed inset-0 bg-black/90 z-50 overflow-auto p-4" onClick={() => setOpen(null)}>
-          <div className="max-w-5xl mx-auto" onClick={(e) => e.stopPropagation()}>
-            <button className={`${btn} mb-3`} onClick={() => setOpen(null)}>Close</button>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
-              {openPost.slides.map((s, i) => <img key={i} src={s} alt="" className="w-full rounded" />)}
+          <div className="max-w-[1500px] mx-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex gap-2 mb-3 items-center">
+              <button className={btn} onClick={() => setOpen(null)}>Close</button>
+              <span className="text-sm text-white/60">Change any words, swap a photo, or pick another cover, then Redraw that slide.</span>
             </div>
-            <p className="text-sm whitespace-pre-wrap text-white/80">{openPost.caption}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-4">
+              {openPost.slides.map((img, i) => (
+                <div key={i} className="rounded-lg border border-white/15 p-2">
+                  <div className="text-xs text-pink-300 mb-1">Slide {SLIDE_NAMES[i]}</div>
+                  <img src={img} alt="" className={`w-full rounded mb-2 ${redrawing === `${openPost.id}-${i}` ? "opacity-40" : ""}`} />
+                  <textarea className={`${input} w-full h-32 text-base`} value={openPost.texts[i]} onChange={(e) => patchMade(openPost.id, { texts: openPost.texts.map((t, j) => (j === i ? e.target.value : t)) })} />
+                  {i === 0 && (
+                    <select className={`${input} w-full mt-1`} value={openPost.coverId} onChange={(e) => void redraw(openPost, 0, { coverId: e.target.value })}>
+                      {COVERS_3D.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  )}
+                  <div className="flex gap-1 mt-1">
+                    <button className={btn} disabled={!!redrawing} onClick={() => void redraw(openPost, i)}>Redraw</button>
+                    <button className={btn} disabled={!!redrawing} onClick={() => { const ph = openPost.photos.map((u, j) => (j === i ? otherPhoto(openPost, i) : u)); void redraw(openPost, i, { photos: ph }); }}>Other photo</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="text-xs text-pink-300 mb-1">Caption</div>
+            <textarea className={`${input} w-full h-40`} value={openPost.caption} onChange={(e) => patchMade(openPost.id, { caption: e.target.value })} />
           </div>
         </div>
       )}
