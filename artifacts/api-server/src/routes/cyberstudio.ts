@@ -18,7 +18,7 @@ const CATEGORY_BRIEF: Record<Category, string> = {
   funny: "FUNNY: warm observational humour she has lived (mirror moments, getting ready, ageing, being a woman who juggles everything). Written in the clinic's own personality. If the voice is professional only, make it light and wry instead of jokey.",
   stoic: "STOIC: calm, grounded wisdom for women about confidence, ageing well, self-worth, not carrying everyone else's stuff, small daily choices. Warm and wise, never preachy, no quotes from named people.",
   treatment: "TREATMENT: about one named treatment from the list given, fun and positive, curiosity first. Use the treatment name in plain words. No guaranteed results, no medical claims.",
-  clinician: "CLINICIAN: about the clinician herself, drawn ONLY from the client details provided (their story, personality, likes, how they work, why they do it). Never invent a fact. If there is nothing true to use, return fewer of these.",
+  clinician: "CLINICIAN: about the clinician herself, drawn ONLY from the client details provided (their story, personality, likes, how they work, why they do it). ALWAYS written in the first person (I, my, me), never she, her or the clinic's name. Never invent a fact. If there is nothing true to use, return fewer of these.",
 };
 
 const HOOK_RULES = `HOOK RULES
@@ -99,7 +99,7 @@ ${voice.rules}
 THE 7 SLIDE CAROUSEL. Slide 1 is the hook (already written). You write slides 2 to 6 and the caption.
 - Slides 2 to 6 are each 3 to 4 friendly, informative sentences, about 45 to 70 words, over a photo, so every slide has plenty to read.
 - Slide 2 the relatable moment. Slide 3 the useful thing or what it actually is. Slide 4 what it feels like or how it works in real life. Slide 5 the myth or worry, put gently right. Slide 6 who it suits and what happens next.
-- Match the post category: educational (teach), funny (light and human), stoic (calm wisdom), treatment (about that treatment, curiosity first), clinician (only facts from the client details, never invent).
+- Match the post category: educational (teach), funny (light and human), stoic (calm wisdom), treatment (about that treatment, curiosity first), clinician (always first person: I, my, me, never she or her or the clinician's name; only facts from the client details, never invent).
 - Slide 7 is the CTA. For a treatment post it is added for you. For every other category write "cta": one unique closing line, 6 to 12 words, inviting a comment. Never "tag a friend".
 - Each post gets a "replyWord": for treatment posts the treatment name in capitals; otherwise one short capital word that suits the post.
 - The caption: 3 to 5 short sentences about the post, then "Comment REPLYWORD for more info" on its own line (for non treatment posts use a natural line such as "Comment REPLYWORD and I will send you..." only if it makes sense, otherwise "Comment REPLYWORD" ), then ONE closing question that relates to the post, then a final line of exactly 5 lowercase hashtags based on ${area || "the clinic's area"} plus beauty or mums themes.
