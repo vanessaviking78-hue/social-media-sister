@@ -36,6 +36,7 @@ export type StyleInput = {
   upper?: boolean;
   accent: string; // the client's main colour, a hex
   metal?: string; // "metal:gold", "metal:#d6006f" or empty for the client colour made shiny
+  dark?: boolean; // black with the metal on top: dark washes, black and white words, the metal for frames and shine
   box?: BoxOpts; // how the floating box sits (the carousel's inner slides use a big, light, centred one)
 };
 export type BoxOpts = { mode?: "centre" | "bottom" | "top"; size?: number; tone?: 0 | 1 | 2; maxH?: number };
@@ -246,8 +247,8 @@ function fit(root: HTMLElement) {
 export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLCanvasElement> {
   const font = await fontCss(inp.fontId || "hatcher");
   const names = nameParts(inp.name);
-  const six = metalSix(inp.metal, inp.accent);
-  const explicitMetal = !!(inp.metal && inp.metal.startsWith("metal:") && !inp.metal.startsWith("metal:#"));
+  const six = metalSix(inp.dark && !(inp.metal || "").startsWith("metal:") ? "metal:gold" : inp.metal, inp.accent);
+  const explicitMetal = !!inp.dark || !!(inp.metal && inp.metal.startsWith("metal:") && !inp.metal.startsWith("metal:#"));
   let html = def.html;
 
   // Colours first. The rose gold stops are either turned to the client's colour with everything else, or swapped for the metal that was picked.
@@ -257,7 +258,13 @@ export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLC
   const rec = (s: string) => recolour(s, inp.accent);
   html = fixedStops ? html : rec(html);
   const metalGrad = `linear-gradient(120deg,${(fixedStops ? mstops : mstops.map((c) => rec(c))).map((c, i, a) => `${c} ${Math.round((i / (a.length - 1)) * 100)}%`).join(",")})`;
-  const ink = rec("#2b0f1f"), cream = rec("#f5ede6"), blush = rec("#ecd6cf"), rose = rec("#8c2f55");
+  let ink = rec("#2b0f1f"), cream = rec("#f5ede6"), blush = rec("#ecd6cf"), rose = rec("#8c2f55");
+  if (inp.dark) {
+    ink = "#0c0c0c"; cream = "#f7f1e3"; blush = "#151413"; rose = mstops[1];
+    // The pinks the 3D looks are drawn in turn into the metal: light, mid light, mid, dark.
+    const swap: Record<string, string> = { "#fde3ec": mstops[2], "#f4a9c2": mstops[1], "#d6577f": mstops[3], "#8c2f55": mstops[0], "#4a1a33": "#2b2415", "#1d0812": "#0a0a0a", "#241017": "#0f0f0f" };
+    html = html.replace(/#(fde3ec|f4a9c2|d6577f|8c2f55|4a1a33|1d0812|241017)\b/gi, (m) => swap[m.toLowerCase()] ?? m);
+  }
 
   // Pictures
   const needs = (t: string) => def.html.includes(t);
@@ -298,7 +305,7 @@ export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLC
     const texts: Node[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n);
     texts.forEach((n) => { n.textContent = ""; });
-    root.appendChild(floatingBox(def.id, hookText, inp.accent, rec("#2b0f1f"), rec("#f5ede6"), { ...(def.boxMode ? { mode: def.boxMode } : {}), ...inp.box }));
+    root.appendChild(floatingBox(def.id, hookText, inp.dark ? "#0c0c0c" : inp.accent, ink, cream, { ...(def.boxMode ? { mode: def.boxMode } : {}), ...inp.box }));
     fit(root);
     holder.style.cssText = "";
     const xml = new XMLSerializer().serializeToString(holder);
