@@ -58,6 +58,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/oneela"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/bandmembers"
   function = "link-og"
 
