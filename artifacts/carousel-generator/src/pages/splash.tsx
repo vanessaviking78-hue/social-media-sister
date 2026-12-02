@@ -148,7 +148,7 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
               type="password"
               value={value}
               onChange={(e) => { setValue(e.target.value); setError(false); }}
-              placeholder="â¢â¢â¢â¢â¢â¢â¢â¢â¢â¢â¢â¢"
+              placeholder="Password"
               style={{
                 background: "rgba(255,255,255,0.12)",
                 border: error ? "2px solid #ff6b6b" : "2px solid rgba(255,255,255,0.6)",
