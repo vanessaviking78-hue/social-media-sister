@@ -152,7 +152,7 @@ export default function OneelaForm() {
 
       <div style={{ maxWidth: 780, margin: "0 auto", padding: "0 24px" }}>
         <h2 style={H2}>Questions about your business</h2>{BAR}
-        <p style={{ fontWeight: 800, marginBottom: 20 }}>Jot down whatever comes to mind. Short and scruffy answers are perfect. Everything saves on this device as you type, so you can come back to it.</p>
+        <p style={{ fontWeight: 800, marginBottom: 20 }}>Fill in these boxes. Short and scruffy answers are perfect. Everything saves on this device as you type, so you can come back to it.</p>
         <div style={{ background: "#000", color: "#fff", padding: "22px 24px", margin: "0 0 28px", borderLeft: `8px solid ${PINK}` }}>
           <div style={{ ...LAB, color: PINK }}>Where to fill these in</div>
           <p style={{ margin: 0 }}>Right here. Type your answers into the boxes under each question, then press the pink send button at the very bottom. You do not need to answer everything at once.</p>
