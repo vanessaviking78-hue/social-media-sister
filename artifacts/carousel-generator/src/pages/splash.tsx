@@ -1,8 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "wouter";
 
-const PASSWORD = "ILOVEBOTOX78";
-const STORAGE_KEY = "tcs_unlocked";
+// Only the SHA-256 of the password lives here (the repo is public). Typed passwords are upper-cased before hashing, so it is not case sensitive.
+const PASSWORD_HASH = "3336d811f63fee8af92c3a358db99fa32fcdac165360490e5cb998d24c65b537";
+const STORAGE_KEY = "tcs_unlocked_v2";
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function isPassword(text: string): Promise<boolean> {
+  return (await sha256(text.trim().toUpperCase())) === PASSWORD_HASH;
+}
 
 // ââ Password Gate ââââââââââââââââââââââââââââââââââââââââââ
 function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
@@ -15,9 +25,9 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
     if (!showInput) setShowInput(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (value.trim().toUpperCase() === PASSWORD) {
+    if (await isPassword(value)) {
       localStorage.setItem(STORAGE_KEY, "1");
       onUnlock();
     } else {
@@ -40,13 +50,14 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
         overflow: "hidden",
         display: "flex",
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "flex-end",
         flexDirection: "column",
+        paddingBottom: "6vh",
       }}
     >
       {/* Full-screen image */}
       <img
-        src="/TCSLOGOIMAGE.png"
+        src="/tcs-front.jpg"
         alt="The CyberSuite"
         style={{
           position: "absolute",
@@ -54,7 +65,7 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
           width: "100%",
           height: "100%",
           objectFit: "cover",
-          objectPosition: "center top",
+          objectPosition: "75% 25%",
           display: "block",
         }}
       />
@@ -202,8 +213,13 @@ export default function Splash() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("enter") === PASSWORD || localStorage.getItem(STORAGE_KEY) === "1") {
+    if (localStorage.getItem(STORAGE_KEY) === "1") {
       setUnlocked(true);
+      return;
+    }
+    const entered = params.get("enter");
+    if (entered) {
+      isPassword(entered).then((ok) => { if (ok) setUnlocked(true); });
     }
   }, []);
 
