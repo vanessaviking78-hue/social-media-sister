@@ -370,5 +370,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "title": "Let There Be House Band Members",
   "desc": "Tell me about you so the socials sound like the band.",
   "img": "/og/ltbh-members.png"
+ },
+ {
+  "id": "oneela",
+  "paths": [
+   "/oneela"
+  ],
+  "title": "Hello Oneela",
+  "desc": "Your welcome, your audit and a few questions.",
+  "img": "/og/oneela.png"
  }
 ];
