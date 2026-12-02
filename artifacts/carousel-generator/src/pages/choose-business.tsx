@@ -101,12 +101,12 @@ export default function ChooseBusiness() {
         <div className="line" />
         <span className="go">Go to Let There Be House</span>
       </Link>
-      <Link href="/rageband" className="half rat">
+      <Link href="/ratm" className="half rat">
         <img src={`${import.meta.env.BASE_URL}wwab-logo.jpg`} alt="War Within A Breath" />
-        <div className="kicker">Business seven</div>
-        <h2>War Within<br />A Breath</h2>
+        <div className="kicker">War Within A Breath</div>
+        <h2>RATM</h2>
         <div className="line" />
-        <span className="go">Go to War Within A Breath</span>
+        <span className="go">Go to RATM</span>
       </Link>
     </div>
   );
