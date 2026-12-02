@@ -379,5 +379,15 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "title": "Hello Oneela",
   "desc": "Your welcome, your audit and a few questions.",
   "img": "/og/oneela.png"
+ },
+ {
+  "id": "ratm",
+  "paths": [
+   "/ratm",
+   "/rageband"
+  ],
+  "title": "War Within A Breath",
+  "desc": "Band info for socials and promotion. Tell me about you and send me your photos and clips.",
+  "img": "/og/ratm.jpg"
  }
 ];
