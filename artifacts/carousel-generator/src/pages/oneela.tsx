@@ -92,7 +92,7 @@ export default function OneelaForm() {
         <span style={{ fontWeight: 900, fontSize: 26, lineHeight: 1.1, color: PINK, minWidth: 44 }}>{String(i + 1).padStart(2, "0")}</span>
         <span>{q}</span>
       </label>
-      <textarea id={"q" + i} rows={rows} value={answers["q" + i] || ""} onChange={(e) => set("q" + i, e.target.value)}
+      <textarea id={"q" + i} rows={rows} placeholder="Type your answer here" value={answers["q" + i] || ""} onChange={(e) => set("q" + i, e.target.value)}
         style={{ width: "100%", marginTop: 12, font: "inherit", padding: "14px 16px", border: "2px solid #000", borderRadius: 0, background: "#fff", color: "#000", resize: "vertical" }} />
     </div>
   );
@@ -153,6 +153,10 @@ export default function OneelaForm() {
       <div style={{ maxWidth: 780, margin: "0 auto", padding: "0 24px" }}>
         <h2 style={H2}>Questions about your business</h2>{BAR}
         <p style={{ fontWeight: 800, marginBottom: 20 }}>Jot down whatever comes to mind. Short and scruffy answers are perfect. Everything saves on this device as you type, so you can come back to it.</p>
+        <div style={{ background: "#000", color: "#fff", padding: "22px 24px", margin: "0 0 28px", borderLeft: `8px solid ${PINK}` }}>
+          <div style={{ ...LAB, color: PINK }}>Where to fill these in</div>
+          <p style={{ margin: 0 }}>Right here. Type your answers into the boxes under each question, then press the pink send button at the very bottom. You do not need to answer everything at once.</p>
+        </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 18, marginBottom: 34 }}>
           {[["name", "Your name"], ["contact", "Email or phone"]].map(([id, label]) => (
             <div key={id}>
