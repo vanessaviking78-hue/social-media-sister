@@ -134,6 +134,7 @@ import LtbhForm from "@/pages/ltbh-form";
 import OneelaForm from "@/pages/oneela";
 import LtbhMembers from "@/pages/ltbh-members";
 import LtbhHome from "@/pages/ltbh-home";
+import Ratm from "@/pages/ratm";
 import LtbhPerson from "@/pages/ltbh-person";
 import ClientTreatments from "@/pages/client-treatments";
 import EditorialPosts from "@/pages/editorial-posts";
@@ -529,6 +530,7 @@ function AppContent() {
   const isSuitsHome = location === "/suits";
   const isTipsHome = location === "/tips";
   const isLtbhHome = location === "/ltbh";
+  const isRatm = ["/ratm", "/rageband"].includes(location.toLowerCase());
   const isLtbhPerson = location.startsWith("/ltbh_") && location.length > 6;
 
   if (isMetaOAuth) {
@@ -611,6 +613,9 @@ function AppContent() {
   }
   if (isSuitsHome) {
     return <SuitsHome />;
+  }
+  if (isRatm) {
+    return <Ratm />;
   }
   if (isLtbhHome) {
     return <LtbhHome />;
