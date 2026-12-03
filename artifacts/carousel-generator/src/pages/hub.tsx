@@ -30,6 +30,16 @@ const HIDDEN_TOOLS = new Set<string>([
 
 const TOOLS = [
 {
+href: "/studio",
+group: "today",
+icon: Wand2,
+name: "Studio",
+description: "Your own Canva. Pick the client, hooks and approved photos, drag every element about in the layer editor, try a leopard print background, remix, add finishes and metallics, then caption, schedule, share to story or turn it into a reel.",
+color: "from-pink-500/20 to-pink-500/5",
+border: "hover:border-pink-500/50",
+iconColor: "text-pink-400",
+},
+{
 href: "/yet-to-post",
 group: "today",
 icon: PackageOpen,
@@ -1249,16 +1259,6 @@ group: "today",
 icon: Wand2,
 name: "CYBERSTUDIO",
 description: "Pick a client, approve the hooks, tick the photos, and 20 seven slide carousels with captions come out. Schedule Monday, Wednesday, Friday and Sunday, or send to the Client Bank.",
-color: "from-pink-500/20 to-pink-500/5",
-border: "hover:border-pink-500/50",
-iconColor: "text-pink-400",
-},
-{
-href: "/studio",
-group: "today",
-icon: Wand2,
-name: "Studio",
-description: "Your own Canva. Pick the client, hooks and approved photos, tart every post up in the layer editor, remix, add finishes and metallics, then caption, schedule, share to story or turn it into a reel.",
 color: "from-pink-500/20 to-pink-500/5",
 border: "hover:border-pink-500/50",
 iconColor: "text-pink-400",
