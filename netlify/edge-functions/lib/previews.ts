@@ -383,8 +383,8 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
  {
   "id": "ratm",
   "paths": [
-   "/ratm",
-   "/rageband"
+   "/warwithinabreath",
+   "/WARWITHINABREATH"
   ],
   "title": "War Within A Breath",
   "desc": "Band info for socials and promotion. Tell me about you and send me your photos and clips.",

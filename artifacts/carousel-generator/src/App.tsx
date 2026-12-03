@@ -530,7 +530,7 @@ function AppContent() {
   const isSuitsHome = location === "/suits";
   const isTipsHome = location === "/tips";
   const isLtbhHome = location === "/ltbh";
-  const isRatm = ["/ratm", "/rageband"].includes(location.toLowerCase());
+  const isRatm = location.toLowerCase() === "/warwithinabreath";
   const isLtbhPerson = location.startsWith("/ltbh_") && location.length > 6;
 
   if (isMetaOAuth) {

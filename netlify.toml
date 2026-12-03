@@ -62,11 +62,11 @@
   function = "link-og"
 
 [[edge_functions]]
-  path = "/ratm"
+  path = "/warwithinabreath"
   function = "link-og"
 
 [[edge_functions]]
-  path = "/rageband"
+  path = "/WARWITHINABREATH"
   function = "link-og"
 
 [[edge_functions]]

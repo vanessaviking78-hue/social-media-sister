@@ -101,7 +101,7 @@ export default function ChooseBusiness() {
         <div className="line" />
         <span className="go">Go to Let There Be House</span>
       </Link>
-      <Link href="/ratm" className="half rat">
+      <Link href="/warwithinabreath" className="half rat">
         <img src={`${import.meta.env.BASE_URL}wwab-logo.jpg`} alt="War Within A Breath" />
         <div className="kicker">War Within A Breath</div>
         <h2>RATM</h2>
