@@ -18,6 +18,10 @@
   status = 200
 
 [[edge_functions]]
+  path = "/approve/*"
+  function = "approve-og"
+
+[[edge_functions]]
   path = "/10free/*"
   function = "ten-free-og"
 

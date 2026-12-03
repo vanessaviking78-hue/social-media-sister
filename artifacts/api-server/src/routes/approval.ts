@@ -1,4 +1,5 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { renderApprovalOg } from "../lib/approvalOg";
 import { db } from "@workspace/db";
 import { approvalBatchesTable, approvalImagesTable } from "@workspace/db/schema";
 import { eq, and, desc } from "drizzle-orm";
@@ -113,6 +114,18 @@ router.delete("/approval/batches/:id", requireAuth, async (req, res) => {
 });
 
 const squashName = (v: string | null | undefined) => (v || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+
+// Link preview picture for a client approval link: "<CLIENT NAME> IMAGE APPROVAL".
+router.get("/approval/og/:file", async (req, res) => {
+  try {
+    const token = String(req.params.file).replace(/\.(jpg|png)$/i, "");
+    const [batch] = await db.select().from(approvalBatchesTable).where(eq(approvalBatchesTable.token, token));
+    const jpg = await renderApprovalOg(batch?.clientName || "");
+    res.set("Content-Type", "image/jpeg").set("Cache-Control", "public, max-age=3600").send(jpg);
+  } catch {
+    res.status(500).end();
+  }
+});
 
 router.get("/approval/public/:token", async (req, res) => {
   try {
