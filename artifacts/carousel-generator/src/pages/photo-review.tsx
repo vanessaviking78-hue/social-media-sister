@@ -5,7 +5,7 @@ import { authHeaders } from "@/lib/use-approval";
 
 const BASE = import.meta.env.BASE_URL;
 
-type Row = { id: number; imageUrl: string; status: string; batchName: string; clientName: string; token?: string };
+type Row = { id: number; imageUrl: string; status: string; batchName: string; clientName: string; token?: string; expiresAt?: string | null };
 type Tab = "approved" | "rejected" | "pending";
 
 const TABS: { key: Tab; label: string }[] = [
@@ -76,9 +76,12 @@ export default function PhotoReview() {
           <div key={name} style={{ marginBottom: 28 }}>
             <h2 style={{ fontSize: 20, fontWeight: 900, borderBottom: `3px solid ${pink}`, paddingBottom: 4, marginBottom: 10 }}>{name} <span style={{ fontWeight: 600, fontSize: 14 }}>({list.length})</span></h2>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-              {Array.from(new Map(list.filter((x) => x.token).map((x) => [x.token as string, x.batchName])).entries()).map(([tok, bname]) => (
-                <button key={tok} onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}${BASE}approve/${tok}`); toast.success("Client link copied"); }} style={{ padding: "6px 12px", borderRadius: 999, border: "2px solid #000", background: "#fff", color: "#000", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>Copy client link: {bname}</button>
-              ))}
+              {(() => {
+                const withTok = list.filter((x) => x.token).sort((x, y) => String(y.expiresAt || "9999").localeCompare(String(x.expiresAt || "9999")));
+                const tok = withTok[0]?.token;
+                if (!tok) return null;
+                return <button onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}${BASE}approve/${tok}?all=1`); toast.success("Client link copied"); }} style={{ padding: "6px 14px", borderRadius: 999, border: "2px solid #000", background: "#fff", color: "#000", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>Copy client link (all their photos)</button>;
+              })()}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
               {list.map((r) => (

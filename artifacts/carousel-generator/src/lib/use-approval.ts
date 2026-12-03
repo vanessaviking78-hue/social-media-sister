@@ -91,11 +91,13 @@ export function useApprovalBatchDetail(id: number | null) {
 
 export function usePublicApproval(token: string) {
   const qc = useQueryClient();
+  // A link ending in ?all=1 shows every photo for that client on one page.
+  const ALL = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("all") === "1" ? "?all=1" : "";
 
   const { data, isLoading, error } = useQuery<{ name: string; clientName: string; status: ApprovalBatchStatus; images: ApprovalImage[] }>({
-    queryKey: ["approval-public", token],
+    queryKey: ["approval-public", token, ALL],
     queryFn: async () => {
-      const res = await fetch(`${BASE}api/approval/public/${token}`);
+      const res = await fetch(`${BASE}api/approval/public/${token}${ALL}`);
       if (res.status === 410) throw new Error("expired");
       if (res.status === 404) throw new Error("not_found");
       if (!res.ok) throw new Error("Failed to load");
@@ -106,7 +108,7 @@ export function usePublicApproval(token: string) {
 
   const updateImage = useMutation({
     mutationFn: async ({ imageId, status, clientNote }: { imageId: number; status: Exclude<ApprovalImageStatus, "pending">; clientNote?: string }) => {
-      const res = await fetch(`${BASE}api/approval/public/${token}/images/${imageId}`, {
+      const res = await fetch(`${BASE}api/approval/public/${token}/images/${imageId}${ALL}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, clientNote }),

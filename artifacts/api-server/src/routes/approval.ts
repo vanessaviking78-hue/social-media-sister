@@ -112,6 +112,8 @@ router.delete("/approval/batches/:id", requireAuth, async (req, res) => {
   }
 });
 
+const squashName = (v: string | null | undefined) => (v || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+
 router.get("/approval/public/:token", async (req, res) => {
   try {
     const { token } = req.params;
@@ -120,6 +122,15 @@ router.get("/approval/public/:token", async (req, res) => {
 
     if (batch.expiresAt && new Date() > batch.expiresAt) {
       return res.status(410).json({ error: "This approval link has expired" });
+    }
+
+    // ?all=1 shows every photo for this client across all their batches, on one link.
+    if (req.query.all === "1") {
+      const mine = squashName(batch.clientName);
+      const batches = (await db.select().from(approvalBatchesTable)).filter((b) => squashName(b.clientName) === mine);
+      const ids = new Set(batches.map((b) => b.id));
+      const imgs = (await db.select().from(approvalImagesTable)).filter((i) => ids.has(i.batchId)).sort((a, b) => a.id - b.id);
+      return res.json({ name: `${batch.clientName} photos`, clientName: batch.clientName, status: batch.status, images: imgs.map((img) => ({ ...img, imageUrl: rewriteImageUrl(img.imageUrl, req) })) });
     }
 
     const images = await db.select().from(approvalImagesTable).where(eq(approvalImagesTable.batchId, batch.id));
@@ -150,9 +161,14 @@ router.put("/approval/public/:token/images/:imageId", async (req, res) => {
       return res.status(410).json({ error: "This approval link has expired" });
     }
 
+    // An image may belong to any batch of the same client (the one-link-per-client review).
+    const [img] = await db.select().from(approvalImagesTable).where(eq(approvalImagesTable.id, parsedImageId));
+    const [imgBatch] = img ? await db.select().from(approvalBatchesTable).where(eq(approvalBatchesTable.id, img.batchId)) : [];
+    const allowed = !!img && !!imgBatch && (img.batchId === batch.id || (req.query.all === "1" && squashName(imgBatch.clientName) === squashName(batch.clientName)));
+    if (!allowed) return res.status(404).json({ error: "Image not found" });
     const [updated] = await db.update(approvalImagesTable)
       .set({ status, clientNote: clientNote || "", updatedAt: new Date() })
-      .where(and(eq(approvalImagesTable.id, parsedImageId), eq(approvalImagesTable.batchId, batch.id)))
+      .where(eq(approvalImagesTable.id, parsedImageId))
       .returning();
 
     if (!updated) return res.status(404).json({ error: "Image not found" });
@@ -234,6 +250,7 @@ router.get("/approval/review-images", requireAuth, async (req, res) => {
       batchName: approvalBatchesTable.name,
       clientName: approvalBatchesTable.clientName,
       token: approvalBatchesTable.token,
+      expiresAt: approvalBatchesTable.expiresAt,
     }).from(approvalImagesTable)
       .innerJoin(approvalBatchesTable, eq(approvalImagesTable.batchId, approvalBatchesTable.id))
       .where(["approved", "rejected", "pending"].includes(status) ? eq(approvalImagesTable.status, status) : undefined);
