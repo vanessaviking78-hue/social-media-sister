@@ -14,6 +14,10 @@ const SCOPES = [
   "https://www.googleapis.com/auth/userinfo.email",
 ].join(" ");
 
+// Uses its own Google credentials when set (GA_CLIENT_ID and GA_CLIENT_SECRET), otherwise the main ones
+const gaClientId = () => process.env["GA_CLIENT_ID"] || process.env["GOOGLE_CLIENT_ID"] || "";
+const gaClientSecret = () => process.env["GA_CLIENT_SECRET"] || process.env["GOOGLE_CLIENT_SECRET"] || "";
+
 const pendingState = new Map<string, { client: string; exp: number }>();
 
 function isAuthed(req: Request) {
@@ -82,8 +86,8 @@ async function freshToken(row: Row): Promise<string | null> {
     body: new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token: row.refresh_token,
-      client_id: process.env["GOOGLE_CLIENT_ID"] || "",
-      client_secret: process.env["GOOGLE_CLIENT_SECRET"] || "",
+      client_id: gaClientId(),
+      client_secret: gaClientSecret(),
     }),
   });
   if (!res.ok) return null;
@@ -111,7 +115,7 @@ router.get("/google-analytics/start", (req: Request, res: Response) => {
   const baseUrl = getBaseUrl(req);
   const front = process.env["PUBLIC_SITE_URL"] || baseUrl;
   if (!tokenOk(client, token)) { res.redirect(`${front.replace(/\/+$/, "")}/connect-google?error=link`); return; }
-  const clientId = process.env["GOOGLE_CLIENT_ID"];
+  const clientId = gaClientId();
   if (!clientId) { res.status(500).send("Google is not set up yet"); return; }
   const state = randomBytes(16).toString("hex");
   pendingState.set(state, { client, exp: Date.now() + 15 * 60 * 1000 });
@@ -145,8 +149,8 @@ router.get("/google-analytics/callback", async (req: Request, res: Response) => 
         grant_type: "authorization_code",
         code,
         redirect_uri: `${baseUrl}/api/google-analytics/callback`,
-        client_id: process.env["GOOGLE_CLIENT_ID"] || "",
-        client_secret: process.env["GOOGLE_CLIENT_SECRET"] || "",
+        client_id: gaClientId(),
+        client_secret: gaClientSecret(),
       }),
     });
     const t = (await tokenRes.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
