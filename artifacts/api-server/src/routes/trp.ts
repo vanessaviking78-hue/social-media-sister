@@ -59,9 +59,9 @@ router.post("/trp", async (req: Request, res: Response) => {
       VALUES ('main', ${JSON.stringify(items)}::jsonb, ${JSON.stringify(photos)}::jsonb, NOW())
       ON CONFLICT (id) DO UPDATE SET answers = EXCLUDED.answers, photos = EXCLUDED.photos, updated_at = NOW()
     `);
-    const to = process.env.NOTIFY_EMAIL;
+    const to = Array.from(new Set([process.env.NOTIFY_EMAIL, "vanessa@thecybersuite.com"].filter((x): x is string => !!x)));
     const transporter = getTransporter();
-    if (to && transporter) {
+    if (transporter) {
       const body = items.filter((i) => i.answer.trim()).map((i) => `${i.question}\n${i.answer.trim()}`).join("\n\n");
       const base = process.env.PUBLIC_BASE_URL || "";
       const links = photos.map((p) => `${base}${p}`).join("\n");

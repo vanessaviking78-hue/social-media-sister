@@ -48,9 +48,9 @@ router.post("/oneelaform", async (req, res) => {
     });
     if (!items.some((i) => i.answer.trim())) { res.status(400).json({ error: "Please answer at least one question" }); return; }
     await db.execute(sql`INSERT INTO oneela_form (answers) VALUES (${JSON.stringify(items)}::jsonb)`);
-    const to = process.env.NOTIFY_EMAIL;
+    const to = Array.from(new Set([process.env.NOTIFY_EMAIL, "vanessa@thecybersuite.com"].filter((x): x is string => !!x)));
     const transporter = getTransporter();
-    if (to && transporter) {
+    if (transporter) {
       const body = items.filter((i) => i.answer.trim()).map((i) => `${i.question}\n${i.answer.trim()}`).join("\n\n");
       void transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.SMTP_USER,
