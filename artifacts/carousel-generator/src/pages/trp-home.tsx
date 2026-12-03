@@ -25,6 +25,10 @@ export default function TailoredHome() {
         <div className="flex gap-2">
           <span className="rounded-full border-2 px-5 py-2 font-black text-white" style={{ background: BRAND, borderColor: BRAND }}>Tools</span>
         </div>
+        <Link href="/trpmarketingsuite" className="block rounded-xl border-[3px] border-black p-5 hover:bg-neutral-50">
+          <div className="text-2xl font-black" style={{ color: ACCENT }}>Marketing Suite</div>
+          <p className="mt-2 text-black/70">Job advert to post, testimonials, tips, podcast planner, employer leads and reports: /trpmarketingsuite</p>
+        </Link>
         <Link href="/tailoredform" className="block rounded-xl border-[3px] border-black p-5 hover:bg-neutral-50">
           <div className="text-2xl font-black" style={{ color: ACCENT }}>Getting to know you</div>
           <p className="mt-2 text-black/70">The questions and photo upload for Tailored Recruitment Partners. Send her this link: /tailoredform</p>

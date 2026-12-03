@@ -303,6 +303,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/trpmarketingsuite"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/socialsjillclienttab"
   function = "link-og"
 

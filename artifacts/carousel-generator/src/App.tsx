@@ -237,6 +237,7 @@ import KirstyProposal from "@/pages/kirsty-proposal";
 import JillSocialProposal from "@/pages/jill-social-proposal";
 import JillProp from "@/pages/jill-prop";
 import TrpCollab from "@/pages/trp-collab";
+import TrpMarketingSuite from "@/pages/trp-marketing-suite";
 import SocialsJillClient from "@/pages/socials-jill-client";
 import TenFreeTracker from "@/pages/ten-free-tracker";
 import Over50 from "@/pages/over50";
@@ -536,6 +537,7 @@ function AppContent() {
   const [isJillSocialProposal] = useRoute("/jillsocialproposal");
   const [isJillProp] = useRoute("/jillprop");
   const [isTrpCollab] = useRoute("/trpcollab");
+  const [isTrpSuite] = useRoute("/trpmarketingsuite");
   const [isSocialsJillClient] = useRoute("/socialsjillclienttab");
   const [isSocialsJillClientCaps] = useRoute("/Socialsjillclienttab");
   const [isSuitsCrm] = useRoute("/suitscrm");
@@ -860,6 +862,7 @@ function AppContent() {
   if (isJillSocialProposal) return <JillSocialProposal />;
   if (isJillProp) return <JillProp />;
   if (isTrpCollab) return <TrpCollab />;
+  if (isTrpSuite) return <TrpMarketingSuite />;
   if (isSocialsJillClient || isSocialsJillClientCaps) return <SocialsJillClient />;
   if (isSuitsCrm) return <SuitsCrmPage />;
   if (isClubPortal && clubParams?.token) {
