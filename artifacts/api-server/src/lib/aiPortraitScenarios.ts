@@ -137,6 +137,7 @@ export function buildPrompt(scenario: AiScenario, scrubColor?: string, outfitSty
     aspectRatio === "9:16" ? "a vertical 9:16 portrait orientation (tall and narrow)" :
     aspectRatio === "3:4" ? "a 3:4 portrait orientation" :
     "a square 1:1 format";
+  if (!/strict face lock/i.test(prompt)) prompt += ` ${FACE_LOCK}`;
   prompt += ` Compose the image in ${ratioDescription}.`;
   return prompt;
 }
@@ -192,6 +193,8 @@ export function buildCustomPrompt(cfg: CustomPortraitConfig): string {
   return `A professional portrait photograph of the person from the reference photo, wearing ${outfit}. The background is ${bg}.
 
 Maintain the person's exact facial features, skin tone, hair colour, and likeness from the reference photo with complete accuracy. Do not alter, slim, retouch, or beautify the face in any way. Natural, unretouched-looking skin. No medical equipment, syringes, needles, or clinical devices in frame unless they are a natural part of the chosen background. No branded products visible. Make no medical claims in imagery. Professional, warm, approachable expression.
+
+${FACE_LOCK}
 
 Compose the image in ${ratioDescription}.`.trim();
 }
@@ -2758,6 +2761,9 @@ export const MIX_PRESETS: PhotoStudioPreset[] = [
 
 const DEFAULT_CASUAL_OUTFIT = "a fitted black t-shirt";
 
+// Added to every prompt that works from a reference photo so the face always matches the person.
+export const FACE_LOCK = "Hyper-realistic, true to life photograph with natural unretouched skin texture and visible pores, no airbrushing or beauty filter. Strict face lock: the face, features and expression must match the uploaded reference photo exactly.";
+
 export function buildPhotoStudioPrompt(preset: PhotoStudioPreset, colour?: string, aspectRatio = "3:4", vars?: { xmasColour?: string; colour?: string; name?: string; skills?: string; knownAs?: string; hairColour?: string; number?: string; numberColour?: string; word?: string; wordColour?: string; outfit?: string; studioColour?: string; scrubColour?: string; customText?: string; monochrome?: boolean; month?: string; mixStyle?: string; scrubs?: string }): string {
   let prompt = preset.promptTemplate;
   if (MIX_SEASONAL_IDS.includes(preset.id)) {
@@ -2819,7 +2825,8 @@ export function buildPhotoStudioPrompt(preset: PhotoStudioPreset, colour?: strin
   const monoEmphasis = vars?.monochrome
     ? `\n\nRender the entire finished image in monochrome black and white. Rich greyscale tones, proper contrast and shadow detail, no colour anywhere in the image at all, including skin, outfit and background.`
     : "";
-  return `${prompt}\n\nCompose the image in ${ratioDescription}.${outfitEmphasis}${colourEmphasis}${bgEmphasis}${monoEmphasis}\n\n${PHOTO_STUDIO_NEGATIVE}`;
+  const faceLock = /strict face lock/i.test(prompt) ? "" : `\n\n${FACE_LOCK}`;
+  return `${prompt}${faceLock}\n\nCompose the image in ${ratioDescription}.${outfitEmphasis}${colourEmphasis}${bgEmphasis}${monoEmphasis}\n\n${PHOTO_STUDIO_NEGATIVE}`;
 }
 
 // Pure text-to-image generation with no reference photo at all — used by the
@@ -2844,7 +2851,7 @@ export function buildCustomTextWithPhotoPrompt(customText: string, aspectRatio =
         : "a square 1:1 format";
   return `${customText.trim()}
 
-Maintain their exact facial features, skin tone, body shape, and likeness from the reference photo. Must look physically believable and naturally photographed, not CGI or illustrated, natural imperfections, realistic depth, tactile textures, subtle sensor grain, true to life reflections and lighting.
+${/strict face lock/i.test(customText) ? "" : FACE_LOCK + "\n\n"}Maintain their exact facial features, skin tone, body shape, and likeness from the reference photo. Must look physically believable and naturally photographed, not CGI or illustrated, natural imperfections, realistic depth, tactile textures, subtle sensor grain, true to life reflections and lighting.
 
 Photorealistic, professionally photographed, natural lighting and depth of field, true-to-life textures and detail, not CGI or illustrated.
 
