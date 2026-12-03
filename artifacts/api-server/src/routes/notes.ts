@@ -2,7 +2,7 @@ import { Router, type IRouter, type Request, type Response, type NextFunction } 
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { logger } from "../lib/logger";
-import { runNotesSeedV2 } from "../lib/notes-seed";
+import { runNotesSeedV2, runNotesSeedV3 } from "../lib/notes-seed";
 
 // Notes (admin only, a Notion style workspace on www.thecybersuite.com): nested pages made of blocks, plus databases whose rows are pages.
 // One table holds everything. A "database" page keeps its columns in `schema`, and each row is a child page whose values sit in `props`.
@@ -116,6 +116,7 @@ router.get("/notes/pages", requireAuth, async (_req, res) => {
     await ensureTables();
     await seedIfEmpty();
     await runNotesSeedV2().catch((err) => logger.error({ err }, "Notes content seed failed"));
+    await runNotesSeedV3().catch((err) => logger.error({ err }, "Notes SOP seed failed"));
     const r = rowsOf(await db.execute(sql`SELECT ${LIGHT_COLS} FROM notes_pages ORDER BY sort, id`));
     res.json({ pages: r.map((x) => shape(x)) });
   } catch (err) {

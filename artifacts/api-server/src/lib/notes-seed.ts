@@ -578,3 +578,180 @@ export async function runNotesSeedV2(): Promise<void> {
     throw err;
   }
 }
+
+
+// ---------------------------------------------------------------- SOPs and scripts, second batch (3 Dec 2026)
+
+const SOPS_V3: { title: string; icon: string; body: string }[] = [
+  { title: "Chasing payments", icon: "💷", body: `
+## The rule
+All monthly payers pay by standing order. I do not spend my time chasing money.
+[] Standing order is set up before the first month begins
+[] Contract renewals follow my 28 day policy: notice before renewal
+## When a payment is late
+1. Open /chase on The Cyber Suite and find the client.
+2. Press their WhatsApp button. The message opens ready to send.
+3. Send the gentle version first.
+4. If it is still outstanding, send the firmer version.
+### Gentle version
+> Hi lovely, quick one from me. I have not spotted this month's payment yet. Could you have a look when you get a minute? If it has gone and I have missed it, tell me and I will check my end.
+### Firmer version
+> Hi, I am following up on this month's payment, which is now overdue. I work on a standing order basis so that neither of us has to think about it. Can you let me know today when it will be with me, please.
+## Remember
+Chasing is a tool job, not a feelings job. One message, sent, done.
+` },
+  { title: "Telling clients about standing orders", icon: "🏦", body: `
+For the client group chat and for new clients.
+## Group chat message
+> Hello everyone. A small admin change from me. From now on all monthly payments are by standing order. It means you never have to remember me and I never have to nudge you, which is better for both of us. If you are already on one, you do not need to do a thing. If you are not, message me and I will help you get it sorted.
+## New client wording
+> I work on a standing order so that payment is one less thing on your list. Set it up before we start and then we can both forget about it and get on with the fun part.
+## If someone resists
+> I understand it is a change. The standing order is how I keep my prices where they are and my time on your content rather than on invoices.
+` },
+  { title: "Free sample for a prospect", icon: "🎁", body: `
+## What I need from them
+[] One photo of them
+[] Their logo
+[] Their clinic name
+## What I make
+- 8 posts from AI Portrait Studio images, designed, with captions and hashtags
+- A shareable download page they open from a link
+## Steps
+1. Run the free sample pack skill with the photo, logo and clinic name.
+2. Check every caption against My caption rules.
+3. Send the link with the message below.
+### Sending message
+> Here is your free set. Eight posts, captions and hashtags written, ready to go. Have a scroll and tell me which one is your favourite.
+## Follow up
+Give them a couple of days to look, then send the follow up.
+> Did you get a chance to open your posts? I would love to know which one you liked best. If you want a month of this every month, I can tell you how it works in a quick chat.
+` },
+  { title: "Discovery call script", icon: "📞", body: `
+Conversation, not an interrogation. I write nothing down until after.
+## Open
+> Thanks for making time. Before I tell you anything about me, tell me about the clinic. What do you do, who do you love treating and what is happening on your socials at the moment?
+## Questions I ask
+- What have you tried on social media so far, and what happened?
+- How many hours a week does it eat from you?
+- What does a good month look like in the clinic?
+- Is there anything you will not post about or would hate to see on your page?
+- Who else is involved in decisions?
+## What I explain
+- I do the posts, stories and reel hooks. I keep it inside advertising compliance.
+- The first term is a minimum of 3 months, because one month is too short to see what the algorithm does with you.
+- Pricing: £650 pcm. Paying upfront gets a big reduction.
+## Close
+> Based on what you have told me, this is what I would do first. Would you like me to put it in a proposal, or shall we start with a free sample so you can see my work?
+## Afterwards
+[] Note what they said in their Clients page
+[] Send the follow up within the day
+` },
+  { title: "Cold DM to a clinic", icon: "💌", body: `
+Short, warm, and one request only.
+## Version one
+> Hi, I have been enjoying your page. I run social media for aesthetic clinics and I would love to make you a free set of posts so you can see what I do. All I need is a photo, your logo and your clinic name. Fancy it?
+## Version two for a quiet page
+> Hi, your treatments look lovely and your page deserves more eyes on it. I make a free set of posts for clinics so they can see what a fresh feed feels like. Shall I send you the details?
+## If they reply yes
+Move to Free sample for a prospect.
+## If there is no reply
+Send one nudge a few days later and then leave it. See Sales replies and DMs for the quiet lead message.
+` },
+  { title: "Handling objections", icon: "🛡️", body: `
+## It is too expensive
+> I hear you. What I do is the whole job, posts, stories and reel hooks, on a 3 month minimum so we can see results. If that is a stretch right now, I have a club where you make the posts yourself from a monthly pack. Would you like details of both?
+## I need to think about it
+> Of course. What is the main thing you want to think about? If it is price, timing or whether it will work, I would rather answer it now than leave you guessing.
+## I already have someone
+> That is fine. If they are doing a brilliant job, stay. If you ever want a second opinion on your page, I will give you one for free.
+## Can I just do one month
+> You can, but I would be doing you a disservice. One month is too short to see what the algorithm does with your content. Three months lets me adapt and lets you see a real result.
+## Can you guarantee followers or clients
+> No honest person can guarantee that. What I can promise is consistent, compliant content in your own voice, which is what builds trust and bookings over time.
+## Will you post about Botox or prescription treatments
+> I keep everything inside UK advertising rules, so I do not post about prescription treatments. I make your treatments and your personality the stars instead.
+` },
+  { title: "Compliance check before anything goes out", icon: "✅", body: `
+Every post, every client, every time.
+## Before I schedule
+[] No mention of Botox, anti-wrinkle or prescription talk
+[] No website mention
+[] No emojis in captions
+[] Reply word present: Comment WORD
+[] Caption ends with a question that relates to the post
+[] Exactly 5 hashtags for the clinic's area
+[] Photos are exactly as they are, no warm hue
+[] Written as the clinician for clients, as a social media manager for Social Media Sister
+## If I am unsure
+Check the CAP Code, ASA guidance and MHRA rules before it goes out. If it still feels doubtful, it does not go.
+## Why
+Compliance is my specialism. A post that gets a clinic into trouble is worse than no post.
+` },
+  { title: "Saying no to a client request", icon: "🙅", body: `
+When a client asks for something I will not do, usually because of compliance.
+## Script
+> I love the enthusiasm. I cannot post that one because it would put your clinic at risk with the advertising rules. Here is what I can do instead that gets you the same result safely.
+## Steps
+1. Say no clearly and kindly in the first sentence.
+2. Give one short reason.
+3. Offer an alternative straight away.
+## Never
+Apologise three times. One no, one alternative.
+` },
+  { title: "Asking for a testimonial", icon: "⭐", body: `
+Ask when a client is happy, not when they are busy.
+## Message
+> I am so glad you are happy with how things are going. Would you do me a favour and write two or three lines about what working together has been like? A quote I can share would mean the world.
+## Steps
+1. Ask in the moment they say something nice.
+2. Ask for two or three lines, never an essay.
+3. Check the wording before I share it.
+4. Thank them properly.
+## Where it goes
+Sales pages and proposals on The Cyber Suite.
+` },
+  { title: "A client wants to leave", icon: "👋", body: `
+## First
+Stay calm. Check the contract and my 28 day policy.
+## Script
+> Thank you for telling me. I am sorry to see you go and I want to leave things tidy. Can I ask what made the difference? It helps me improve. And whatever you decide, the door is always open.
+## Steps
+[] Confirm the notice date in writing
+[] Check what is outstanding
+[] Hand over their photos and anything they own
+[] Remove their access and disconnect their accounts
+[] Mark them as Left in Clients
+## Afterwards
+No sulking. A good goodbye is how they send their friends to me.
+` },
+  { title: "If I am ever off", icon: "🧭", body: `
+So nobody has to guess and I never rely on anyone to remember.
+## Where everything lives
+- My tools: www.thecybersuite.com
+- Clients, offers, ventures and these SOPs: the Notes tab on The Cyber Suite
+- Daily Focus (/daily-focus): which client needs content most
+- Client Bank: finished posts waiting to be scheduled
+- Chase (/chase): payment and form nudges
+- Presets: each client's colours, logo, area and connections
+## If I am away for a few days
+[] Posts already in the Client Bank keep going
+[] Anything urgent from a client goes to me on WhatsApp
+## Rule
+If it is not written down here, it does not exist. Add it.
+` },
+];
+
+export async function runNotesSeedV3(): Promise<void> {
+  await db.execute(sql`CREATE TABLE IF NOT EXISTS notes_meta (key TEXT PRIMARY KEY, done_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  const claimed = rowsOf(await db.execute(sql`INSERT INTO notes_meta (key) VALUES ('seed_v3_sops') ON CONFLICT DO NOTHING RETURNING key`));
+  if (!claimed.length) return;
+  try {
+    const sops = await ensureRoot("SOPs and scripts", { icon: "📋", kind: "page", sort: 8 });
+    for (const [i, s] of SOPS_V3.entries()) await upsertChild(Number(sops.id), s.title, s.icon, s.body, 20 + i);
+    await db.execute(sql`UPDATE notes_pages SET blocks = replace(blocks::text, 'The Social Media Sister technique', 'The Vanessa Wormo Technique')::jsonb WHERE blocks::text LIKE '%The Social Media Sister technique%'`);
+  } catch (err) {
+    await db.execute(sql`DELETE FROM notes_meta WHERE key = 'seed_v3_sops'`);
+    throw err;
+  }
+}
