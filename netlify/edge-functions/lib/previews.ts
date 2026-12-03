@@ -375,7 +375,7 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
    "/photoshop"
   ],
   "title": "Photo shop",
-  "desc": "Twenty photo bundles of you, from one selfie. Pick your style.",
+  "desc": "Nineteen photo bundles of you, from one selfie. Pick your style.",
   "img": "/api/bundleshoot/og/photobundles.jpg"
  },
  {

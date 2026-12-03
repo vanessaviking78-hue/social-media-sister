@@ -12,12 +12,11 @@ import {
   HALLOWEEN_PRESETS,
   CASUAL_PRESETS,
   SAME_ROOM_PRESETS,
-  DINLEYS_PRESETS,
 } from "./aiPortraitScenarios";
 import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
 
-// PHOTO BUNDLES (SNAPS). Twenty ten-image bundles. One selfie in, one bundle out.
+// PHOTO BUNDLES (SNAPS). Nineteen ten-image bundles. One selfie in, one bundle out.
 // Eleven bundles reuse tabs that already live in the AI Portrait Studio. Glamorous, Hot pink and leopard print,
 // Black and white artistic and Valentine's Day are written here.
 
@@ -119,13 +118,6 @@ export type Bundle = {
   room?: boolean;
 };
 
-const spread = (arr: PhotoStudioPreset[], n: number): PhotoStudioPreset[] => {
-  if (arr.length <= n) return arr;
-  const out: PhotoStudioPreset[] = [];
-  for (let i = 0; i < n; i++) out.push(arr[Math.floor((i * arr.length) / n)]);
-  return out;
-};
-
 export const BUNDLES: Bundle[] = [
   { key: "inclinic", label: "IN CLINIC", blurb: "You at work in your own clinic, gloves and scrubs matching.", presets: IN_CLINIC, aspect: "3:4", room: true },
   { key: "portrait", label: "Portrait shoot", blurb: "Polished professional portraits.", presets: CLASSY_CORPORATE_PRESETS.slice(0, 10), aspect: "3:4" },
@@ -146,14 +138,13 @@ export const BUNDLES: Bundle[] = [
   { key: "selfies", label: "Selfies", blurb: "Mirror selfies, ten ways.", presets: SELFIES_PRESETS.slice(0, 10), aspect: "3:4" },
   { key: "casual", label: "Casual", blurb: "Relaxed, everyday and real.", presets: CASUAL_PRESETS.slice(0, 10), aspect: "3:4" },
   { key: "sameroom", label: "Same Room", blurb: "Your own room, scrubs on.", presets: SAME_ROOM_PRESETS, aspect: "3:4" },
-  { key: "couples", label: "Couples", blurb: "Send a photo of you both.", presets: spread(DINLEYS_PRESETS, 10), aspect: "3:4" },
 ];
 
 // The MEGA bundle: every bundle above in one order.
 const MEGA: Bundle = {
   key: "mega",
   label: "MEGA bundle",
-  blurb: "All 20 bundles in one. Every set, every style.",
+  blurb: "All 19 bundles in one. Every set, every style.",
   presets: BUNDLES.flatMap((b) => b.presets),
   aspect: "3:4",
   aspects: BUNDLES.flatMap((b) => b.presets.map(() => b.aspect)),

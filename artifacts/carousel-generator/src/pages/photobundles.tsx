@@ -135,7 +135,7 @@ export default function PhotoBundles() {
           <div className="ps-card">
             <div className="ps-k">The price</div>
             <div className="xs-price">{label === "free" ? "Free" : label}</div>
-            <p className="ps-p" style={{ marginTop: 10 }}>{isMega ? "For the whole MEGA bundle, all 20 bundles in one." : "Per bundle."} Got a code? Pop it in the box and the price changes before you pay anything.</p>
+            <p className="ps-p" style={{ marginTop: 10 }}>{isMega ? "For the whole MEGA bundle, all 19 bundles in one." : "Per bundle."} Got a code? Pop it in the box and the price changes before you pay anything.</p>
           </div>
           <div className="ps-card">
             <label className="ps-l">Choose your bundle</label>
