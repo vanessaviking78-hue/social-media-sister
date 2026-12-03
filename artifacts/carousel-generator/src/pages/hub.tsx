@@ -1514,6 +1514,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 { key: "club", label: "Club", icon: Crown },
 { key: "xmasshoot", label: "Xmas Shoot", icon: TreePine },
 { key: "decbundle", label: "December Bundle", icon: Gift },
+{ key: "photoshop", label: "Photo Shop", icon: Camera, href: "/photoshop" },
 ].map((tab) => {
 const on = activeGroup === tab.key;
 return (
