@@ -344,6 +344,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "img": "/api/bfdec/og.jpg"
  },
  {
+  "id": "decnew",
+  "paths": [
+   "/decnew"
+  ],
+  "title": "DECEMBER-NEW",
+  "desc": "20 ready written Christmas carousels with captions, set up in your colours, your logo and your area."
+ },
+ {
   "id": "xmasshoot",
   "paths": [
    "/xmasshoot"
