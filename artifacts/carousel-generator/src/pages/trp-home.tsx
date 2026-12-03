@@ -25,9 +25,10 @@ export default function TailoredHome() {
         <div className="flex gap-2">
           <span className="rounded-full border-2 px-5 py-2 font-black text-white" style={{ background: BRAND, borderColor: BRAND }}>Tools</span>
         </div>
-        <div className="rounded-xl border-[3px] border-dashed border-black/30 p-8 text-black/60">
-          Nothing in here yet. The forms and tools for Tailored Recruitment Partners will appear on this page as they are built.
-        </div>
+        <Link href="/tailoredform" className="block rounded-xl border-[3px] border-black p-5 hover:bg-neutral-50">
+          <div className="text-2xl font-black" style={{ color: ACCENT }}>Getting to know you</div>
+          <p className="mt-2 text-black/70">The questions and photo upload for Tailored Recruitment Partners. Send her this link: /tailoredform</p>
+        </Link>
       </div>
       <footer className="text-center text-xs text-black/50 py-6">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
     </div>

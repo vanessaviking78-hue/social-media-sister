@@ -406,5 +406,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "title": "Tailored Recruitment Partners",
   "desc": "Tailored Recruitment Partners, your space.",
   "img": "/og/trp.png"
+ },
+ {
+  "id": "trp-form",
+  "paths": [
+   "/tailoredform"
+  ],
+  "title": "Tailored Recruitment Partners",
+  "desc": "A few questions so I can write posts that sound like you. Add your photos too.",
+  "img": "/og/trp.png"
  }
 ];

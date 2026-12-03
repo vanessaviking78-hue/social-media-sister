@@ -70,6 +70,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/tailoredform"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/tailored"
   function = "link-og"
 
