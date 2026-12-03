@@ -264,14 +264,14 @@ export function PhotoShop() {
       <div className="ps-w">
         <div className="ps-k">Social Media Sister</div>
         <h1 className="ps-h1">PHOTO <span>SHOP</span></h1>
-        <p className="ps-p">One selfie in, a whole bundle of photos of you out. Pick a bundle, send your selfie and I will do the rest. Each bundle is {labels.full}, and the code SNAPS makes it {labels.snaps}.</p>
+        <p className="ps-p">One selfie in, a whole bundle of photos of you out. Pick a bundle, send your selfie and I will do the rest. Each bundle is {labels.full}, or just {labels.snaps} if you are a client and have the client code SNAPS.</p>
         {mega && (
           <div className="ps-card">
             <div className="ps-k">Best value</div>
             <h2 className="ps-h1" style={{ fontSize: "clamp(26px,6vw,42px)" }}>{mega.label}</h2>
             <p className="ps-p">{mega.blurb} {mega.count} images in total.</p>
-            <div className="xs-price">{labels.mega}</div>
-            <p className="ps-p" style={{ marginTop: 8 }}>Got the code GROUP? It makes the MEGA bundle {labels.megaGroup}.</p>
+            <div className="xs-price" style={{ fontSize: "clamp(48px,11vw,84px)" }}>{labels.megaGroup}</div>
+            <p className="ps-p" style={{ marginTop: 4 }}>with the code GROUP. {labels.mega} without a code.</p>
             <a className="ps-btn" href={`${BASE}/photobundles?bundle=mega`}>Order the MEGA bundle</a>
           </div>
         )}
@@ -280,7 +280,9 @@ export function PhotoShop() {
             <div key={b.key} className="ps-card" style={{ margin: 0, height: "100%", display: "flex", flexDirection: "column" }}>
               <b style={{ display: "block", fontSize: 17, letterSpacing: ".06em", textTransform: "uppercase" }}>{b.label}</b>
               <span style={{ display: "block", fontSize: 14, color: "#555", margin: "6px 0" }}>{b.blurb}</span>
-              <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: PINK }}>{b.count} images, {labels.full}</span>
+              <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: "#555" }}>{b.count} images</span>
+              <div className="xs-price" style={{ fontSize: "clamp(52px,12vw,84px)", margin: "10px 0 0" }}>{labels.snaps}</div>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 700, margin: "2px 0 14px" }}>if you have a client code (SNAPS). {labels.full} without a code.</span>
               <a className="ps-btn" style={{ marginTop: "auto" }} href={`${BASE}/photobundles?bundle=${b.key}`}>Order this bundle</a>
             </div>
           ))}
