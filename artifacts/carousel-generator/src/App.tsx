@@ -147,6 +147,7 @@ import Settings from "@/pages/settings";
 import CanvaOAuthResult from "@/pages/canva-oauth-result";
 import GoogleOAuthResult from "@/pages/google-oauth-result";
 import ApprovalBundles from "@/pages/approval-bundles";
+import PhotoReview from "@/pages/photo-review";
 import ClientApproval from "@/pages/client-approval";
 import ContentGenerator from "@/pages/content-generator";
 import CsvCreator from "@/pages/csv-creator";
@@ -397,6 +398,7 @@ function ProtectedRouter() {
       <Route path="/preview" component={PreviewIndex} />
       <Route path="/settings" component={Settings} />
       <Route path="/approval-bundles" component={ApprovalBundles} />
+      <Route path="/photo-review" component={PhotoReview} />
       <Route path="/content-generator" component={ContentGenerator} />
       <Route path="/csv-creator" component={CsvCreator} />
       <Route path="/client-portal-view" component={ClientPortalView} />

@@ -223,6 +223,40 @@ router.delete("/approval/images/:id", requireAuth, async (req, res) => {
   }
 });
 
+// Photo Review: every client's photos with their status, so each one can be approved or rejected.
+router.get("/approval/review-images", requireAuth, async (req, res) => {
+  try {
+    const status = String(req.query.status || "approved");
+    const rows = await db.select({
+      id: approvalImagesTable.id,
+      imageUrl: approvalImagesTable.imageUrl,
+      status: approvalImagesTable.status,
+      batchName: approvalBatchesTable.name,
+      clientName: approvalBatchesTable.clientName,
+    }).from(approvalImagesTable)
+      .innerJoin(approvalBatchesTable, eq(approvalImagesTable.batchId, approvalBatchesTable.id))
+      .where(["approved", "rejected", "pending"].includes(status) ? eq(approvalImagesTable.status, status) : undefined);
+    res.set("Cache-Control", "no-store");
+    res.json(rows.map((r) => ({ ...r, imageUrl: rewriteImageUrl(r.imageUrl, req) })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to list photos" });
+  }
+});
+
+// Approve or reject one photo. A rejected photo drops out of the Approved Photos bank straight away.
+router.patch("/approval/images/:id/status", requireAuth, async (req, res) => {
+  try {
+    const id = parseInt(String(req.params.id));
+    const status = String((req.body as { status?: string })?.status || "");
+    if (isNaN(id) || !["approved", "rejected"].includes(status)) return res.status(400).json({ error: "Bad request" });
+    const [updated] = await db.update(approvalImagesTable).set({ status, updatedAt: new Date() }).where(eq(approvalImagesTable.id, id)).returning();
+    if (!updated) return res.status(404).json({ error: "Image not found" });
+    res.json({ ok: true, status: updated.status });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to update photo" });
+  }
+});
+
 router.patch("/approval/batches/:id", requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
