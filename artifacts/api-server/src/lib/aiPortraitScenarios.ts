@@ -4362,70 +4362,70 @@ export const NEW_XMAS_PRESETS: PhotoStudioPreset[] = [
   },
 ];
 
-// REALISTIC XMAS: ten luxurious, true to life Christmas portraits. No hat, very few props. A fine strip of tinsel along the
-// edges, a scarf and, in some shots, one single bauble. One colour is chosen in the studio and fills every [XMAS COLOUR].
-const REALISTIC_XMAS_SUFFIX = ` A delicate, fine strip of tinsel runs along the very edge of the frame, only a narrow border so the whole face and upper body stay clear. The tinsel, the scarf and the single bauble where one appears are all in the same single colour, [XMAS COLOUR], and no other festive colour appears. No hat of any kind, no Santa hat, no bobble hat, no beanie, nothing on her head, her hair beautifully styled and fully visible. Very few festive props, restrained, minimal and elegant, never cluttered, never more than one bauble. Luxury editorial photography, rich quality fabrics such as silk, cashmere and velvet, soft expensive looking light, refined and polished. Hyper-realistic unretouched skin texture with visible pores, no airbrushing, no smoothing. Natural true to life skin tone with neutral white balance, no warm tint, no orange cast, no filter. Realistic photography, not an illustration. Keep the face, skin tone, facial features and hairstyle exactly the same as the reference photo. Same facial features as reference photo.`;
+// REALISTIC XMAS: ten glamorous, believable Christmas portraits. No hat, almost no baubles (one shot only), no ballgowns.
+// A fine strip of tinsel along the edges and, in some shots, a scarf. One colour is chosen in the studio and fills every [XMAS COLOUR].
+const REALISTIC_XMAS_SUFFIX = ` A delicate, fine strip of tinsel in [XMAS COLOUR] runs along the very edge of the frame, only a narrow border so the whole face and upper body stay clear. [XMAS COLOUR] is the only festive colour that appears. No hat of any kind, no Santa hat, no bobble hat, no beanie, nothing on her head, her hair beautifully styled and fully visible. No baubles unless the scene description says one, and never more than one. No ballgown, no floor length gown, no tulle, no huge skirts, her outfit is something a real woman would genuinely wear to a Christmas party or dinner. A believable real setting, restrained and elegant, never cluttered or staged to look fake. Glamorous editorial photography, polished hair and make up, rich quality fabrics such as silk, satin, velvet and cashmere, soft expensive looking light. Hyper-realistic unretouched skin texture with visible pores, no airbrushing, no smoothing. Natural true to life skin tone with neutral white balance, no warm tint, no orange cast, no filter. Realistic photography, not an illustration. Keep the face, skin tone, facial features and hairstyle exactly the same as the reference photo. Same facial features as reference photo.`;
 
 export const REALISTIC_XMAS_PRESETS: PhotoStudioPreset[] = [
   {
     id: "rx-01",
-    name: "Cashmere Wrap Studio",
+    name: "Tailored Black Tuxedo Blazer",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo standing against a soft stone grey seamless studio backdrop, a long cashmere scarf draped elegantly over a black tailored coat, a composed warm smile. Soft window light from the left, shallow depth of field, visible fine wool texture, an expensive quiet mood.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo standing against a soft stone grey seamless studio backdrop in a sharply tailored black tuxedo style blazer worn over a silk camisole with slim trousers, a delicate pair of drop earrings, a composed confident smile. Soft window light from the left, shallow depth of field, crisp tailoring, an expensive quiet mood.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-02",
-    name: "Single Bauble Close Up",
+    name: "Satin Slip Dress Beauty",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo in a close beauty portrait holding one glass bauble delicately between her fingertips at collarbone height, a black silk blouse and a fine silk scarf at her neck. A gentle closed mouth smile, soft diffused daylight, creamy blurred background.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo in a close beauty portrait wearing a fitted black satin slip dress with fine straps, a slim gold chain necklace, glossy lips and a gentle closed mouth smile. Soft diffused daylight, creamy blurred background of warm home lighting, her skin glowing.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-03",
-    name: "Velvet And Candlelight",
+    name: "Velvet Cocktail Dress",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo seated at a marble console table in a black velvet dress, a silk scarf loosely draped over one shoulder, warm candlelight glow and soft golden bokeh behind her, no visible props on the table. Intimate low key lighting, rich velvet texture, a quiet confident look.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo seated at a marble console table in a knee length fitted black velvet cocktail dress with a modest neckline, warm candlelight glow and soft golden bokeh behind her, no visible props on the table. Intimate low key lighting, rich velvet texture, a quiet confident look.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-04",
     name: "Snowy Street Tailored Coat",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo on a quiet winter street with light snowfall, wearing a beautifully tailored wool coat and a long cashmere scarf, a few real snowflakes in her hair. Soft overcast daylight, gentle bokeh of warm shop lights behind, looking at the camera with a serene smile.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo on a quiet winter street with light snowfall, wearing a beautifully tailored camel wool coat and a long cashmere scarf in [XMAS COLOUR], a few real snowflakes in her hair. Soft overcast daylight, gentle bokeh of warm shop lights behind, looking at the camera with a serene smile.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-05",
-    name: "Grand Staircase Glamour",
+    name: "Hotel Lobby Glamour",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo on a grand marble staircase in a black evening dress with a silk stole in the chosen colour across her arms, warm white fairy lights glowing softly out of focus far behind her. Cinematic low key lighting, a gentle rim light on her hair and shoulders, an elegant poised stance.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo in the lobby of a smart boutique hotel, wearing a sleek black midi dress with long sleeves and a pair of heels, one hand resting on the back of a velvet armchair, warm white fairy lights glowing softly out of focus far behind her. Cinematic low key lighting, a gentle rim light on her hair and shoulders, an elegant relaxed stance.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-06",
-    name: "Bauble Reflection Portrait",
+    name: "Red Lip Polo Neck",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo holding one large glossy glass bauble in front of one eye, her reflection curved in the glass, with her other eye and smile visible beside it. She wears a black cashmere polo neck. Plain studio backdrop, soft beauty lighting, fine detail on the glossy bauble.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo in a tight beauty crop, a fine black cashmere polo neck, statement red lipstick, sleek polished hair and a pair of simple gold hoop earrings, one eyebrow lifted with a knowing smile. Plain studio backdrop, soft beauty lighting, flawless crisp detail.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-07",
     name: "Window Seat Cashmere",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo sitting on a window seat in a soft cream cashmere jumper with a fine scarf loosely knotted at her neck, glancing at the camera with a calm smile. Cool daylight from the window on her face, a softly frosted pane behind her, a quiet luxurious mood.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo sitting on a window seat in a soft cream cashmere jumper with fine gold jewellery, glancing at the camera with a calm smile. Cool daylight from the window on her face, a softly frosted pane behind her, a Christmas tree glowing far out of focus in the room, a quiet luxurious mood.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-08",
     name: "Champagne Toast",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo holding a tall champagne flute at chest height in a black silk dress with a silk scarf draped at her shoulders, a warm knowing smile. Warm golden bokeh of lights behind, soft flattering light, tiny bubbles catching the light in the glass.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo holding a tall champagne flute at chest height in a black silk wrap dress, a warm knowing smile, a subtle shimmer of highlighter on her cheekbones. Warm golden bokeh of lights behind in a stylish restaurant, soft flattering light, tiny bubbles catching the light in the glass.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-09",
-    name: "Profile Rim Light",
+    name: "One Bauble Profile",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo in gentle three quarter profile, holding one bauble up to the light and looking at it with a soft smile, a silk scarf at her neck. Dark neutral backdrop, one soft key light, fine rim light on her hair, realistic silk and glass textures.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo in gentle three quarter profile in a black satin blouse, holding one single glass bauble in [XMAS COLOUR] up to the light and looking at it with a soft smile. Dark neutral backdrop, one soft key light, fine rim light on her hair, realistic silk and glass textures. This is the only bauble in the whole set.${REALISTIC_XMAS_SUFFIX}`,
   },
   {
     id: "rx-10",
-    name: "Laughing In Ivory",
+    name: "Laughing In Sequins",
     hasColour: false,
-    promptTemplate: `A woman from the reference photo laughing naturally in an ivory knit with a soft scarf, one hand resting lightly at her collar, looking straight at the camera. Plain light backdrop, bright soft daylight, crisp detail, real laughter lines, relaxed and glowing.${REALISTIC_XMAS_SUFFIX}`,
+    promptTemplate: `A woman from the reference photo laughing naturally in a fitted black sequin top with tailored trousers, one hand resting lightly at her collar, looking straight at the camera. Softly lit living room with warm lamps and a Christmas tree glowing far out of focus, crisp detail, real laughter lines, relaxed and glowing.${REALISTIC_XMAS_SUFFIX}`,
   },
 ];
 

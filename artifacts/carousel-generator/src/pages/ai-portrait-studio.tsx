@@ -288,7 +288,7 @@ const TWEAKED_XMAS_PRESETS: PhotoStudioPreset[] = [
 const TIMELESS_XMAS_PRESETS: PhotoStudioPreset[] = [
   { id: "tm-01", name: "Silver Tree Elegance", hasColour: false },
   { id: "tm-02", name: "Silver Bauble Close Up", hasColour: false },
-  { id: "tm-03", name: "Velvet And Candlelight", hasColour: false },
+  { id: "tm-03", name: "Velvet Cocktail Dress", hasColour: false },
   { id: "tm-04", name: "White Snow Window", hasColour: false },
   { id: "tm-05", name: "Silver Gift Wrap", hasColour: false },
   { id: "tm-06", name: "Staircase Glamour", hasColour: false },
@@ -301,7 +301,7 @@ const TIMELESS_XMAS_PRESETS: PhotoStudioPreset[] = [
   { id: "tm-13", name: "Table Setting Host", hasColour: false },
   { id: "tm-14", name: "Silver Sparkle Party", hasColour: false },
   { id: "tm-15", name: "Wreath Door Welcome", hasColour: false },
-  { id: "tm-16", name: "Profile Rim Light", hasColour: false },
+  { id: "tm-16", name: "One Bauble Profile", hasColour: false },
   { id: "tm-17", name: "Morning Pyjamas", hasColour: false },
   { id: "tm-18", name: "Mirror Moment", hasColour: false },
   { id: "tm-19", name: "Baking Day", hasColour: false },
@@ -324,7 +324,7 @@ const HAPPYFACE_XMAS_PRESETS: PhotoStudioPreset[] = [
   { id: "hf-13", name: "Fireside Deco", hasColour: false },
   { id: "hf-14", name: "Christmas Table Host", hasColour: false },
   { id: "hf-15", name: "Stepped Arch Entrance", hasColour: false },
-  { id: "hf-16", name: "Profile Rim Light", hasColour: false },
+  { id: "hf-16", name: "One Bauble Profile", hasColour: false },
   { id: "hf-17", name: "Velvet Sofa", hasColour: false },
   { id: "hf-18", name: "Cracker Pull", hasColour: false },
   { id: "hf-19", name: "Marble Corridor Stride", hasColour: false },
@@ -365,16 +365,16 @@ const RYDERWEB_PRESETS: PhotoStudioPreset[] = [
 ];
 
 const REALISTIC_XMAS_PRESETS: PhotoStudioPreset[] = [
-  { id: "rx-01", name: "Cashmere Wrap Studio", hasColour: false },
-  { id: "rx-02", name: "Single Bauble Close Up", hasColour: false },
-  { id: "rx-03", name: "Velvet And Candlelight", hasColour: false },
+  { id: "rx-01", name: "Tailored Black Tuxedo Blazer", hasColour: false },
+  { id: "rx-02", name: "Satin Slip Dress Beauty", hasColour: false },
+  { id: "rx-03", name: "Velvet Cocktail Dress", hasColour: false },
   { id: "rx-04", name: "Snowy Street Tailored Coat", hasColour: false },
-  { id: "rx-05", name: "Grand Staircase Glamour", hasColour: false },
-  { id: "rx-06", name: "Bauble Reflection Portrait", hasColour: false },
+  { id: "rx-05", name: "Hotel Lobby Glamour", hasColour: false },
+  { id: "rx-06", name: "Red Lip Polo Neck", hasColour: false },
   { id: "rx-07", name: "Window Seat Cashmere", hasColour: false },
   { id: "rx-08", name: "Champagne Toast", hasColour: false },
-  { id: "rx-09", name: "Profile Rim Light", hasColour: false },
-  { id: "rx-10", name: "Laughing In Ivory", hasColour: false },
+  { id: "rx-09", name: "One Bauble Profile", hasColour: false },
+  { id: "rx-10", name: "Laughing In Sequins", hasColour: false },
 ];
 
 const NEW_XMAS_SWATCHES: { name: string; hex: string }[] = [
@@ -2826,7 +2826,7 @@ export default function AiPortraitStudio() {
 {activeSection === "realxmas" && (
 <>
 <p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">REALISTIC XMAS</p>
-<p className="text-xs text-muted-foreground mb-3">Ten natural, true to life Christmas portraits. A fine strip of tinsel and a beautiful scarf, no hat, and one bauble at most. Pick one colour and the tinsel, scarf and bauble all match it.</p>
+<p className="text-xs text-muted-foreground mb-3">Ten glamorous, believable Christmas portraits. A fine strip of tinsel, no hat, no ballgowns and just the one bauble. Pick one colour and the tinsel, scarf and bauble all match it.</p>
 <div className="mb-4 space-y-2" onClick={(e) => e.stopPropagation()}>
   <Label className="text-xs">Christmas colour for tinsel, scarf and bauble</Label>
   <div className="flex flex-wrap gap-2">
