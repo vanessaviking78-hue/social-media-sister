@@ -25,7 +25,7 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 
 const FULL_PENCE = 9800;
 const HALF_PENCE = 800;
-const MEGA_FULL_PENCE = 59700; // all 19 bundles
+const MEGA_FULL_PENCE = 59700; // all 20 bundles
 const MEGA_GROUP_PENCE = 15000; // code GROUP on the MEGA bundle
 const SISTER_SLOTS: number | null = null; // no cap on SISTER (was 5, then 10, then removed on 18 Nov 2026). Set a number to cap it again.
 const MONZO_FULL = process.env.BUNDLES_MONZO_FULL || "https://monzo.com/pay/r/the-cyber-suite_Kp8JzZS1qZuKg9";
@@ -98,7 +98,7 @@ async function sisterUsed(): Promise<number> {
 async function readCode(raw: string, bundleKey = ""): Promise<CodeInfo> {
   const code = raw.trim().toUpperCase();
   if (bundleKey === MEGA_KEY) {
-    // The MEGA bundle (all 19): 597 pounds, GROUP makes it 150. CLIENT, GROUP (8 pounds) and SISTER are for single bundles only.
+    // The MEGA bundle (all 20): 597 pounds, GROUP makes it 150. CLIENT, GROUP (8 pounds) and SISTER are for single bundles only.
     if (!code) return { kind: "none", amountPence: MEGA_FULL_PENCE };
     if (code === "GROUP") return { kind: "half", amountPence: MEGA_GROUP_PENCE };
     return { kind: "bad", amountPence: MEGA_FULL_PENCE };

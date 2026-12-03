@@ -15,7 +15,7 @@ import {
 import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
 
-// PHOTO BUNDLES (SNAPS). Nineteen ten-image bundles. One selfie in, one bundle out.
+// PHOTO BUNDLES (SNAPS). Twenty ten-image bundles. One selfie in, one bundle out.
 // Eleven bundles reuse tabs that already live in the AI Portrait Studio. Glamorous, Hot pink and leopard print,
 // Black and white artistic and Valentine's Day are written here.
 
@@ -105,6 +105,10 @@ const IN_CLINIC = make("ic", [
   ["Reaching For The Shelf", "She reaches up for a plain unlabelled product bottle on a shelf, caught mid turn with a smile, gloves on."],
 ]).map((p) => ({ ...p, promptTemplate: `${IN_CLINIC_BASE} ${p.promptTemplate.replace(/^A woman from the reference photo\. /, "")}${IN_CLINIC_RULES}` }));
 
+// IN CLINIC 2: exactly the same poses as IN CLINIC, shot as high end professional photography on a medium format camera.
+const MEDIUM_FORMAT = " Photographed on a medium format camera (Hasselblad H6D, 80mm lens at f/4) in a high end professional photoshoot: exceptional sharpness, rich tonal depth, creamy shallow depth of field, soft studio quality lighting, refined colour grading, magazine campaign quality.";
+const IN_CLINIC_2 = IN_CLINIC.map((p) => ({ ...p, id: p.id.replace(/^ic-/, "ic2-"), promptTemplate: `${p.promptTemplate}${MEDIUM_FORMAT}` }));
+
 export type Bundle = {
   key: string;
   label: string;
@@ -119,6 +123,7 @@ export type Bundle = {
 
 export const BUNDLES: Bundle[] = [
   { key: "inclinic", label: "IN CLINIC", blurb: "You at work in your own clinic, gloves and scrubs matching.", presets: IN_CLINIC, aspect: "3:4", room: true },
+  { key: "inclinic2", label: "IN CLINIC 2", blurb: "The same clinic shots, taken on a medium format camera. High end professional photography.", presets: IN_CLINIC_2, aspect: "3:4", room: true },
   { key: "portrait", label: "Portrait shoot", blurb: "Polished professional portraits.", presets: CLASSY_CORPORATE_PRESETS.slice(0, 10), aspect: "3:4" },
   { key: "bailey", label: "David Bailey style", blurb: "Black and white studio editorial.", presets: BAILEY_PRESETS.slice(0, 10), aspect: "3:4" },
   { key: "glamorous", label: "Glamorous", blurb: "Evening glow, velvet and gold.", presets: GLAMOROUS, aspect: "3:4" },
@@ -143,7 +148,7 @@ export const BUNDLES: Bundle[] = [
 const MEGA: Bundle = {
   key: "mega",
   label: "MEGA bundle",
-  blurb: "All 19 bundles in one. Every set, every style.",
+  blurb: "All 20 bundles in one. Every set, every style.",
   presets: BUNDLES.flatMap((b) => b.presets),
   aspect: "3:4",
   aspects: BUNDLES.flatMap((b) => b.presets.map(() => b.aspect)),
