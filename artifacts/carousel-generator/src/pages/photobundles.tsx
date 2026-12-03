@@ -264,7 +264,7 @@ export function PhotoShop() {
       <div className="ps-w">
         <div className="ps-k">Social Media Sister</div>
         <h1 className="ps-h1">PHOTO <span>SHOP</span></h1>
-        <p className="ps-p">One selfie in, a whole bundle of photos of you out. Pick a bundle, send your selfie and I will do the rest. Each bundle is {labels.full}, or just {labels.snaps} if you are a client and have the client code CLIENT.</p>
+        <p className="ps-p">One selfie in, a whole bundle of photos of you out. Pick a bundle, send your selfie and I will do the rest. Each bundle is {labels.full}, or just {labels.snaps} with the code CLIENT or GROUP.</p>
         {mega && (
           <div className="ps-card">
             <div className="ps-k">Best value</div>
@@ -282,7 +282,7 @@ export function PhotoShop() {
               <span style={{ display: "block", fontSize: 14, color: "#555", margin: "6px 0" }}>{b.blurb}</span>
               <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: "#555" }}>{b.count} images</span>
               <div className="xs-price" style={{ fontSize: "clamp(52px,12vw,84px)", margin: "10px 0 0" }}>{labels.snaps}</div>
-              <span style={{ display: "block", fontSize: 14, fontWeight: 700, margin: "2px 0 14px" }}>if you have a client code (CLIENT). {labels.full} without a code.</span>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 700, margin: "2px 0 14px" }}>with the code CLIENT or GROUP. {labels.full} without a code.</span>
               <a className="ps-btn" style={{ marginTop: "auto" }} href={`${BASE}/photobundles?bundle=${b.key}`}>Order this bundle</a>
             </div>
           ))}

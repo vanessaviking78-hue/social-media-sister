@@ -97,13 +97,13 @@ async function sisterUsed(): Promise<number> {
 async function readCode(raw: string, bundleKey = ""): Promise<CodeInfo> {
   const code = raw.trim().toUpperCase();
   if (bundleKey === MEGA_KEY) {
-    // The MEGA bundle (all 20): 597 pounds, GROUP makes it 150. CLIENT and SISTER are for single bundles only.
+    // The MEGA bundle (all 20): 597 pounds, GROUP makes it 150. CLIENT, GROUP (8 pounds) and SISTER are for single bundles only.
     if (!code) return { kind: "none", amountPence: MEGA_FULL_PENCE };
     if (code === "GROUP") return { kind: "half", amountPence: MEGA_GROUP_PENCE };
     return { kind: "bad", amountPence: MEGA_FULL_PENCE };
   }
   if (!code) return { kind: "none", amountPence: FULL_PENCE };
-  if (code === "CLIENT") return { kind: "half", amountPence: HALF_PENCE };
+  if (code === "CLIENT" || code === "GROUP") return { kind: "half", amountPence: HALF_PENCE };
   if (code === "SISTER") {
     if (SISTER_SLOTS === null) return { kind: "free", amountPence: 0 };
     const left = SISTER_SLOTS - (await sisterUsed());
