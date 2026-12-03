@@ -9,7 +9,7 @@ const BLUE = "#00e5ff";
 const PURPLE = "#b05cff";
 const TURQ = "#1de9c3";
 const RED = "#e10600";
-const TEAL = "#0f766e";
+const TEAL = "#71b8b0";
 
 export default function ChooseBusiness() {
   return (
@@ -59,10 +59,10 @@ export default function ChooseBusiness() {
         .cb .rat .go { background: ${RED}; color: #fff; border-color: ${RED}; }
         .cb .rat img { width: min(9vh, 9vw); height: min(9vh, 9vw); object-fit: cover; object-position: top; border-radius: 12px; margin-bottom: 2vh; border: 2px solid ${RED}; }
         .cb .trp { background: #fff; color: #000; border-top: 3px solid ${TEAL}; }
-        .cb .trp .kicker, .cb .trp h2 { color: ${TEAL}; }
+        .cb .trp .kicker, .cb .trp h2 { color: #2a7f77; }
         .cb .trp .line { background: ${TEAL}; }
-        .cb .trp .go { background: ${TEAL}; color: #fff; border-color: ${TEAL}; }
-        .cb .trp img { width: min(9vh, 9vw); height: min(9vh, 9vw); object-fit: contain; border-radius: 12px; margin-bottom: 2vh; border: 2px solid #000; background: #fff; }
+        .cb .trp .go { background: ${TEAL}; color: #000; border-color: ${TEAL}; }
+        .cb .trp img { width: min(9vh, 9vw); height: min(9vh, 9vw); object-fit: contain; border-radius: 50%; margin-bottom: 2vh; }
         .cb .freehouselink { position: absolute; bottom: 2.2vh; left: 50%; transform: translateX(-50%); z-index: 5; background: #000; color: ${BLUE}; padding: 7px 14px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; border: 2px solid ${BLUE}; white-space: nowrap; }
         .cb .freehouselink:hover { background: ${BLUE}; color: #000; }
         .cb .back { position: absolute; top: 50%; margin-top: -18px; left: 50%; transform: translateX(-50%); z-index: 5; background: #000; color: #fff; padding: 8px 16px; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; border: 2px solid #fff; }

@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Link } from "wouter";
 
 const BASE = import.meta.env.BASE_URL;
-// Accent colour: placeholder until the logo is dropped in. Change this one line to match it.
-const ACCENT = "#0f766e";
+// BRAND is the logo teal (fills, borders). ACCENT is a deeper shade of it so text reads on white.
+const ACCENT = "#2a7f77";
+const BRAND = "#71b8b0";
 
 // cybersuite.com/tailored : the home of Tailored Recruitment Partners (business eight).
 // The space only for now: logo, name and an empty Tools tab ready for the forms and tools that follow.
-// Logo file goes at public/trp-logo.png
 export default function TailoredHome() {
   const [logoOk, setLogoOk] = useState(true);
   return (
@@ -23,7 +23,7 @@ export default function TailoredHome() {
           <h1 className="text-4xl font-black leading-tight">Tailored <span style={{ color: ACCENT }}>Recruitment</span> Partners</h1>
         </div>
         <div className="flex gap-2">
-          <span className="rounded-full border-2 px-5 py-2 font-black text-white" style={{ background: ACCENT, borderColor: ACCENT }}>Tools</span>
+          <span className="rounded-full border-2 px-5 py-2 font-black text-white" style={{ background: BRAND, borderColor: BRAND }}>Tools</span>
         </div>
         <div className="rounded-xl border-[3px] border-dashed border-black/30 p-8 text-black/60">
           Nothing in here yet. The forms and tools for Tailored Recruitment Partners will appear on this page as they are built.
