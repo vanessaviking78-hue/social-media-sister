@@ -14,7 +14,7 @@ import { appLink } from "../lib/freeSampleWorker";
 import { notifyOwner } from "../lib/notify";
 
 // PHOTO BUNDLES (SNAPS) at /photobundles. One selfie in, the chosen bundle out.
-// Price: 98 pounds. SNAPS takes it to 8 pounds. SISTER is free. Payment is by Monzo link, and Monzo cannot tell the site who has paid,
+// Price: 98 pounds. CLIENT takes it to 8 pounds. SISTER is free. Payment is by Monzo link, and Monzo cannot tell the site who has paid,
 // so the person taps "I have paid", Vanessa sees it in her inbox, checks Monzo and ticks "payment seen". Only then does Create images work.
 // The private link is made from their name (/vanessasnaps) and lasts 30 days, then the selfie and images are deleted.
 
@@ -97,13 +97,13 @@ async function sisterUsed(): Promise<number> {
 async function readCode(raw: string, bundleKey = ""): Promise<CodeInfo> {
   const code = raw.trim().toUpperCase();
   if (bundleKey === MEGA_KEY) {
-    // The MEGA bundle (all 20): 597 pounds, GROUP makes it 150. SNAPS and SISTER are for single bundles only.
+    // The MEGA bundle (all 20): 597 pounds, GROUP makes it 150. CLIENT and SISTER are for single bundles only.
     if (!code) return { kind: "none", amountPence: MEGA_FULL_PENCE };
     if (code === "GROUP") return { kind: "half", amountPence: MEGA_GROUP_PENCE };
     return { kind: "bad", amountPence: MEGA_FULL_PENCE };
   }
   if (!code) return { kind: "none", amountPence: FULL_PENCE };
-  if (code === "SNAPS") return { kind: "half", amountPence: HALF_PENCE };
+  if (code === "CLIENT") return { kind: "half", amountPence: HALF_PENCE };
   if (code === "SISTER") {
     if (SISTER_SLOTS === null) return { kind: "free", amountPence: 0 };
     const left = SISTER_SLOTS - (await sisterUsed());
