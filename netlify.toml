@@ -70,6 +70,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/tailored"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/bandmembers"
   function = "link-og"
 
