@@ -241,6 +241,8 @@ import XmasShoot, { XmasShootView } from "@/pages/xmasshoot";
 import XmasShootAdmin from "@/pages/xmasshoot-admin";
 import BfDec, { BfDecView } from "@/pages/bfdec";
 import BfDecAdmin from "@/pages/bfdec-admin";
+import DecNew from "@/pages/decnew";
+import DecNewAdmin from "@/pages/decnew-admin";
 import VoucherOrder from "@/pages/voucher-order";
 import VoucherCollect from "@/pages/voucher-collect";
 
@@ -281,6 +283,7 @@ function ProtectedRouter() {
       <Route path="/photoshoot-admin" component={PhotoshootAdmin} />
       <Route path="/xmasshoot-admin" component={XmasShootAdmin} />
       <Route path="/bfdec-admin" component={BfDecAdmin} />
+      <Route path="/decnew-admin" component={DecNewAdmin} />
       <Route path="/10free-tracker" component={TenFreeTracker} />
       <Route path="/magazine" component={Magazine} />
       <Route path="/magazinemaker" component={MagazineMaker} />
@@ -492,6 +495,7 @@ function AppContent() {
   const [isPhotoshoot] = useRoute("/photoshoot");
   const [isXmasShoot] = useRoute("/xmasshoot");
   const [isBfDec] = useRoute("/bfdec");
+  const [isDecNew] = useRoute("/decnew");
   const [isVoucherOrder] = useRoute("/voucher-order");
   const [isVoucherCollect, voucherCollectParams] = useRoute("/voucher-collect/:slug");
   const [isShop] = useRoute("/shop");
@@ -757,6 +761,9 @@ function AppContent() {
   }
   if (isBfDec) {
     return <BfDec />;
+  }
+  if (isDecNew) {
+    return <DecNew />;
   }
   if (isVoucherOrder) {
     return <VoucherOrder />;

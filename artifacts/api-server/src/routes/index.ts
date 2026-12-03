@@ -147,6 +147,7 @@ import freehouseSalesRouter from "./freehouse-sales";
 import photoshootRouter from "./photoshoot";
 import xmasshootRouter from "./xmasshoot";
 import bfdecRouter from "./bfdec";
+import decnewRouter from "./decnew";
 import voucherOrdersRouter from "./voucher-orders";
 import voucherCollectRouter from "./voucher-collect";
 
@@ -186,6 +187,7 @@ router.use(freehouseSalesRouter);
 router.use(photoshootRouter);
 router.use(xmasshootRouter);
 router.use(bfdecRouter);
+router.use(decnewRouter);
 router.use(voucherOrdersRouter);
 router.use(voucherCollectRouter);
 router.use(toastPhotoRouter);

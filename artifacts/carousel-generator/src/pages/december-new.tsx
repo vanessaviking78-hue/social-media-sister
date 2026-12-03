@@ -33,6 +33,7 @@ export default function DecemberNew() {
         <Link href="/hub" className="text-sm text-white/60 hover:text-white">Back to the hub</Link>
         <h1 className="text-3xl font-black">DECEMBER-NEW</h1>
         <p className="text-white/60 text-sm">20 ready written Christmas carousels with captions. Choose the client first and everything opens in their colours, logo and area.</p>
+        <a href="/decnew" className="inline-block rounded-full bg-[#ff1f8e] px-4 py-2 text-sm font-black text-white hover:opacity-90">Order form for clinics</a>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a client" className="w-full rounded border border-white/20 bg-transparent px-3 py-2" />
         {loading && <p className="text-white/60 text-sm">Loading...</p>}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
