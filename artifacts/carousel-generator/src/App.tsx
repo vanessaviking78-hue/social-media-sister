@@ -242,7 +242,7 @@ import SecretShop from "@/pages/secretshop";
 import PhotoshootAdmin from "@/pages/photoshoot-admin";
 import XmasShoot, { XmasShootView } from "@/pages/xmasshoot";
 import XmasShootAdmin from "@/pages/xmasshoot-admin";
-import PhotoBundles, { PhotoBundlesView } from "@/pages/photobundles";
+import PhotoBundles, { PhotoBundlesView, PhotoShop } from "@/pages/photobundles";
 import BundleShootAdmin from "@/pages/bundleshoot-admin";
 import BfDec, { BfDecView } from "@/pages/bfdec";
 import BfDecAdmin from "@/pages/bfdec-admin";
@@ -502,6 +502,7 @@ function AppContent() {
   const [isPhotoshoot] = useRoute("/photoshoot");
   const [isXmasShoot] = useRoute("/xmasshoot");
   const [isPhotoBundles] = useRoute("/photobundles");
+  const [isPhotoShop] = useRoute("/photoshop");
   const [isBfDec] = useRoute("/bfdec");
   const [isDecNew] = useRoute("/decnew");
   const [isVoucherOrder] = useRoute("/voucher-order");
@@ -777,6 +778,9 @@ function AppContent() {
   }
   if (isPhotoBundles) {
     return <PhotoBundles />;
+  }
+  if (isPhotoShop) {
+    return <PhotoShop />;
   }
   if (isBfDec) {
     return <BfDec />;

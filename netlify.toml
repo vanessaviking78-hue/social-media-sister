@@ -166,6 +166,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/photoshop"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/bfdec"
   function = "link-og"
 

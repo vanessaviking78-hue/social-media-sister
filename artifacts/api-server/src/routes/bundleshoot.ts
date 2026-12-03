@@ -1,5 +1,5 @@
 import { renderBundleOg, firstOf } from "../lib/bundleOg";
-import { BUNDLES, bundleByKey } from "../lib/bundleCatalogue";
+import { ALL_BUNDLES, MEGA_KEY, bundleByKey } from "../lib/bundleCatalogue";
 import { fileIntoApprovedPhotos } from "../lib/aiPortraitWorker";
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import multer from "multer";
@@ -25,8 +25,14 @@ const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 
 const FULL_PENCE = 9800;
 const HALF_PENCE = 800;
+const MEGA_FULL_PENCE = 59700; // all 20 bundles
+const MEGA_GROUP_PENCE = 15000; // code GROUP on the MEGA bundle
 const SISTER_SLOTS: number | null = null; // no cap on SISTER (was 5, then 10, then removed on 18 Nov 2026). Set a number to cap it again.
 const MONZO_FULL = process.env.BUNDLES_MONZO_FULL || "https://monzo.com/pay/r/the-cyber-suite_Kp8JzZS1qZuKg9";
+// The 597 pound Monzo link is not set yet: until BUNDLES_MONZO_MEGA_FULL is set (or the link is pasted here) the page tells people to message Vanessa.
+const MONZO_MEGA_FULL = process.env.BUNDLES_MONZO_MEGA_FULL || "";
+const MONZO_MEGA_GROUP = process.env.BUNDLES_MONZO_MEGA_GROUP || "https://monzo.com/pay/r/the-cyber-suite_0WJGyUxLert2Ni";
+const payUrlFor = (pence: number) => (pence === HALF_PENCE ? MONZO_HALF : pence === MEGA_FULL_PENCE ? MONZO_MEGA_FULL : pence === MEGA_GROUP_PENCE ? MONZO_MEGA_GROUP : MONZO_FULL);
 const MONZO_HALF = process.env.BUNDLES_MONZO_HALF || "https://monzo.com/pay/r/the-cyber-suite_EujpT9X8WwUFb6";
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -88,8 +94,14 @@ async function sisterUsed(): Promise<number> {
   return n?.n ?? 0;
 }
 
-async function readCode(raw: string): Promise<CodeInfo> {
+async function readCode(raw: string, bundleKey = ""): Promise<CodeInfo> {
   const code = raw.trim().toUpperCase();
+  if (bundleKey === MEGA_KEY) {
+    // The MEGA bundle (all 20): 597 pounds, GROUP makes it 150. SNAPS and SISTER are for single bundles only.
+    if (!code) return { kind: "none", amountPence: MEGA_FULL_PENCE };
+    if (code === "GROUP") return { kind: "half", amountPence: MEGA_GROUP_PENCE };
+    return { kind: "bad", amountPence: MEGA_FULL_PENCE };
+  }
   if (!code) return { kind: "none", amountPence: FULL_PENCE };
   if (code === "SNAPS") return { kind: "half", amountPence: HALF_PENCE };
   if (code === "SISTER") {
@@ -125,7 +137,7 @@ async function makeSlug(name: string): Promise<string> {
 router.post("/bundleshoot/check-code", async (req: Request, res: Response) => {
   try {
     await ensureTable();
-    const info = await readCode(str(req.body?.code, 30));
+    const info = await readCode(str(req.body?.code, 30), str(req.body?.bundle, 30));
     res.json({ kind: info.kind, amountPence: info.amountPence, label: pounds(info.amountPence), slotsLeft: info.slotsLeft });
   } catch {
     res.status(500).json({ error: "Something went wrong, please try again" });
@@ -155,7 +167,7 @@ router.post("/bundleshoot/start", upload.single("selfie"), async (req: Request, 
     if (!IMAGE_MIMES.includes(file.mimetype)) { res.status(400).json({ error: "Please upload a JPG, PNG or WebP photo. If your phone saves photos as HEIC, take a screenshot of your selfie and upload that instead." }); return; }
     if (b.consent !== "yes") { res.status(400).json({ error: "Please tick the box so I know you are happy for me to make the images" }); return; }
 
-    const info = await readCode(code);
+    const info = await readCode(code, bundleKey);
     if (info.kind === "bad") { res.status(400).json({ error: "I do not recognise that code. Check the spelling, or clear the box to carry on without one." }); return; }
     if (info.kind === "gone") { res.status(409).json({ error: "All the SISTER spaces have gone. Clear the code box to carry on at the usual price." }); return; }
 
@@ -191,7 +203,7 @@ router.post("/bundleshoot/start", upload.single("selfie"), async (req: Request, 
         appLink("/bundleshoot-admin"),
       ].join("\n"),
     );
-    res.json({ ok: true, token, amountPence: info.amountPence, label: pounds(info.amountPence), payUrl: free ? "" : info.kind === "half" ? MONZO_HALF : MONZO_FULL, free });
+    res.json({ ok: true, token, amountPence: info.amountPence, label: pounds(info.amountPence), payUrl: free ? "" : payUrlFor(info.amountPence), free });
   } catch {
     res.status(500).json({ error: "Something went wrong, please try again" });
   }
@@ -210,7 +222,7 @@ router.get("/bundleshoot/order/:token", async (req: Request, res: Response) => {
       name: r.name,
       label: pounds(r.amount_pence),
       payState: r.pay_state,
-      payUrl: owes && r.amount_pence > 0 ? (r.amount_pence === HALF_PENCE ? MONZO_HALF : MONZO_FULL) : "",
+      payUrl: owes && r.amount_pence > 0 ? payUrlFor(r.amount_pence) : "",
       status: r.status,
       slug: r.status === "ready" ? r.slug : null,
     });
@@ -287,7 +299,7 @@ router.get("/bundleshoot/og/:file", async (req: Request, res: Response) => {
 
 // The bundle list for the order page.
 router.get("/bundleshoot/bundles", (_req: Request, res: Response) => {
-  res.json({ bundles: BUNDLES.map((b) => ({ key: b.key, label: b.label, blurb: b.blurb, count: b.presets.length })), fullLabel: pounds(FULL_PENCE), snapsLabel: pounds(HALF_PENCE) });
+  res.json({ bundles: ALL_BUNDLES.map((b) => ({ key: b.key, label: b.label, blurb: b.blurb, count: b.presets.length, price: pounds(b.mega ? MEGA_FULL_PENCE : FULL_PENCE) })), fullLabel: pounds(FULL_PENCE), snapsLabel: pounds(HALF_PENCE), megaLabel: pounds(MEGA_FULL_PENCE), megaGroupLabel: pounds(MEGA_GROUP_PENCE) });
 });
 
 // Vanessa's side.

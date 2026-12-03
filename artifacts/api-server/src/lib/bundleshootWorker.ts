@@ -57,7 +57,7 @@ export async function runBundleOrder(id: string, only?: number[]): Promise<void>
       const preset = bundle.presets[i];
       try {
         const colour = (o.colour || "").trim();
-        const prompt = buildPhotoStudioPrompt(preset, colour || undefined, bundle.aspect, { xmasColour: colour || undefined, scrubColour: colour || undefined });
+        const prompt = buildPhotoStudioPrompt(preset, colour || undefined, bundle.aspects?.[i] ?? bundle.aspect, { xmasColour: colour || undefined, scrubColour: colour || undefined });
         const out = await genOne(ai, ref, prompt);
         const key = await saveObject(out, "image/png", `bundle-${bundle.key}-${n}`);
         images = images.filter((x) => x.n !== n);

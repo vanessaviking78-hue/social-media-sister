@@ -30,7 +30,7 @@ const XS_CSS = `
 
 const j = async (r: Response) => ({ ok: r.ok, status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> });
 
-type BundleInfo = { key: string; label: string; blurb: string; count: number };
+type BundleInfo = { key: string; label: string; blurb: string; count: number; price?: string };
 const Foot = () => <div className="xs-foot">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</div>;
 
 export default function PhotoBundles() {
@@ -45,6 +45,9 @@ export default function PhotoBundles() {
   const [bundle, setBundle] = useState(new URLSearchParams(window.location.search).get("bundle") || "");
   const [fullLabel, setFullLabel] = useState("£98");
   const [snapsLabel, setSnapsLabel] = useState("£8");
+  const [megaLabel, setMegaLabel] = useState("£597");
+  const isMega = bundle === "mega";
+  const baseLabel = isMega ? megaLabel : fullLabel;
   const [code, setCode] = useState("");
   const [codeNote, setCodeNote] = useState("");
   const [label, setLabel] = useState("£98");
@@ -58,7 +61,7 @@ export default function PhotoBundles() {
   const [who, setWho] = useState("");
 
   useEffect(() => { document.title = "Photo bundles"; }, []);
-  useEffect(() => { fetch(`${API}/bundleshoot/bundles`).then((r) => r.json()).then((d) => { setBundles(d.bundles || []); if (d.fullLabel) { setFullLabel(d.fullLabel); setLabel(d.fullLabel); } if (d.snapsLabel) setSnapsLabel(d.snapsLabel); }).catch(() => undefined); }, []);
+  useEffect(() => { fetch(`${API}/bundleshoot/bundles`).then((r) => r.json()).then((d) => { setBundles(d.bundles || []); if (d.fullLabel) { setFullLabel(d.fullLabel); setLabel(d.fullLabel); } if (d.snapsLabel) setSnapsLabel(d.snapsLabel); if (d.megaLabel) setMegaLabel(d.megaLabel); }).catch(() => undefined); }, []);
 
   const refresh = (t: string) =>
     fetch(`${API}/bundleshoot/order/${t}`).then(j).then((r) => {
@@ -77,16 +80,18 @@ export default function PhotoBundles() {
     return () => clearInterval(t);
   }, [resume]);
 
+  useEffect(() => { if (!code.trim()) setLabel(baseLabel); else void checkCode(); }, [bundle]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const checkCode = async () => {
     setCodeNote("");
     const c = code.trim();
-    if (!c) { setLabel(fullLabel); return; }
-    const r = await j(await fetch(`${API}/bundleshoot/check-code`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c }) }));
+    if (!c) { setLabel(baseLabel); return; }
+    const r = await j(await fetch(`${API}/bundleshoot/check-code`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c, bundle }) }));
     const k = r.body.kind;
     if (k === "half") { setLabel(String(r.body.label)); setCodeNote(`Code applied. Your price is ${r.body.label}.`); }
     else if (k === "free") { setLabel("free"); setCodeNote(`Code applied. This one is on me.${typeof r.body.slotsLeft === "number" ? ` ${r.body.slotsLeft} space${r.body.slotsLeft === 1 ? "" : "s"} left.` : ""}`); }
-    else if (k === "gone") { setLabel(fullLabel); setCodeNote("All the SISTER spaces have gone. Clear the box to carry on at the usual price."); }
-    else { setLabel(fullLabel); setCodeNote("I do not recognise that code. Check the spelling."); }
+    else if (k === "gone") { setLabel(baseLabel); setCodeNote("All the SISTER spaces have gone. Clear the box to carry on at the usual price."); }
+    else { setLabel(baseLabel); setCodeNote("I do not recognise that code. Check the spelling."); }
   };
 
   const send = async () => {
@@ -126,14 +131,14 @@ export default function PhotoBundles() {
           <div className="ps-card">
             <div className="ps-k">The price</div>
             <div className="xs-price">{label === "free" ? "Free" : label}</div>
-            <p className="ps-p" style={{ marginTop: 10 }}>Per bundle. Got a code? Pop it in the box and the price changes before you pay anything.</p>
+            <p className="ps-p" style={{ marginTop: 10 }}>{isMega ? "For the whole MEGA bundle, all 20 bundles in one." : "Per bundle."} Got a code? Pop it in the box and the price changes before you pay anything.</p>
           </div>
           <div className="ps-card">
             <label className="ps-l">Choose your bundle</label>
             <div className="xs-b">
               {bundles.map((b) => (
                 <button key={b.key} type="button" className={bundle === b.key ? "on" : ""} onClick={() => setBundle(b.key)}>
-                  <b>{b.label}</b><span>{b.blurb}</span><span>{b.count} images</span>
+                  <b>{b.label}</b><span>{b.blurb}</span><span>{b.count} images{b.price ? `, ${b.price}` : ""}</span>
                 </button>
               ))}
             </div>
@@ -168,7 +173,7 @@ export default function PhotoBundles() {
           <h1 className="ps-h1">{who ? `${who.split(" ")[0]}, ` : ""}one last <span>step</span></h1>
           <p className="ps-p">Your selfie is safe with me. Pay {owed || "the price"} on Monzo, then tap the pink button underneath so I know to look. Please use your name as the payment reference so I can find you.</p>
           <div className="ps-card">
-            {payUrl && <a className="ps-btn" href={payUrl} target="_blank" rel="noreferrer">Pay {owed} on Monzo</a>}
+            {payUrl ? <a className="ps-btn" href={payUrl} target="_blank" rel="noreferrer">Pay {owed} on Monzo</a> : <p className="ps-p">Message me and I will send your {owed} payment link straight over.</p>}
             <button className="ps-btn alt" onClick={paid}>I have paid</button>
             <p style={{ fontSize: 14, color: "#555", marginTop: 14 }}>Keep this page. If you close it, the link in your browser history brings you back.</p>
           </div>
@@ -235,6 +240,52 @@ export function PhotoBundlesView({ slug }: { slug: string }) {
             ))}
           </div>
         </>)}
+        <Foot />
+      </div>
+    </div>
+  );
+}
+
+// cybersuite.com/photoshop : the shop window for every photo bundle. Each card goes to the order page with that bundle chosen.
+export function PhotoShop() {
+  const [list, setList] = useState<BundleInfo[]>([]);
+  const [labels, setLabels] = useState({ full: "£98", snaps: "£8", mega: "£597", megaGroup: "£150" });
+  useEffect(() => {
+    document.title = "Photo shop";
+    fetch(`${API}/bundleshoot/bundles`).then((r) => r.json()).then((d) => {
+      setList(d.bundles || []);
+      setLabels({ full: d.fullLabel || "£98", snaps: d.snapsLabel || "£8", mega: d.megaLabel || "£597", megaGroup: d.megaGroupLabel || "£150" });
+    }).catch(() => undefined);
+  }, []);
+  const mega = list.find((b) => b.key === "mega");
+  const rest = list.filter((b) => b.key !== "mega");
+  return (
+    <div className="ps"><style>{PS_CSS}{XS_CSS}</style>
+      <div className="ps-w">
+        <div className="ps-k">Social Media Sister</div>
+        <h1 className="ps-h1">PHOTO <span>SHOP</span></h1>
+        <p className="ps-p">One selfie in, a whole bundle of photos of you out. Pick a bundle, send your selfie and I will do the rest. Each bundle is {labels.full}, and the code SNAPS makes it {labels.snaps}.</p>
+        {mega && (
+          <div className="ps-card">
+            <div className="ps-k">Best value</div>
+            <h2 className="ps-h1" style={{ fontSize: "clamp(26px,6vw,42px)" }}>{mega.label}</h2>
+            <p className="ps-p">{mega.blurb} {mega.count} images in total.</p>
+            <div className="xs-price">{labels.mega}</div>
+            <p className="ps-p" style={{ marginTop: 8 }}>Got the code GROUP? It makes the MEGA bundle {labels.megaGroup}.</p>
+            <a className="ps-btn" href={`${BASE}/photobundles?bundle=mega`}>Get the MEGA bundle</a>
+          </div>
+        )}
+        <div className="xs-b" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 14 }}>
+          {rest.map((b) => (
+            <a key={b.key} href={`${BASE}/photobundles?bundle=${b.key}`} style={{ textDecoration: "none", color: "inherit" }}>
+              <div className="ps-card" style={{ margin: 0, height: "100%" }}>
+                <b style={{ display: "block", fontSize: 17, letterSpacing: ".06em", textTransform: "uppercase" }}>{b.label}</b>
+                <span style={{ display: "block", fontSize: 14, color: "#555", margin: "6px 0" }}>{b.blurb}</span>
+                <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: PINK }}>{b.count} images, {labels.full}</span>
+              </div>
+            </a>
+          ))}
+        </div>
         <Foot />
       </div>
     </div>

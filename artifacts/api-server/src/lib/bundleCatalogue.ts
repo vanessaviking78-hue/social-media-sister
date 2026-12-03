@@ -90,6 +90,8 @@ export type Bundle = {
   blurb: string;
   presets: PhotoStudioPreset[];
   aspect: "3:4" | "9:16";
+  aspects?: ("3:4" | "9:16")[];
+  mega?: boolean;
 };
 
 const spread = (arr: PhotoStudioPreset[], n: number): PhotoStudioPreset[] => {
@@ -122,4 +124,17 @@ export const BUNDLES: Bundle[] = [
   { key: "couples", label: "Couples", blurb: "Send a photo of you both.", presets: spread(DINLEYS_PRESETS, 10), aspect: "3:4" },
 ];
 
-export const bundleByKey = (key: string) => BUNDLES.find((b) => b.key === key);
+// The MEGA bundle: every bundle above in one order.
+const MEGA: Bundle = {
+  key: "mega",
+  label: "MEGA bundle",
+  blurb: "All 20 bundles in one. Every set, every style.",
+  presets: BUNDLES.flatMap((b) => b.presets),
+  aspect: "3:4",
+  aspects: BUNDLES.flatMap((b) => b.presets.map(() => b.aspect)),
+  mega: true,
+};
+export const MEGA_KEY = "mega";
+export const ALL_BUNDLES: Bundle[] = [...BUNDLES, MEGA];
+
+export const bundleByKey = (key: string) => ALL_BUNDLES.find((b) => b.key === key);
