@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export default function DecemberNew() {
   const { presets, loading } = usePresets();
-  const [id, setId] = useState("");
+  const [id, setId] = useState(() => new URLSearchParams(window.location.search).get("client") || "");
   const [q, setQ] = useState("");
   const chosen = presets.find((p) => String(p.id) === id);
   if (chosen) {

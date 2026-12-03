@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PS_CSS } from "@/pages/photoshoot";
+import { usePresets } from "@/lib/use-presets";
 
 // Vanessa's inbox for the DECEMBER-NEW form. Check Monzo, tick payment seen, set the clinic up, tick done.
 const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
@@ -10,7 +11,7 @@ const H = (): Record<string, string> => {
 };
 type Row = {
   id: string; name: string; clinic: string; email: string; phone: string; insta: string; area: string; colours: string; code: string;
-  label: string; pay_state: string; status: string; logo_url: string; created_at: string;
+  label: string; client_name: string; pay_state: string; status: string; logo_url: string; created_at: string;
 };
 const PAY: Record<string, string> = { unpaid: "not paid yet", claimed: "says paid, check Monzo", seen: "payment seen", free: "free code SISTER" };
 
@@ -26,6 +27,8 @@ const wa = (phone: string) => {
 export default function DecNewAdmin() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loadErr, setLoadErr] = useState("");
+  const { presets } = usePresets();
+  const sorted = [...presets].sort((a, b) => a.name.localeCompare(b.name));
   const load = useCallback(() => fetch(`${API}/decnew/orders`, { headers: H() }).then(async (r) => {
     if (!r.ok) { setLoadErr(r.status === 401 ? "Your login has expired on this browser, so the list cannot load. Log out from the Hub and log back in with the tools password. Your orders are safe." : `The list could not load (error ${r.status}). Your orders are safe, try again in a minute.`); throw new Error("load"); }
     setLoadErr(""); return r.json();
@@ -57,6 +60,17 @@ export default function DecNewAdmin() {
                   <a href={`https://instagram.com/${r.insta}`} target="_blank" rel="noreferrer" style={{ color: "#000" }}>@{r.insta}</a>
                 </div>
               </div>
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <label className="ps-l">Which client is this? Their approved images and colours come with them</label>
+              <select className="ps-in" value={r.client_name} onChange={(e) => post(`/decnew/orders/${r.id}/client`, { clientName: e.target.value })}>
+                <option value="">Not one of my clients yet</option>
+                {sorted.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+              </select>
+              {r.client_name && (() => {
+                const c = sorted.find((p) => p.name === r.client_name);
+                return c ? <a className="ps-btn alt" href={`/december-new?client=${c.id}`} style={{ marginBottom: 12 }}>Open DECEMBER-NEW for {c.name}</a> : null;
+              })()}
             </div>
             <div style={{ marginTop: 10 }}>
               {r.pay_state !== "free" && (

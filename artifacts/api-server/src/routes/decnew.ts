@@ -59,6 +59,7 @@ function ensureTable(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`)
+    .then(() => db.execute(sql`ALTER TABLE decnew_orders ADD COLUMN IF NOT EXISTS client_name TEXT NOT NULL DEFAULT ''`))
     .then(() => undefined);
   ready = p;
   p.catch(() => {
@@ -202,7 +203,7 @@ router.post("/decnew/order/:token/paid", async (req: Request, res: Response) => 
 // Vanessa's side.
 router.get("/decnew/orders", requireAuth, async (_req: Request, res: Response) => {
   await ensureTable();
-  const rows = (await db.execute(sql`SELECT id, name, clinic, email, phone, insta, area, colours, code, amount_pence, pay_state, status, note, marketing, logo_key, created_at
+  const rows = (await db.execute(sql`SELECT id, name, clinic, email, phone, insta, area, colours, code, amount_pence, pay_state, status, note, marketing, client_name, logo_key, created_at
     FROM decnew_orders ORDER BY created_at DESC LIMIT 200`)).rows as unknown as Record<string, unknown>[];
   res.json({
     orders: rows.map((r) => ({ ...r, logo_url: r.logo_key ? `/api/media/${r.logo_key}` : "", logo_key: undefined, label: pounds(Number(r.amount_pence)) })),
@@ -220,6 +221,13 @@ router.post("/decnew/orders/:id/status", requireAuth, async (req: Request, res: 
   await ensureTable();
   const status = req.body?.status === "done" ? "done" : "waiting";
   await db.execute(sql`UPDATE decnew_orders SET status = ${status}, updated_at = now() WHERE id = ${str(req.params.id, 60)}`);
+  res.json({ ok: true });
+});
+
+// Link an order to one of her existing clients, so DECEMBER-NEW opens on that client's colours, logo and approved images.
+router.post("/decnew/orders/:id/client", requireAuth, async (req: Request, res: Response) => {
+  await ensureTable();
+  await db.execute(sql`UPDATE decnew_orders SET client_name = ${str(req.body?.clientName, 120)}, updated_at = now() WHERE id = ${str(req.params.id, 60)}`);
   res.json({ ok: true });
 });
 
