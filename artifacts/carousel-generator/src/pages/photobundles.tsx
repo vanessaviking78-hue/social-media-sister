@@ -272,18 +272,17 @@ export function PhotoShop() {
             <p className="ps-p">{mega.blurb} {mega.count} images in total.</p>
             <div className="xs-price">{labels.mega}</div>
             <p className="ps-p" style={{ marginTop: 8 }}>Got the code GROUP? It makes the MEGA bundle {labels.megaGroup}.</p>
-            <a className="ps-btn" href={`${BASE}/photobundles?bundle=mega`}>Get the MEGA bundle</a>
+            <a className="ps-btn" href={`${BASE}/photobundles?bundle=mega`}>Order the MEGA bundle</a>
           </div>
         )}
         <div className="xs-b" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 14 }}>
           {rest.map((b) => (
-            <a key={b.key} href={`${BASE}/photobundles?bundle=${b.key}`} style={{ textDecoration: "none", color: "inherit" }}>
-              <div className="ps-card" style={{ margin: 0, height: "100%" }}>
-                <b style={{ display: "block", fontSize: 17, letterSpacing: ".06em", textTransform: "uppercase" }}>{b.label}</b>
-                <span style={{ display: "block", fontSize: 14, color: "#555", margin: "6px 0" }}>{b.blurb}</span>
-                <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: PINK }}>{b.count} images, {labels.full}</span>
-              </div>
-            </a>
+            <div key={b.key} className="ps-card" style={{ margin: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+              <b style={{ display: "block", fontSize: 17, letterSpacing: ".06em", textTransform: "uppercase" }}>{b.label}</b>
+              <span style={{ display: "block", fontSize: 14, color: "#555", margin: "6px 0" }}>{b.blurb}</span>
+              <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: PINK }}>{b.count} images, {labels.full}</span>
+              <a className="ps-btn" style={{ marginTop: "auto" }} href={`${BASE}/photobundles?bundle=${b.key}`}>Order this bundle</a>
+            </div>
           ))}
         </div>
         <Foot />
