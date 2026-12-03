@@ -27,13 +27,13 @@ type OrderRow = {
 
 const mimeOf = (k: string) => (k.endsWith(".png") ? "image/png" : k.endsWith(".webp") ? "image/webp" : "image/jpeg");
 
-export async function genOne(ai: GoogleGenAI, ref: { mimeType: string; data: string }, prompt: string): Promise<Buffer> {
+export async function genOne(ai: GoogleGenAI, ref: { mimeType: string; data: string }, prompt: string, ref2?: { mimeType: string; data: string }): Promise<Buffer> {
   let lastErr = "";
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     try {
       const r = await ai.models.generateContent({
         model: MODEL,
-        contents: [{ role: "user", parts: [{ inlineData: ref }, { text: prompt }] }],
+        contents: [{ role: "user", parts: [{ inlineData: ref }, ...(ref2 ? [{ inlineData: ref2 }] : []), { text: prompt }] }],
         config: { responseModalities: ["IMAGE", "TEXT"] },
       });
       const parts = r.candidates?.[0]?.content?.parts ?? [];

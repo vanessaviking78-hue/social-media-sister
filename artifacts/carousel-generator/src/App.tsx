@@ -147,6 +147,7 @@ import Settings from "@/pages/settings";
 import CanvaOAuthResult from "@/pages/canva-oauth-result";
 import GoogleOAuthResult from "@/pages/google-oauth-result";
 import ApprovalBundles from "@/pages/approval-bundles";
+import PhotoReview from "@/pages/photo-review";
 import ClientApproval from "@/pages/client-approval";
 import ContentGenerator from "@/pages/content-generator";
 import CsvCreator from "@/pages/csv-creator";
@@ -244,6 +245,8 @@ import SecretShop from "@/pages/secretshop";
 import PhotoshootAdmin from "@/pages/photoshoot-admin";
 import XmasShoot, { XmasShootView } from "@/pages/xmasshoot";
 import XmasShootAdmin from "@/pages/xmasshoot-admin";
+import PhotoBundles, { PhotoBundlesView, PhotoShop } from "@/pages/photobundles";
+import BundleShootAdmin from "@/pages/bundleshoot-admin";
 import BfDec, { BfDecView } from "@/pages/bfdec";
 import BfDecAdmin from "@/pages/bfdec-admin";
 import DecNew from "@/pages/decnew";
@@ -287,6 +290,7 @@ function ProtectedRouter() {
       <Route path="/yearpass-admin" component={YearPassAdmin} />
       <Route path="/photoshoot-admin" component={PhotoshootAdmin} />
       <Route path="/xmasshoot-admin" component={XmasShootAdmin} />
+      <Route path="/bundleshoot-admin" component={BundleShootAdmin} />
       <Route path="/bfdec-admin" component={BfDecAdmin} />
       <Route path="/decnew-admin" component={DecNewAdmin} />
       <Route path="/10free-tracker" component={TenFreeTracker} />
@@ -397,6 +401,7 @@ function ProtectedRouter() {
       <Route path="/preview" component={PreviewIndex} />
       <Route path="/settings" component={Settings} />
       <Route path="/approval-bundles" component={ApprovalBundles} />
+      <Route path="/photo-review" component={PhotoReview} />
       <Route path="/content-generator" component={ContentGenerator} />
       <Route path="/csv-creator" component={CsvCreator} />
       <Route path="/client-portal-view" component={ClientPortalView} />
@@ -502,6 +507,9 @@ function AppContent() {
   const [isOver50] = useRoute("/over50");
   const [isPhotoshoot] = useRoute("/photoshoot");
   const [isXmasShoot] = useRoute("/xmasshoot");
+  const [isPhotoBundles] = useRoute("/photobundles");
+  const [isInClinic] = useRoute("/inclinic");
+  const [isPhotoShop] = useRoute("/photoshop");
   const [isBfDec] = useRoute("/bfdec");
   const [isDecNew] = useRoute("/decnew");
   const [isVoucherOrder] = useRoute("/voucher-order");
@@ -778,6 +786,15 @@ function AppContent() {
   if (isXmasShoot) {
     return <XmasShoot />;
   }
+  if (isPhotoBundles) {
+    return <PhotoBundles />;
+  }
+  if (isInClinic) {
+    return <PhotoBundles />;
+  }
+  if (isPhotoShop) {
+    return <PhotoShop />;
+  }
   if (isBfDec) {
     return <BfDec />;
   }
@@ -799,6 +816,11 @@ function AppContent() {
   const xmasSlug = /^\/([a-z0-9]+xmas)$/.exec(location)?.[1];
   if (xmasSlug) {
     return <XmasShootView slug={xmasSlug} />;
+  }
+  // PHOTO BUNDLES private links, made from the person's first name: /vanessasnaps, /vanessa2snaps
+  const snapsSlug = /^\/([a-z0-9]+snaps)$/.exec(location)?.[1];
+  if (snapsSlug) {
+    return <PhotoBundlesView slug={snapsSlug} />;
   }
   if (isPhotosView && photosParams?.token) {
     return <PhotosView token={photosParams.token} />;

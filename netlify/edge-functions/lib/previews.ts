@@ -369,6 +369,33 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "img": "/og/xmasshoot.jpg"
  },
  {
+  "id": "photobundles",
+  "paths": [
+   "/photobundles"
+  ],
+  "title": "Photo bundles",
+  "desc": "Pick a bundle, send one selfie, get a whole set of photos of you.",
+  "img": "/api/bundleshoot/og/photobundles.jpg"
+ },
+ {
+  "id": "inclinic",
+  "paths": [
+   "/inclinic"
+  ],
+  "title": "IN CLINIC photo bundle",
+  "desc": "Send a selfie and a photo of your clinic. Get 16 photos of you at work, gloves and scrubs matching.",
+  "img": "/api/bundleshoot/og/inclinic.jpg"
+ },
+ {
+  "id": "photoshop",
+  "paths": [
+   "/photoshop"
+  ],
+  "title": "Photo shop",
+  "desc": "Twenty photo bundles of you, from one selfie. Pick your style.",
+  "img": "/api/bundleshoot/og/photobundles.jpg"
+ },
+ {
   "id": "ltbh-form",
   "paths": [
    "/LTBHFORM",

@@ -7,7 +7,7 @@ import { StudioEditor, type StudioEditorHandle } from "@/components/studio-edito
 import { LOOK_LABELS, STUDIO_LOOKS, applyLook, buildDefaultJson, makeStoryCanvas, remixJson, renderJson, thumbOf, type StudioJson, type StudioLook } from "@/lib/studio-render";
 import { cutoutUrl, depthifyJson } from "@/lib/studio-depth";
 import { StudioStylePicker } from "@/components/studio-style-picker";
-import { buildStyleJson, clientPalette, renderStyle, styleNeedsCut, swapStyleLayer, type StyleDef } from "@/lib/studio-styles";
+import { buildStyleJson, clientPalette, renderStyleLayers, styleNeedsCut, swapStyleLayer, type StyleDef } from "@/lib/studio-styles";
 import { uploadPngs } from "@/lib/month-engine";
 import { makeParallaxReel, makeRiseReel } from "@/lib/reel";
 import { fontById } from "@/lib/suite-fonts";
@@ -170,7 +170,7 @@ export default function StudioTab() {
     const pal = clientPalette(preset.accentColor);
     const drawStyle = async (def: StyleDef, hook: string, local: string | null) => {
       const cut = local && styleNeedsCut(def) ? await cutoutUrl(local) : null;
-      return renderStyle(def, { photo: local, cut, hook, name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal });
+      return renderStyleLayers(def, { photo: local, cut, hook, name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal });
     };
     const styleMotion = (m: Reelkind): Reelkind => (m === "rise" || m === "parallax" ? "gold" : m);
     try {
@@ -188,9 +188,9 @@ export default function StudioTab() {
         const look: StudioLook = !plan ? "classic" : isReel ? "serif" : rotation[n % rotation.length];
         if (hookStyles.length) {
           const def = hookStyles[k % hookStyles.length];
-          const canvas = await drawStyle(def, hook, local);
-          const sj = await buildStyleJson(canvas, def.name);
-          made.push({ id: `s${Date.now()}-${k}`, hook, photo, json: sj, thumb: thumbOf(canvas), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look: "classic", isReel, reelMotion: styleMotion(REEL_MOTIONS[Math.floor(k / 4) % REEL_MOTIONS.length]), styleId: def.id, styleName: def.name, hookDrawn: hook });
+          const drawn = await drawStyle(def, hook, local);
+          const sj = await buildStyleJson(drawn.base, def.name, drawn.box);
+          made.push({ id: `s${Date.now()}-${k}`, hook, photo, json: sj, thumb: thumbOf(drawn.flat), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look: "classic", isReel, reelMotion: styleMotion(REEL_MOTIONS[Math.floor(k / 4) % REEL_MOTIONS.length]), styleId: def.id, styleName: def.name, hookDrawn: hook });
           continue;
         }
         let json = await buildDefaultJson(local, hook, logo, clientFont ? { family: fontById(clientFont.id).family, upper: clientFont.upper } : undefined, look);
@@ -204,8 +204,8 @@ export default function StudioTab() {
         const photo = photos.length ? photos[(texts.length + j) % photos.length] : null;
         const local = photo ? await resolve(photo) : null;
         const fixedHook = texts[j % texts.length] ?? def.name;
-        const canvas = await drawStyle(def, fixedHook, local);
-        made.push({ id: `s${Date.now()}-t${j}`, hook: fixedHook, photo, json: await buildStyleJson(canvas, def.name), thumb: thumbOf(canvas), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look: "classic", isReel: false, reelMotion: "gold", styleId: def.id, styleName: def.name, hookDrawn: fixedHook });
+        const drawn = await drawStyle(def, fixedHook, local);
+        made.push({ id: `s${Date.now()}-t${j}`, hook: fixedHook, photo, json: await buildStyleJson(drawn.base, def.name, drawn.box), thumb: thumbOf(drawn.flat), caption: "", post: "", story: "", reel: "", reelUrl: "", reelKind: "", when: "", reelWhen: "", look: "classic", isReel: false, reelMotion: "gold", styleId: def.id, styleName: def.name, hookDrawn: fixedHook });
       }
       setPosts(made);
       setI(0);
@@ -255,8 +255,8 @@ export default function StudioTab() {
     const pal = clientPalette(preset.accentColor);
     const local = cur.photo ? await resolve(cur.photo) : null;
     const cut = local && styleNeedsCut(def) ? await cutoutUrl(local) : null;
-    const canvas = await renderStyle(def, { photo: local, cut, hook: cur.hook, name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal });
-    const fresh = await buildStyleJson(canvas, def.name);
+    const drawn = await renderStyleLayers(def, { photo: local, cut, hook: cur.hook, name: preset.name, area, fontId: clientFont?.id, upper: clientFont?.upper, accent: pal.accent, metal: pal.metal });
+    const fresh = await buildStyleJson(drawn.base, def.name, drawn.box);
     const next = swapStyleLayer(editorRef.current?.snapshot() ?? cur.json!, fresh);
     patch(cur.id, { json: next, hookDrawn: cur.hook, styleId: def.id, styleName: def.name });
     setRev((n) => n + 1);
@@ -574,7 +574,7 @@ export default function StudioTab() {
                     {styleDefs.filter((d) => d.mode === "fixed").map((d) => <option key={d.id} value={d.id}>Treatment card: {d.name}</option>)}
                   </select></label>
                 <button className={btn} disabled={!!busy || cur.hook === cur.hookDrawn} onClick={() => void redrawStyle()}>Redraw with these words</button>
-                <span className="text-xs text-white/50">The words are part of the style, so change them here and press Redraw. Anything you add on top stays.</span>
+                <span className="text-xs text-white/50">The words sit in their own box that you can drag about. Change them here and press Redraw and the box stays where you put it. Anything you add on top stays too.</span>
               </div>
             )}
             {cur.json && <StudioEditor key={`${cur.id}-${rev}`} ref={editorRef} initial={cur.json} tray={allPhotos.filter((u) => photos.includes(u))} logo={preset?.logoUrl ?? null} clientFontId={clientFont?.id ?? null} brand={[preset?.accentColor ?? "", preset?.overlayColor ?? "", preset?.pageColor ?? "", preset?.textColor ?? ""]} resolve={resolve} onChange={() => {}} />}

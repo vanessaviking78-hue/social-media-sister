@@ -2051,7 +2051,6 @@ export default function AiPortraitStudio() {
                 { key: "homework", label: "Homework Shots" },
                 { key: "classy", label: "CLASSY CORPORATE" },
                 { key: "winter", label: "WINTER WOOLIES" },
-                { key: "dinleys", label: "Dinleys" },
                 { key: "sameroom", label: "Same Room" },
                 { key: "bailey", label: "DAVID BAILEY" },
                 { key: "academy", label: "Academy" },
@@ -2073,7 +2072,6 @@ export default function AiPortraitStudio() {
                 { key: "xmasdecs", label: "XMAS DECS" },
                 { key: "selfies", label: "SELFIES" },
                 { key: "xmas", label: "XMAS" },
-                { key: "xmascouples", label: "XMAS COUPLES" },
                 { key: "casual", label: "CASUAL" },
                 { key: "mix", label: "Mix" },
               ].map((tab) => (
