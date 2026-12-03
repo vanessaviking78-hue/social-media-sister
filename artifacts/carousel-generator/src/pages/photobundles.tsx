@@ -141,13 +141,13 @@ export default function PhotoBundles() {
             <label className="ps-l">Choose your bundle</label>
             <div className="xs-b">
               {bundles.map((b) => (
-                <button key={b.key} type="button" className={bundle === b.key ? "on" : ""} onClick={() => setBundle(b.key)}>
+                <button key={b.key} type="button" className={bundle === b.key ? "on" : ""} onClick={() => { setBundle(b.key); setTimeout(() => document.getElementById("pb-name")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }}>
                   <b>{b.label}</b><span>{b.blurb}</span><span>{b.count} images{b.price ? `, ${b.price}` : ""}</span>
                 </button>
               ))}
             </div>
             <label className="ps-l">Your name</label>
-            <input className="ps-in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+            <input id="pb-name" className="ps-in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
             <label className="ps-l">Your email, so I can send your images</label>
             <input className="ps-in" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
             <label className="ps-l">Your WhatsApp number</label>
@@ -286,7 +286,7 @@ export function PhotoShop() {
         )}
         <div className="xs-b" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 14 }}>
           {rest.map((b) => (
-            <div key={b.key} className="ps-card" style={{ margin: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+            <div key={b.key} className="ps-card" style={{ margin: 0, height: "100%", display: "flex", flexDirection: "column", cursor: "pointer" }} onClick={() => { window.location.href = `${BASE}/photobundles?bundle=${b.key}`; }}>
               <b style={{ display: "block", fontSize: 17, letterSpacing: ".06em", textTransform: "uppercase" }}>{b.label}</b>
               <span style={{ display: "block", fontSize: 14, color: "#555", margin: "6px 0" }}>{b.blurb}</span>
               <span style={{ display: "block", fontSize: 13, letterSpacing: ".12em", textTransform: "uppercase", color: "#555" }}>{b.count} images</span>
