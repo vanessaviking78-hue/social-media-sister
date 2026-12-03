@@ -5,7 +5,7 @@ import { authHeaders } from "@/lib/use-approval";
 
 const BASE = import.meta.env.BASE_URL;
 
-type Row = { id: number; imageUrl: string; status: string; batchName: string; clientName: string };
+type Row = { id: number; imageUrl: string; status: string; batchName: string; clientName: string; token?: string };
 type Tab = "approved" | "rejected" | "pending";
 
 const TABS: { key: Tab; label: string }[] = [
@@ -75,13 +75,18 @@ export default function PhotoReview() {
         {loading ? <div style={{ padding: 40, textAlign: "center" }}><Loader2 className="animate-spin" style={{ display: "inline" }} /></div> : groups.length === 0 ? <p style={{ padding: 30 }}>Nothing here.</p> : groups.map(([name, list]) => (
           <div key={name} style={{ marginBottom: 28 }}>
             <h2 style={{ fontSize: 20, fontWeight: 900, borderBottom: `3px solid ${pink}`, paddingBottom: 4, marginBottom: 10 }}>{name} <span style={{ fontWeight: 600, fontSize: 14 }}>({list.length})</span></h2>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+              {Array.from(new Map(list.filter((x) => x.token).map((x) => [x.token as string, x.batchName])).entries()).map(([tok, bname]) => (
+                <button key={tok} onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}${BASE}approve/${tok}`); toast.success("Client link copied"); }} style={{ padding: "6px 12px", borderRadius: 999, border: "2px solid #000", background: "#fff", color: "#000", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>Copy client link: {bname}</button>
+              ))}
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
               {list.map((r) => (
                 <div key={r.id} style={{ border: "2px solid #000", borderRadius: 10, overflow: "hidden", background: "#fff" }}>
                   <img src={r.imageUrl} alt="" loading="lazy" onClick={() => setBig(r)} style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", display: "block", cursor: "zoom-in", background: "#eee" }} />
                   <div style={{ display: "flex" }}>
-                    <button onClick={() => set(r, "rejected")} disabled={r.status === "rejected"} style={{ flex: 1, padding: "10px 0", background: r.status === "rejected" ? "#ddd" : "#000", color: "#fff", fontWeight: 800, border: "none", cursor: "pointer", display: "flex", justifyContent: "center", gap: 4, alignItems: "center" }}><X size={16} /> Reject</button>
-                    <button onClick={() => set(r, "approved")} disabled={r.status === "approved"} style={{ flex: 1, padding: "10px 0", background: r.status === "approved" ? "#ddd" : pink, color: "#fff", fontWeight: 800, border: "none", cursor: "pointer", display: "flex", justifyContent: "center", gap: 4, alignItems: "center" }}><Check size={16} /> Approve</button>
+                    <button onClick={() => set(r, "rejected")} style={{ flex: 1, padding: "10px 0", background: "#000", color: "#fff", fontWeight: 800, border: "none", cursor: "pointer", display: "flex", justifyContent: "center", gap: 4, alignItems: "center" }}><X size={16} /> Reject</button>
+                    <button onClick={() => set(r, "approved")} style={{ flex: 1, padding: "10px 0", background: pink, color: "#fff", fontWeight: 800, border: "none", cursor: "pointer", display: "flex", justifyContent: "center", gap: 4, alignItems: "center" }}><Check size={16} /> {r.status === "approved" ? "Approved" : "Approve"}</button>
                   </div>
                 </div>
               ))}

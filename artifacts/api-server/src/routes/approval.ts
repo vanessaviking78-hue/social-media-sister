@@ -233,6 +233,7 @@ router.get("/approval/review-images", requireAuth, async (req, res) => {
       status: approvalImagesTable.status,
       batchName: approvalBatchesTable.name,
       clientName: approvalBatchesTable.clientName,
+      token: approvalBatchesTable.token,
     }).from(approvalImagesTable)
       .innerJoin(approvalBatchesTable, eq(approvalImagesTable.batchId, approvalBatchesTable.id))
       .where(["approved", "rejected", "pending"].includes(status) ? eq(approvalImagesTable.status, status) : undefined);
