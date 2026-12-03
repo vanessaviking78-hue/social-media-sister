@@ -42,7 +42,7 @@ export default function PhotoBundles() {
   const [phone, setPhone] = useState("");
   const [typed, setTyped] = useState("");
   const [bundles, setBundles] = useState<BundleInfo[]>([]);
-  const [bundle, setBundle] = useState(new URLSearchParams(window.location.search).get("bundle") || "");
+  const [bundle, setBundle] = useState(window.location.pathname.replace(/\/$/, "") === "/inclinic" ? "inclinic" : new URLSearchParams(window.location.search).get("bundle") || "");
   const [fullLabel, setFullLabel] = useState("£98");
   const [snapsLabel, setSnapsLabel] = useState("£8");
   const [megaLabel, setMegaLabel] = useState("£597");

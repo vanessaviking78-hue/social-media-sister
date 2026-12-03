@@ -170,6 +170,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/inclinic"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/bfdec"
   function = "link-og"
 

@@ -1,6 +1,5 @@
 import {
   type PhotoStudioPreset,
-  NEW_PORTRAITS_PRESETS,
   CLASSY_CORPORATE_PRESETS,
   BAILEY_PRESETS,
   REALISTIC_XMAS_PRESETS,
@@ -153,9 +152,4 @@ const MEGA: Bundle = {
 export const MEGA_KEY = "mega";
 export const ALL_BUNDLES: Bundle[] = [...BUNDLES, MEGA];
 
-// Not on the shop any more, but kept so orders already placed for Clinical still open and can be made.
-const LEGACY: Bundle[] = [
-  { key: "clinical", label: "Casual portraiture", blurb: "Clean, confident clinic portraits.", presets: NEW_PORTRAITS_PRESETS.slice(0, 10), aspect: "3:4" },
-];
-
-export const bundleByKey = (key: string) => ALL_BUNDLES.find((b) => b.key === key) ?? LEGACY.find((b) => b.key === key);
+export const bundleByKey = (key: string) => ALL_BUNDLES.find((b) => b.key === key);

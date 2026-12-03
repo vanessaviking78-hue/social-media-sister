@@ -301,7 +301,9 @@ router.get("/bundleshoot/og/:file", async (req: Request, res: Response) => {
     const slug = str(req.params.file, 80).toLowerCase().replace(/\.(png|jpg)$/, "");
     let first: string | null = null;
     let bundleLabel = "";
-    if (slug !== "photobundles") {
+    if (slug !== "photobundles" && ALL_BUNDLES.some((b) => b.key === slug && !b.mega)) {
+      bundleLabel = bundleByKey(slug)?.label || "";
+    } else if (slug !== "photobundles") {
       if (!/^[a-z0-9]+snaps$/.test(slug)) { res.status(404).end(); return; }
       await ensureTable();
       const r = (await db.execute(sql`SELECT name, bundle FROM bundleshoot_orders WHERE slug = ${slug}`)).rows[0] as { name: string; bundle: string } | undefined;

@@ -502,6 +502,7 @@ function AppContent() {
   const [isPhotoshoot] = useRoute("/photoshoot");
   const [isXmasShoot] = useRoute("/xmasshoot");
   const [isPhotoBundles] = useRoute("/photobundles");
+  const [isInClinic] = useRoute("/inclinic");
   const [isPhotoShop] = useRoute("/photoshop");
   const [isBfDec] = useRoute("/bfdec");
   const [isDecNew] = useRoute("/decnew");
@@ -777,6 +778,9 @@ function AppContent() {
     return <XmasShoot />;
   }
   if (isPhotoBundles) {
+    return <PhotoBundles />;
+  }
+  if (isInClinic) {
     return <PhotoBundles />;
   }
   if (isPhotoShop) {

@@ -35,6 +35,9 @@ export async function renderBundleOg(first: string | null, bundleLabel = ""): Pr
       lines.push({ t: words.slice(0, best).join(" "), fill: "#ff208c" }, { t: words.slice(best).join(" "), fill: "#ff208c" });
     }
     lines.push({ t: "BUNDLE", fill: "#111111" });
+  } else if (label) {
+    // A page for one bundle (e.g. /inclinic): "IN CLINIC / PHOTO BUNDLE".
+    lines.push({ t: label, fill: "#ff208c" }, { t: "PHOTO", fill: "#111111" }, { t: "BUNDLE", fill: "#111111" });
   } else {
     lines.push({ t: "PHOTO", fill: "#ff208c" }, { t: first ? "BUNDLE" : "BUNDLES", fill: "#ff208c" });
   }
