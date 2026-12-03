@@ -30,7 +30,7 @@ const XS_CSS = `
 
 const j = async (r: Response) => ({ ok: r.ok, status: r.status, body: (await r.json().catch(() => ({}))) as Record<string, any> });
 
-type BundleInfo = { key: string; label: string; blurb: string; count: number; price?: string };
+type BundleInfo = { key: string; label: string; blurb: string; count: number; price?: string; needsRoom?: boolean };
 const Foot = () => <div className="xs-foot">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</div>;
 
 export default function PhotoBundles() {
@@ -52,6 +52,8 @@ export default function PhotoBundles() {
   const [codeNote, setCodeNote] = useState("");
   const [label, setLabel] = useState("£98");
   const [selfie, setSelfie] = useState<File | null>(null);
+  const [room, setRoom] = useState<File | null>(null);
+  const inClinic = bundle === "inclinic";
   const [consent, setConsent] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [token, setToken] = useState(resume);
@@ -101,12 +103,14 @@ export default function PhotoBundles() {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setMsg("Please add your email so I can send your images");
     if (phone.replace(/\D/g, "").length < 10) return setMsg("Please add your WhatsApp number");
     if (!selfie) return setMsg("Please add your selfie");
+    if (inClinic && !room) return setMsg("Please add a photo of your clinic room");
+    if (inClinic && !typed.trim()) return setMsg("Please add your scrubs colour so your gloves can match");
     if (!consent) return setMsg("Please tick the box so I know you are happy for me to make your images");
     setStage("sending");
     const fd = new FormData();
     fd.append("name", name); fd.append("email", email); fd.append("phone", phone);
     fd.append("bundle", bundle); fd.append("colour", typed.trim()); fd.append("code", code.trim());
-    fd.append("consent", "yes"); fd.append("marketing", marketing ? "yes" : "no"); fd.append("selfie", selfie);
+    fd.append("consent", "yes"); fd.append("marketing", marketing ? "yes" : "no"); fd.append("selfie", selfie); if (room) fd.append("room", room);
     try {
       const r = await j(await fetch(`${API}/bundleshoot/start`, { method: "POST", body: fd }));
       if (!r.ok) { setMsg(String(r.body.error || "Something went wrong")); setStage("form"); return; }
@@ -148,11 +152,16 @@ export default function PhotoBundles() {
             <input className="ps-in" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
             <label className="ps-l">Your WhatsApp number</label>
             <input className="ps-in" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="07..." />
-            <label className="ps-l">A colour to use in your images, like your scrubs or brand colour (optional)</label>
+            <label className="ps-l">{inClinic ? "Your scrubs colour (your gloves will match it)" : "A colour to use in your images, like your scrubs or brand colour (optional)"}</label>
             <input className="ps-in" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="dusky rose" />
             <label className="ps-l">Your selfie</label>
             <input className="ps-in" type="file" accept="image/*" onChange={(e) => setSelfie(e.target.files?.[0] || null)} />
             <div style={{ fontSize: 14, color: "#555", marginTop: 6 }}>Face on, good light, no filter, no sunglasses. The better the selfie, the more it looks like you. For the Couples bundle, send one photo with you both in it.</div>
+            {(inClinic || isMega) && (<>
+              <label className="ps-l">{inClinic ? "A photo of your clinic room" : "A photo of your clinic room (for the IN CLINIC set, optional)"}</label>
+              <input className="ps-in" type="file" accept="image/*" onChange={(e) => setRoom(e.target.files?.[0] || null)} />
+              <div style={{ fontSize: 14, color: "#555", marginTop: 6 }}>Your treatment room, taken from the doorway in good light, with the couch and a bit of the room in view. Every image will be set in this room.</div>
+            </>)}
             <label className="ps-l">Got a code?</label>
             <input className="ps-in" value={code} onChange={(e) => setCode(e.target.value)} onBlur={checkCode} placeholder="Optional" autoCapitalize="characters" />
             {codeNote && <div className={codeNote.startsWith("Code applied") ? "xs-ok" : "ps-err"}>{codeNote}</div>}

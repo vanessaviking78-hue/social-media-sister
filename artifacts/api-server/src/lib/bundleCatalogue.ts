@@ -84,6 +84,29 @@ const VALENTINES = make("vd", [
   ["Candlelit Dinner Glow", "A flattering candlelit portrait at a restaurant table, red wine glass in hand, soft warm light on her face, a black dress with a delicate necklace."],
 ]);
 
+// IN CLINIC: she is at work in her own clinic. Selfie, a photo of her clinic and her scrubs colour in. Gloves always match the scrubs.
+// Meta does not allow a needle touching a face, so every shot is prep, kit or a safe angle, and any patient is cropped or turned away.
+const IN_CLINIC_BASE = "The woman from the reference photo, working as an aesthetic practitioner in her clinic. She wears fitted, plain [SCRUB COLOUR] medical scrubs and disposable nitrile gloves in exactly the same [SCRUB COLOUR] as the scrubs, so the gloves and scrubs match perfectly, on both hands whenever her hands are visible.";
+const IN_CLINIC_RULES = " Compliance: no needle or syringe ever touches or enters anyone's skin or face, any syringe is capped or resting on the tray, and any patient is cropped, turned away or out of focus so no patient's face can be seen. No text, logos or brand names anywhere in the image.";
+const IN_CLINIC = make("ic", [
+  ["Gloving Up", "She is snapping on a glove at the wrist, head turned towards the camera with a knowing look, treatment room softly blurred behind her."],
+  ["Tray Prepped", "She is arranging a stainless steel tray of capped syringes and small vials, then glancing up at the lens with a relaxed half smile."],
+  ["Checking The Syringe", "Side profile: she holds a capped syringe up to the window light to check it, calm and focused."],
+  ["Hands On The Tray", "A hands focused shot: her gloved hands hold a capped syringe over the tray, her face soft and out of focus behind them."],
+  ["Sharps Bin Smirk", "She closes the lid of a sharps bin with a gloved hand and turns to camera with a little smirk, a job well done."],
+  ["Over The Shoulder", "Shot from behind the patient's shoulder, the patient cropped out of the top of the frame, she leans in attentively with her gloved hands resting on the couch edge, looking at the patient's chin line out of frame."],
+  ["Head Of The Couch", "A low angle from the foot of the treatment couch: she stands at the head of the couch, the patient only a soft blurred shape, her gloved hands mid prep above the tray."],
+  ["Marking Up", "Shot from behind her shoulder as she marks up with a cosmetic pen, the patient turned away and cropped at the chin, only the pen and her gloved hand in focus."],
+  ["Laughing Mid Chat", "She laughs warmly mid conversation with a patient seated on the couch, the patient cropped to the shoulders and turned away, tray in shot, gloves on."],
+  ["Aftercare Chat", "She sits on a clinic stool explaining aftercare with her gloved hands gesturing, the patient seen only from behind."],
+  ["Walking Into The Room", "She walks into the treatment room with both gloved hands held up in front of her, the open door behind her, a confident stride."],
+  ["Arms Crossed At The Couch", "She stands beside the treatment couch with her arms crossed, gloves on, looking straight down the lens, calm and in charge."],
+  ["Notes On The Tablet", "She reads patient notes on a tablet at the couch, gloved, glancing sideways towards the camera. The tablet screen shows nothing readable."],
+  ["Hand Mirror Moment", "She looks into a hand mirror held up by the patient, only the back of the patient's arm visible, her gloved hand lightly pointing at the mirror."],
+  ["Doorway Proud", "She stands in the doorway of her clinic room with her gloved hands clasped in front of her, relaxed and proud."],
+  ["Reaching For The Shelf", "She reaches up for a plain unlabelled product bottle on a shelf, caught mid turn with a smile, gloves on."],
+]).map((p) => ({ ...p, promptTemplate: `${IN_CLINIC_BASE} ${p.promptTemplate.replace(/^A woman from the reference photo\. /, "")}${IN_CLINIC_RULES}` }));
+
 export type Bundle = {
   key: string;
   label: string;
@@ -92,6 +115,8 @@ export type Bundle = {
   aspect: "3:4" | "9:16";
   aspects?: ("3:4" | "9:16")[];
   mega?: boolean;
+  /** Needs a photo of the person's own clinic as a second reference (IN CLINIC). */
+  room?: boolean;
 };
 
 const spread = (arr: PhotoStudioPreset[], n: number): PhotoStudioPreset[] => {
@@ -102,7 +127,7 @@ const spread = (arr: PhotoStudioPreset[], n: number): PhotoStudioPreset[] => {
 };
 
 export const BUNDLES: Bundle[] = [
-  { key: "clinical", label: "Clinical", blurb: "Clean, confident clinic portraits.", presets: NEW_PORTRAITS_PRESETS.slice(0, 10), aspect: "3:4" },
+  { key: "inclinic", label: "IN CLINIC", blurb: "You at work in your own clinic, gloves and scrubs matching.", presets: IN_CLINIC, aspect: "3:4", room: true },
   { key: "portrait", label: "Portrait shoot", blurb: "Polished professional portraits.", presets: CLASSY_CORPORATE_PRESETS.slice(0, 10), aspect: "3:4" },
   { key: "bailey", label: "David Bailey style", blurb: "Black and white studio editorial.", presets: BAILEY_PRESETS.slice(0, 10), aspect: "3:4" },
   { key: "glamorous", label: "Glamorous", blurb: "Evening glow, velvet and gold.", presets: GLAMOROUS, aspect: "3:4" },
@@ -137,4 +162,9 @@ const MEGA: Bundle = {
 export const MEGA_KEY = "mega";
 export const ALL_BUNDLES: Bundle[] = [...BUNDLES, MEGA];
 
-export const bundleByKey = (key: string) => ALL_BUNDLES.find((b) => b.key === key);
+// Not on the shop any more, but kept so orders already placed for Clinical still open and can be made.
+const LEGACY: Bundle[] = [
+  { key: "clinical", label: "Casual portraiture", blurb: "Clean, confident clinic portraits.", presets: NEW_PORTRAITS_PRESETS.slice(0, 10), aspect: "3:4" },
+];
+
+export const bundleByKey = (key: string) => ALL_BUNDLES.find((b) => b.key === key) ?? LEGACY.find((b) => b.key === key);

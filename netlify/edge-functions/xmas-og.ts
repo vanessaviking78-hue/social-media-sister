@@ -28,13 +28,18 @@ export default async (request: Request, context: { next: () => Promise<Response>
 
 async function snaps(res: Response, url: URL, slug: string): Promise<Response> {
   let first = "";
+  let bundleName = "";
   try {
     const r = await fetch(`${url.origin}/api/bundleshoot/view/${slug}`);
-    if (r.ok) first = (((await r.json()) as { name?: string }).name || "").trim().split(/\s+/)[0].replace(/[^\p{L}'’-]/gu, "");
+    if (r.ok) {
+      const d = (await r.json()) as { name?: string; bundle?: string };
+      first = (d.name || "").trim().split(/\s+/)[0].replace(/[^\p{L}'’-]/gu, "");
+      bundleName = (d.bundle || "").trim();
+    }
   } catch { /* fall back to the link itself */ }
   if (!first) { const s = slug.replace(/snaps$/, "").replace(/\d+$/, ""); first = s ? s[0].toUpperCase() + s.slice(1) : "Your"; }
   const poss = first === "Your" ? "Your" : /s$/i.test(first) ? `${first}’` : `${first}’s`;
-  const title = esc(`${poss} Photo Bundle`);
+  const title = esc(bundleName ? `${poss} ${bundleName} Bundle` : `${poss} Photo Bundle`);
   const desc = esc("Your photos are ready. Tap to see and download them.");
   const img = `${url.origin}/api/bundleshoot/og/${slug}.jpg`;
   const tags = `<meta property="og:title" content="${title}" /><meta property="og:description" content="${desc}" /><meta property="og:type" content="website" /><meta property="og:url" content="${url.origin}${url.pathname}" /><meta property="og:image" content="${img}" /><meta property="og:image:type" content="image/jpeg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="${title}" /><meta name="twitter:description" content="${desc}" /><meta name="twitter:image" content="${img}" /><meta name="description" content="${desc}" />`;

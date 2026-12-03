@@ -19,7 +19,7 @@ import { notifyOwner } from "../lib/notify";
 // The private link is made from their name (/vanessasnaps) and lasts 30 days, then the selfie and images are deleted.
 
 const router: IRouter = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 2 } });
 const IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
 const str = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 
@@ -74,6 +74,7 @@ function ensureTable(): Promise<void> {
     )`)
     .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS client_name TEXT NOT NULL DEFAULT ''`))
     .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS bundle TEXT NOT NULL DEFAULT ''`))
+    .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS room_key TEXT NOT NULL DEFAULT ''`))
     .then(() => undefined);
   ready = p;
   p.catch(() => {
@@ -144,7 +145,7 @@ router.post("/bundleshoot/check-code", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/bundleshoot/start", upload.single("selfie"), async (req: Request, res: Response) => {
+router.post("/bundleshoot/start", upload.fields([{ name: "selfie", maxCount: 1 }, { name: "room", maxCount: 1 }]), async (req: Request, res: Response) => {
   try {
     await ensureTable();
     if (tooMany(String(req.ip))) {
@@ -158,12 +159,17 @@ router.post("/bundleshoot/start", upload.single("selfie"), async (req: Request, 
     const bundleKey = str(b.bundle, 30);
     const colour = str(b.colour, 40).toLowerCase().replace(/[^a-z \-]/g, "").trim();
     const code = str(b.code, 30).toUpperCase();
-    const file = req.file;
+    const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+    const file = files?.selfie?.[0];
+    const roomFile = files?.room?.[0];
     if (!name) { res.status(400).json({ error: "Please add your name" }); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { res.status(400).json({ error: "Please add your email so I can send your images" }); return; }
     if (phone.replace(/\D/g, "").length < 10) { res.status(400).json({ error: "Please add your WhatsApp number" }); return; }
     if (!bundleByKey(bundleKey)) { res.status(400).json({ error: "Please choose a bundle" }); return; }
     if (!file) { res.status(400).json({ error: "Please add your selfie" }); return; }
+    if (bundleKey === "inclinic" && !roomFile) { res.status(400).json({ error: "Please add a photo of your clinic room" }); return; }
+    if (bundleKey === "inclinic" && !colour) { res.status(400).json({ error: "Please add your scrubs colour so your gloves can match" }); return; }
+    if (roomFile && !IMAGE_MIMES.includes(roomFile.mimetype)) { res.status(400).json({ error: "Please upload your clinic photo as a JPG, PNG or WebP." }); return; }
     if (!IMAGE_MIMES.includes(file.mimetype)) { res.status(400).json({ error: "Please upload a JPG, PNG or WebP photo. If your phone saves photos as HEIC, take a screenshot of your selfie and upload that instead." }); return; }
     if (b.consent !== "yes") { res.status(400).json({ error: "Please tick the box so I know you are happy for me to make the images" }); return; }
 
@@ -179,13 +185,23 @@ router.post("/bundleshoot/start", upload.single("selfie"), async (req: Request, 
       return;
     }
     const selfieKey = await saveObject(jpg, "image/jpeg", "selfie");
+    let roomKey = "";
+    if (roomFile) {
+      try {
+        const rj = await sharp(roomFile.buffer).rotate().resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+        roomKey = await saveObject(rj, "image/jpeg", "clinicroom");
+      } catch {
+        res.status(400).json({ error: "I could not open the clinic photo. Please try a different one." });
+        return;
+      }
+    }
     const id = uuid();
     const token = randomBytes(12).toString("hex");
     const free = info.kind === "free";
     const payState = free ? "free" : "unpaid";
     // The SISTER cap is checked inside the insert itself, so two people pressing at once cannot both take the last space.
-    const ins = await db.execute(sql`INSERT INTO bundleshoot_orders (id, token, name, email, phone, bundle, colour, code, amount_pence, pay_state, selfie_key, marketing)
-      SELECT ${id}, ${token}, ${name}, ${email}, ${phone}, ${bundleKey}, ${colour}, ${code}, ${info.amountPence}, ${payState}, ${selfieKey}, ${b.marketing === "yes"}
+    const ins = await db.execute(sql`INSERT INTO bundleshoot_orders (id, token, name, email, phone, bundle, colour, code, amount_pence, pay_state, selfie_key, room_key, marketing)
+      SELECT ${id}, ${token}, ${name}, ${email}, ${phone}, ${bundleKey}, ${colour}, ${code}, ${info.amountPence}, ${payState}, ${selfieKey}, ${roomKey}, ${b.marketing === "yes"}
       WHERE ${free && SISTER_SLOTS !== null ? sql`(SELECT count(*) FROM bundleshoot_orders WHERE upper(code) = 'SISTER') < ${SISTER_SLOTS}` : sql`true`}
       RETURNING id`);
     if (!ins.rows.length) { res.status(409).json({ error: "All the SISTER spaces have gone. Clear the code box to carry on at the usual price." }); return; }
@@ -284,13 +300,15 @@ router.get("/bundleshoot/og/:file", async (req: Request, res: Response) => {
   try {
     const slug = str(req.params.file, 80).toLowerCase().replace(/\.(png|jpg)$/, "");
     let first: string | null = null;
+    let bundleLabel = "";
     if (slug !== "photobundles") {
       if (!/^[a-z0-9]+snaps$/.test(slug)) { res.status(404).end(); return; }
       await ensureTable();
-      const r = (await db.execute(sql`SELECT name FROM bundleshoot_orders WHERE slug = ${slug}`)).rows[0] as { name: string } | undefined;
+      const r = (await db.execute(sql`SELECT name, bundle FROM bundleshoot_orders WHERE slug = ${slug}`)).rows[0] as { name: string; bundle: string } | undefined;
       first = firstOf(r?.name || "", slug) || "Your";
+      bundleLabel = bundleByKey(r?.bundle || "")?.label || "";
     }
-    const jpg = await renderBundleOg(first);
+    const jpg = await renderBundleOg(first, bundleLabel);
     res.set("Content-Type", "image/jpeg").set("Cache-Control", "public, max-age=86400").send(jpg);
   } catch {
     res.status(500).end();
@@ -299,7 +317,7 @@ router.get("/bundleshoot/og/:file", async (req: Request, res: Response) => {
 
 // The bundle list for the order page.
 router.get("/bundleshoot/bundles", (_req: Request, res: Response) => {
-  res.json({ bundles: ALL_BUNDLES.map((b) => ({ key: b.key, label: b.label, blurb: b.blurb, count: b.presets.length, price: pounds(b.mega ? MEGA_FULL_PENCE : FULL_PENCE) })), fullLabel: pounds(FULL_PENCE), snapsLabel: pounds(HALF_PENCE), megaLabel: pounds(MEGA_FULL_PENCE), megaGroupLabel: pounds(MEGA_GROUP_PENCE) });
+  res.json({ bundles: ALL_BUNDLES.map((b) => ({ key: b.key, label: b.label, blurb: b.blurb, count: b.presets.length, needsRoom: !!b.room, price: pounds(b.mega ? MEGA_FULL_PENCE : FULL_PENCE) })), fullLabel: pounds(FULL_PENCE), snapsLabel: pounds(HALF_PENCE), megaLabel: pounds(MEGA_FULL_PENCE), megaGroupLabel: pounds(MEGA_GROUP_PENCE) });
 });
 
 // Vanessa's side.

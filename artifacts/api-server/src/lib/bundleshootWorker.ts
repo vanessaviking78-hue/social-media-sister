@@ -20,6 +20,7 @@ type OrderRow = {
   bundle: string;
   colour: string;
   selfie_key: string;
+  room_key?: string;
   images: { n: number; label: string; url: string }[];
   client_name?: string;
 };
@@ -34,7 +35,7 @@ export async function runBundleOrder(id: string, only?: number[]): Promise<void>
   running.add(id);
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    const o = ((await db.execute(sql`SELECT id, bundle, colour, selfie_key, images, client_name FROM bundleshoot_orders WHERE id = ${id}`)).rows as unknown as OrderRow[])[0];
+    const o = ((await db.execute(sql`SELECT id, bundle, colour, selfie_key, room_key, images, client_name FROM bundleshoot_orders WHERE id = ${id}`)).rows as unknown as OrderRow[])[0];
     if (!o) return;
     const bundle = bundleByKey(o.bundle);
     if (!bundle) {
@@ -49,6 +50,12 @@ export async function runBundleOrder(id: string, only?: number[]): Promise<void>
     const ai = new GoogleGenAI({ apiKey });
     const buf = await readObject(o.selfie_key);
     const ref = { mimeType: mimeOf(o.selfie_key), data: buf.toString("base64") };
+    // IN CLINIC: her clinic photo goes in as a second reference so every shot is set in her own room.
+    let roomRef: { mimeType: string; data: string } | undefined;
+    if (bundle.room && o.room_key) {
+      const rb = await readObject(o.room_key);
+      roomRef = { mimeType: mimeOf(o.room_key), data: rb.toString("base64") };
+    }
     let images = [...(o.images ?? [])];
     let failed = 0;
     for (let i = 0; i < bundle.presets.length; i++) {
@@ -57,8 +64,13 @@ export async function runBundleOrder(id: string, only?: number[]): Promise<void>
       const preset = bundle.presets[i];
       try {
         const colour = (o.colour || "").trim();
-        const prompt = buildPhotoStudioPrompt(preset, colour || undefined, bundle.aspects?.[i] ?? bundle.aspect, { xmasColour: colour || undefined, scrubColour: colour || undefined });
-        const out = await genOne(ai, ref, prompt);
+        let prompt = buildPhotoStudioPrompt(preset, colour || undefined, bundle.aspects?.[i] ?? bundle.aspect, { xmasColour: colour || undefined, scrubColour: colour || "navy blue" });
+        if (/disposable nitrile gloves/.test(preset.promptTemplate)) {
+          prompt = roomRef
+            ? `You are given two reference photos. The FIRST photo is the practitioner. The SECOND photo is her own clinic. Create one new photograph of the practitioner from the first photo working inside the clinic from the second photo. Keep the second photo's room, walls, floor, furniture, objects, window light and colours exactly as they are, with nothing added to or removed from the room, and match its camera angle, perspective and lighting so she looks genuinely photographed there. Ignore the background of the first photo completely. ${prompt}`
+            : `Set in a clean, modern aesthetic clinic treatment room. ${prompt}`;
+        }
+        const out = await genOne(ai, ref, prompt, roomRef);
         const key = await saveObject(out, "image/png", `bundle-${bundle.key}-${n}`);
         images = images.filter((x) => x.n !== n);
         images.push({ n, label: preset.name, url: `/api/media/${key}` });
@@ -91,13 +103,13 @@ const keyOf = (url: string) => url.replace(/^\/api\/media\//, "");
 export async function sweepExpiredBundles(): Promise<void> {
   try {
     const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
-    const rows = (await db.execute(sql`SELECT id, selfie_key, images FROM bundleshoot_orders WHERE expires_at IS NOT NULL AND client_name = '' AND expires_at < now() AND status <> 'expired'`)).rows as unknown as OrderRow[];
+    const rows = (await db.execute(sql`SELECT id, selfie_key, room_key, images FROM bundleshoot_orders WHERE expires_at IS NOT NULL AND client_name = '' AND expires_at < now() AND status <> 'expired'`)).rows as unknown as OrderRow[];
     for (const r of rows) {
       if (bucketId) {
-        const keys = [r.selfie_key, ...(r.images ?? []).map((i) => keyOf(i.url))].filter(Boolean);
+        const keys = [r.selfie_key, r.room_key, ...(r.images ?? []).map((i) => keyOf(i.url))].filter(Boolean);
         for (const k of keys) await objectStorageClient.bucket(bucketId).file(k).delete({ ignoreNotFound: true }).catch(() => undefined);
       }
-      await db.execute(sql`UPDATE bundleshoot_orders SET status = 'expired', images = '[]'::jsonb, selfie_key = '', updated_at = now() WHERE id = ${r.id}`);
+      await db.execute(sql`UPDATE bundleshoot_orders SET status = 'expired', images = '[]'::jsonb, selfie_key = '', room_key = '', updated_at = now() WHERE id = ${r.id}`);
     }
   } catch (e) {
     logger.warn({ err: e }, "bundleshoot expiry sweep failed");
