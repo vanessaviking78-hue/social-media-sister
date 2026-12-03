@@ -51,6 +51,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "desc": "Upload your before and afters here and I will do the rest."
  },
  {
+  "id": "connectgoogle",
+  "paths": [
+   "/connect-google"
+  ],
+  "title": "Share your website figures",
+  "desc": "One click so I can see how your website is doing and plan content that brings you more of the right clients."
+ },
+ {
   "id": "clientquestion",
   "paths": [
    "/clientquestion"

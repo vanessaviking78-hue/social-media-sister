@@ -106,6 +106,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/connect-google"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/onboard/*"
   function = "link-og"
 
