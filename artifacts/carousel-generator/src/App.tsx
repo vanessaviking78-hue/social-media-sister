@@ -188,6 +188,7 @@ import InboxPage from "@/pages/inbox";
 import CommentsPage from "@/pages/comments";
 import ClientChatPage from "@/pages/client-chat";
 import FollowerPipelinePage from "@/pages/follower-pipeline";
+import GoogleReviewsPage from "@/pages/google-reviews";
 import ChasePage from "@/pages/chase";
 import NotesPage from "@/pages/notes";
 import StudioPage from "@/pages/studio-tab";
@@ -313,6 +314,7 @@ function ProtectedRouter() {
       <Route path="/comments" component={CommentsPage} />
       <Route path="/client-chat" component={ClientChatPage} />
       <Route path="/follower-pipeline" component={FollowerPipelinePage} />
+      <Route path="/google-reviews" component={GoogleReviewsPage} />
       <Route path="/chase" component={ChasePage} />
       <Route path="/notes" component={NotesPage} />
       <Route path="/studio" component={StudioPage} />
