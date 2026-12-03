@@ -162,6 +162,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/photobundles"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/bfdec"
   function = "link-og"
 

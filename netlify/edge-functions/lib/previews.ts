@@ -361,6 +361,15 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "img": "/og/xmasshoot.jpg"
  },
  {
+  "id": "photobundles",
+  "paths": [
+   "/photobundles"
+  ],
+  "title": "Photo bundles",
+  "desc": "Pick a bundle, send one selfie, get a whole set of photos of you.",
+  "img": "/api/bundleshoot/og/photobundles.jpg"
+ },
+ {
   "id": "ltbh-form",
   "paths": [
    "/LTBHFORM",
