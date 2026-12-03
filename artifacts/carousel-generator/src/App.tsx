@@ -190,6 +190,8 @@ import CommentsPage from "@/pages/comments";
 import ClientChatPage from "@/pages/client-chat";
 import FollowerPipelinePage from "@/pages/follower-pipeline";
 import GoogleReviewsPage from "@/pages/google-reviews";
+import GoogleAnalyticsPage from "@/pages/google-analytics";
+import ConnectGooglePage from "@/pages/connect-google";
 import ChasePage from "@/pages/chase";
 import NotesPage from "@/pages/notes";
 import StudioPage from "@/pages/studio-tab";
@@ -319,6 +321,7 @@ function ProtectedRouter() {
       <Route path="/client-chat" component={ClientChatPage} />
       <Route path="/follower-pipeline" component={FollowerPipelinePage} />
       <Route path="/google-reviews" component={GoogleReviewsPage} />
+      <Route path="/google-analytics" component={GoogleAnalyticsPage} />
       <Route path="/chase" component={ChasePage} />
       <Route path="/notes" component={NotesPage} />
       <Route path="/studio" component={StudioPage} />
@@ -451,6 +454,7 @@ function AppContent() {
   const [isBandMembers] = useRoute("/bandmembers");
   const [isSubmit, submitParams] = useRoute("/submit/:token");
   const [isClientQuestion] = useRoute("/clientquestion");
+  const [isConnectGoogle] = useRoute("/connect-google");
   const [isShowcase, showcaseParams] = useRoute("/showcase/:token");
   const [isMetaOAuth] = useRoute("/oauth/meta/result");
   const [isCanvaOAuth] = useRoute("/oauth/canva/result");
@@ -592,6 +596,9 @@ function AppContent() {
   }
   if (isClientQuestion) {
     return <ClientQuestion />;
+  }
+  if (isConnectGoogle) {
+    return <ConnectGooglePage />;
   }
   if (isShowcase && showcaseParams?.token) {
     return <ShowcasePlayer token={showcaseParams.token} />;
