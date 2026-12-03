@@ -70,6 +70,9 @@ export default function ChasePage() {
   const [amount, setAmount] = useState("");
   const [invoiceLink, setInvoiceLink] = useState("");
   const [note, setNote] = useState("");
+  const [wa, setWa] = useState<{ configured: boolean; templates: { name: string; body: string }[]; optIn: Record<string, boolean> } | null>(null);
+  const [waTemplate, setWaTemplate] = useState("posts_ready");
+  const [waBusy, setWaBusy] = useState(false);
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
 
@@ -100,6 +103,43 @@ export default function ChasePage() {
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  const loadWa = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/whatsapp/status`, { headers: authHeaders() });
+      if (r.ok) setWa(await r.json());
+    } catch { /* the panel just stays hidden */ }
+  }, []);
+  useEffect(() => { void loadWa(); }, [loadWa]);
+
+  const setOptIn = async (name: string, optIn: boolean) => {
+    setWa((w) => (w ? { ...w, optIn: { ...w.optIn, [name.toLowerCase()]: optIn } } : w));
+    try {
+      const r = await fetch(`${API}/whatsapp/opt-in/${encodeURIComponent(name)}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ optIn }) });
+      if (!r.ok) throw new Error();
+    } catch {
+      setNote(`I could not save the opt in for ${name}. Try again.`);
+    }
+  };
+
+  const sendAuto = async (names: string[]) => {
+    if (!names.length) { setNote("Nobody is ticked as opted in yet."); return; }
+    if (!window.confirm(`Send "${waTemplate}" by WhatsApp to ${names.length} client${names.length === 1 ? "" : "s"}?`)) return;
+    setWaBusy(true);
+    try {
+      const r = await fetch(`${API}/whatsapp/send`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ template: waTemplate, clients: names }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not send.");
+      const res = d.results as { client: string; status: string; detail: string }[];
+      const sent = res.filter((x) => x.status === "sent").length;
+      const problems = res.filter((x) => x.status !== "sent").map((x) => `${x.client}: ${x.detail}`);
+      setNote(`Sent ${sent} of ${res.length}.${problems.length ? ` ${problems.join(" | ")}` : ""}`);
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setWaBusy(false);
+    }
+  };
 
   const save = async (name: string, next: Saved) => {
     setSaved((s) => ({ ...s, [name.toLowerCase()]: next }));
@@ -194,6 +234,30 @@ export default function ChasePage() {
           </div>
         </div>
 
+        {wa && (
+          <div style={{ border: "2px solid #000", borderRadius: 12, padding: 14, marginBottom: 18 }}>
+            <div style={{ fontWeight: 900, color: PINK, marginBottom: 6 }}>Automatic WhatsApp</div>
+            {!wa.configured ? (
+              <div style={{ fontSize: 14 }}>Not connected yet. Once the WhatsApp details are added on Railway, this sends approved messages for you to every client ticked as opted in.</div>
+            ) : (
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                <select value={waTemplate} onChange={(e) => setWaTemplate(e.target.value)} style={{ ...field, minWidth: 200 }}>
+                  {wa.templates.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </select>
+                <button
+                  disabled={waBusy}
+                  onClick={() => void sendAuto(presets.map((p) => p.name).filter((n) => wa.optIn[n.toLowerCase()]))}
+                  style={{ border: `2px solid ${PINK}`, background: PINK, color: "#fff", borderRadius: 999, padding: "8px 18px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}
+                >
+                  {waBusy ? "Sending" : "Send to everyone opted in"}
+                </button>
+                <span style={{ fontSize: 13 }}>{Object.values(wa.optIn).filter(Boolean).length} opted in</span>
+              </div>
+            )}
+            {wa.configured && <div style={{ fontSize: 13, marginTop: 8 }}>{wa.templates.find((t) => t.name === waTemplate)?.body}</div>}
+          </div>
+        )}
+
         <div style={{ marginBottom: 16 }}>
           <button onClick={() => setShowPaste((v) => !v)} style={{ border: "2px solid #000", background: showPaste ? "#000" : "#fff", color: showPaste ? "#fff" : "#000", borderRadius: 999, padding: "8px 16px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
             Paste from my spreadsheet
@@ -248,6 +312,12 @@ export default function ChasePage() {
                     onBlur={(e) => { if (e.target.value !== s.phone) void save(p.name, { ...s, phone: e.target.value }); }}
                     style={{ ...field, width: 190 }}
                   />
+                  {wa && (
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, fontWeight: 700 }}>
+                      <input type="checkbox" checked={!!wa.optIn[p.name.toLowerCase()]} onChange={(e) => void setOptIn(p.name, e.target.checked)} />
+                      OK to WhatsApp
+                    </label>
+                  )}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
                   {ASKS.map((a) => (
