@@ -264,7 +264,15 @@ function fit(root: HTMLElement) {
   }
 }
 
+/** Which part of a style to draw: the whole picture, the design without its words box, or just the words box on a clear background. */
+export type StylePart = "all" | "base" | "box";
+const BOX_MARGIN = 130; // room round the words box for its soft shadow
+
 export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLCanvasElement> {
+  return (await renderStyleCore(def, inp, "all")).canvas;
+}
+
+async function renderStyleCore(def: StyleDef, inp: StyleInput, part: StylePart): Promise<{ canvas: HTMLCanvasElement; at: { left: number; top: number } | null }> {
   const font = await fontCss(inp.fontId || "hatcher");
   const subFont = inp.subFontId && inp.subFontId !== inp.fontId ? await fontCss(inp.subFontId) : font;
   const names = nameParts(inp.name);
@@ -326,8 +334,21 @@ export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLC
     const texts: Node[] = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n);
     texts.forEach((n) => { n.textContent = ""; });
-    root.appendChild(floatingBox(def.id, hookText, inp.dark ? "#0c0c0c" : inp.accent, ink, cream, { ...(def.boxMode ? { mode: def.boxMode } : {}), ...inp.box, sub: inp.sub, subFamily: subFont.family, titleFamily: font.family, colours: inp.look }));
+    const boxEl = floatingBox(def.id, hookText, inp.dark ? "#0c0c0c" : inp.accent, ink, cream, { ...(def.boxMode ? { mode: def.boxMode } : {}), ...inp.box, sub: inp.sub, subFamily: subFont.family, titleFamily: font.family, colours: inp.look });
+    root.appendChild(boxEl);
     fit(root);
+    // The words box can be drawn on its own so it can be dragged about as its own layer. Measure it while it is still laid out.
+    let crop: { x0: number; y0: number; x1: number; y1: number } | null = null;
+    if (part === "base") boxEl.remove();
+    else if (part === "box") {
+      const rr = root.getBoundingClientRect(), br = boxEl.getBoundingClientRect();
+      crop = {
+        x0: Math.max(0, Math.floor(br.left - rr.left - BOX_MARGIN)), y0: Math.max(0, Math.floor(br.top - rr.top - BOX_MARGIN)),
+        x1: Math.min(STUDIO_W, Math.ceil(br.right - rr.left + BOX_MARGIN)), y1: Math.min(STUDIO_H, Math.ceil(br.bottom - rr.top + BOX_MARGIN)),
+      };
+      root.style.background = "transparent";
+      for (const ch of Array.from(root.children)) if (ch !== boxEl) (ch as HTMLElement).style.visibility = "hidden";
+    }
     holder.style.cssText = "";
     const xml = new XMLSerializer().serializeToString(holder);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${STUDIO_W}" height="${STUDIO_H}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`;
@@ -342,10 +363,30 @@ export async function renderStyle(def: StyleDef, inp: StyleInput): Promise<HTMLC
       g.clearRect(0, 0, STUDIO_W, STUDIO_H);
       g.drawImage(im, 0, 0, STUDIO_W, STUDIO_H);
     }
-    return out;
+    if (crop && crop.x1 > crop.x0 && crop.y1 > crop.y0) {
+      const piece = document.createElement("canvas");
+      piece.width = crop.x1 - crop.x0; piece.height = crop.y1 - crop.y0;
+      piece.getContext("2d")!.drawImage(out, crop.x0, crop.y0, piece.width, piece.height, 0, 0, piece.width, piece.height);
+      return { canvas: piece, at: { left: crop.x0, top: crop.y0 } };
+    }
+    return { canvas: out, at: null };
   } finally {
     holder.remove();
   }
+}
+
+/** A style drawn in two pieces: the design on its own, and the words box on its own (so the box can be dragged). `flat` is the two put back together. */
+export type StyleDrawn = { base: HTMLCanvasElement; box: { canvas: HTMLCanvasElement; left: number; top: number } | null; flat: HTMLCanvasElement };
+export async function renderStyleLayers(def: StyleDef, inp: StyleInput): Promise<StyleDrawn> {
+  const base = (await renderStyleCore(def, inp, "base")).canvas;
+  const part = await renderStyleCore(def, inp, "box");
+  const box = part.at ? { canvas: part.canvas, left: part.at.left, top: part.at.top } : null;
+  const flat = document.createElement("canvas");
+  flat.width = STUDIO_W; flat.height = STUDIO_H;
+  const g = flat.getContext("2d")!;
+  g.drawImage(base, 0, 0);
+  if (box) g.drawImage(box.canvas, box.left, box.top);
+  return { base, box, flat };
 }
 
 /** Whether a style needs the person cut out of the photo (so the cut-out is made before drawing it). */
@@ -358,14 +399,20 @@ export function clientPalette(accentColor: string | null | undefined): { accent:
   return { accent: isHexColour(v) ? v : "#8c2f55", metal: "" };
 }
 
-/** The drawn style as the one background layer of a Studio post, so the layer editor can still lay stickers, words and a logo over it. */
-export async function buildStyleJson(canvas: HTMLCanvasElement, label: string): Promise<StudioJson> {
+/** The drawn style as the background layer of a Studio post. With a words box it is two layers, the design and the box, so each can be dragged, resized and turned in the layer editor. */
+export async function buildStyleJson(canvas: HTMLCanvasElement, label: string, box?: { canvas: HTMLCanvasElement; left: number; top: number } | null): Promise<StudioJson> {
   const sc = new StaticCanvas(undefined, { width: STUDIO_W, height: STUDIO_H });
   try {
     const img = await FabricImage.fromURL(canvas.toDataURL("image/jpeg", 0.95));
     img.set({ left: 0, top: 0, scaleX: STUDIO_W / (img.width || STUDIO_W), scaleY: STUDIO_H / (img.height || STUDIO_H) });
     (img as unknown as { layerName: string }).layerName = `Style (${label})`;
     sc.add(img);
+    if (box) {
+      const b = await FabricImage.fromURL(box.canvas.toDataURL("image/png"));
+      b.set({ left: box.left, top: box.top });
+      (b as unknown as { layerName: string }).layerName = "Text (box)"; // starts with Text, so the rising text reel lifts it like any other words
+      sc.add(b);
+    }
     sc.renderAll();
     return sc.toObject(KEEP_PROPS) as StudioJson;
   } finally {
@@ -373,14 +420,29 @@ export async function buildStyleJson(canvas: HTMLCanvasElement, label: string): 
   }
 }
 
-/** Swaps a freshly drawn style into a post that has been tarted up, keeping every layer she added on top. */
+/** Swaps a freshly drawn style into a post that has been tarted up, keeping every layer she added on top. The words box lands where she had dragged the old one. */
 export function swapStyleLayer(json: StudioJson, fresh: StudioJson): StudioJson {
   const copy = JSON.parse(JSON.stringify(json)) as { objects?: Record<string, unknown>[] };
-  const newLayer = ((fresh as { objects?: Record<string, unknown>[] }).objects ?? [])[0];
+  const made = (fresh as { objects?: Record<string, unknown>[] }).objects ?? [];
+  const newLayer = made.find((o) => String(o.layerName || "").startsWith("Style ("));
+  const newBox = made.find((o) => String(o.layerName || "") === "Text (box)");
   if (!newLayer) return json;
-  const at = (copy.objects ?? []).findIndex((o) => String(o.layerName || "").startsWith("Style ("));
-  if (at >= 0) copy.objects![at] = newLayer;
-  else (copy.objects ??= []).unshift(newLayer);
+  const list = (copy.objects ??= []);
+  const at = list.findIndex((o) => String(o.layerName || "").startsWith("Style ("));
+  if (at >= 0) list[at] = newLayer;
+  else list.unshift(newLayer);
+  if (newBox) {
+    const bi = list.findIndex((o) => String(o.layerName || "") === "Text (box)");
+    if (bi >= 0) {
+      const old = list[bi];
+      const ow = (Number(old.width) || 0) * (Number(old.scaleX) || 1), oh = (Number(old.height) || 0) * (Number(old.scaleY) || 1);
+      const nw = (Number(newBox.width) || 0) * (Number(newBox.scaleX) || 1), nh = (Number(newBox.height) || 0) * (Number(newBox.scaleY) || 1);
+      newBox.left = (Number(old.left) || 0) + ow / 2 - nw / 2;
+      newBox.top = (Number(old.top) || 0) + oh / 2 - nh / 2;
+      if (old.selectable === false) { newBox.selectable = false; newBox.evented = false; }
+      list[bi] = newBox;
+    } else list.splice(Math.max(0, list.findIndex((o) => String(o.layerName || "").startsWith("Style (")) + 1), 0, newBox);
+  }
   return copy as StudioJson;
 }
 

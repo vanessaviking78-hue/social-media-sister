@@ -9,6 +9,7 @@ import { FINISH_LABELS, makeFinish, type FinishId } from "@/lib/studio-finish";
 import { addCutout, placeText } from "@/lib/studio-depth";
 import { isMetalValue, metalOfValue } from "@/lib/metal-colours";
 import { StudioColour } from "@/components/studio-colour";
+import { LEOPARDS, leopardInColour, leopardUrl, type LeopardLook } from "@/lib/studio-leopard";
 import { toast } from "sonner";
 
 // The layer editor for one post. Every post is a stack of layers (photo, framed photo, text, bow, tape, highlighter, logo) that can be dragged,
@@ -185,6 +186,26 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
     if (selected) void paintLayer(selected, v);
   }
 
+  // A leopard print laid right at the back of the post as its own layer, so it can be dragged, resized, hidden or deleted like anything else.
+  const leopardSeed = useRef(7);
+  const lastLeopard = useRef<LeopardLook>(LEOPARDS[0]);
+  async function addLeopard(look: LeopardLook, reshuffle = false) {
+    const c = fabricRef.current;
+    if (!c) return;
+    lastLeopard.current = look;
+    if (reshuffle) leopardSeed.current = Math.floor(Math.random() * 100000) + 1;
+    const img = await FabricImage.fromURL(leopardUrl(look, W, H, leopardSeed.current));
+    removeNamed("Leopard background");
+    (img as Named).layerName = "Leopard background";
+    img.set({ left: 0, top: 0, scaleX: W / (img.width || W), scaleY: H / (img.height || H) });
+    c.add(img);
+    c.sendObjectToBack(img);
+    c.setActiveObject(img);
+    c.requestRenderAll();
+    setSelected(img);
+    const covered = c.getObjects().find((o) => o.visible !== false && (nameOf(o) === "Photo" || nameOf(o).startsWith("Style (")));
+    if (covered) toast.message(`The ${nameOf(covered) === "Photo" ? "full bleed photo" : "style"} covers the whole post, so the print sits behind it. Hide that layer in the list, or Frame the photo instead, to see the leopard print.`);
+  }
   function addTape() { add(new Rect({ width: 300, height: 80, fill: "rgba(255,210,226,0.78)", angle: -8, rx: 2, ry: 2 }), "Tape", { lift: 0.4 }); }
   function addCard() { add(new Rect({ width: 760, height: 760, fill: "#fcf8f3", angle: 2, rx: 6, ry: 6 }), "Paper card", { lift: 1.2 }); }
   function addHighlighter() {
@@ -533,6 +554,17 @@ export const StudioEditor = forwardRef<StudioEditorHandle, Props>(function Studi
           <StudioColour label="Bow colour" value={ribbonColour} onChange={(v) => void recolourBow(v)} brand={swatches} />
           <StudioColour label="Picked layer colour (also used for new stars, arrow and pin)" value={shapeColour} onChange={setLayerColour} brand={swatches} />
           <StudioColour label="Post colour" value={bg} onChange={setBg} brand={swatches} />
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-white/60">Leopard print background</span>
+            {LEOPARDS.map((l) => <button key={l.id} className={small} onClick={() => void addLeopard(l)}>{l.name}</button>)}
+            {swatches[0] && <button className={small} onClick={() => void addLeopard(leopardInColour(swatches[0]))}>Brand colour</button>}
+            {all.some((o) => nameOf(o) === "Leopard background") && (
+              <>
+                <button className={small} onClick={() => void addLeopard(lastLeopard.current, true)}>Shuffle the spots</button>
+                <button className={small} onClick={() => { removeNamed("Leopard background"); fabricRef.current?.requestRenderAll(); refresh(); changed.current(); }}>Remove</button>
+              </>
+            )}
+          </div>
           <StudioColour label="Text colour" value={textColour} onChange={applyTextColour} brand={swatches} />
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <label className="flex items-center gap-2"><span className="text-white/60">Lift</span><input type="range" min={0} max={2} step={0.1} value={lift} onChange={(e) => applyLift(Number(e.target.value))} /></label>
