@@ -11,6 +11,10 @@ const TEAL = "#59c3bd";
 const DEEP = "#1e5f5b";
 const INK = "#0b1f20";
 const PAGE = "#f3fbfa";
+function darkGreen(ctx: CanvasRenderingContext2D, bg: HTMLImageElement | null) {
+  ctx.fillStyle = "#0f3d39"; ctx.fillRect(0, 0, LW, LH);
+  if (bg) { ctx.save(); ctx.globalAlpha = 0.18; cover(ctx, bg, 0, 0, LW, LH); ctx.restore(); }
+}
 
 export const LAYOUT_NAMES: Record<number, string> = { 1: "Text only", 2: "Split screen", 3: "Full bleed", 4: "Floating box" };
 
@@ -91,7 +95,7 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
 
   if (p.layout === 1) {
     const { bg, rect } = getTextAssets();
-    if (bg) cover(ctx, bg, 0, 0, LW, LH); else { ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH); }
+    darkGreen(ctx, bg);
     const f = fitText(ctx, p.h.toUpperCase(), HEAD, 400, 860, 760, 130, 52, 1.1);
     const total = f.lines.length * f.size * f.lh;
     ctx.fillStyle = "#ffffff"; block(ctx, f, LW / 2, 190 + (760 - total) / 2, "center");
@@ -140,9 +144,7 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
 export function renderSlide(text: string, n: number, total: number, logo: HTMLImageElement | null, photo: HTMLImageElement | null = null, tone: "dark" | "light" = "light", photoPost = false): HTMLCanvasElement {
   const { cv, ctx } = newCanvas();
   if (!photoPost) {
-    ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH);
-    const tbg = getTextAssets().bg;
-    if (tbg) cover(ctx, tbg, 0, 0, LW, LH);
+    darkGreen(ctx, getTextAssets().bg);
     ctx.fillStyle = TEAL; ctx.fillRect(0, 0, LW, 14);
     logoDot(ctx, logo, 130, 120, 40);
     ctx.save(); ctx.fillStyle = DEEP; ctx.font = `500 24px ${BODY}`; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; spaced(ctx, 6);

@@ -223,9 +223,10 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
     }
     case "type": {
       // Text only post: soft circles background, the hook in capitals centred, the name rectangle small at the bottom centre.
-      if (textBg) cover(ctx, textBg, 0, 0, W, H); else { ctx.fillStyle = "#f3fbfa"; ctx.fillRect(0, 0, W, H); }
+      ctx.fillStyle = "#0f3d39"; ctx.fillRect(0, 0, W, H);
+      if (textBg) { ctx.save(); ctx.globalAlpha = 0.18; cover(ctx, textBg, 0, 0, W, H); ctx.restore(); }
       const f = fit(ctx, p.h.toUpperCase(), HEAD, 400, W - 200, 760, 130, 48, 1.12);
-      ctx.fillStyle = COL.ink;
+      ctx.fillStyle = "#ffffff";
       drawBlock(ctx, f, W / 2, 190, 760, "center", "middle");
       if (logoRect) { const lw = 300, lh = Math.round(lw * logoRect.height / logoRect.width); ctx.drawImage(logoRect, (W - lw) / 2, H - 70 - lh, lw, lh); }
       break;

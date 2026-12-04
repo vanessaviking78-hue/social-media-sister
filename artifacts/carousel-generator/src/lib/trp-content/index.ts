@@ -42,9 +42,9 @@ const MON_FRI = [1, 5];
 function pad(n: number) { return String(n).padStart(2, "0"); }
 
 export function postDays(t: Post["t"]): number[] {
-  if (t === "face") return SUN;
-  if (t === "type" || t === "text") return WED;
-  return MON_FRI;
+  if (t === "face") return [5];
+  if (t === "type" || t === "text") return [1];
+  return [0, 3];
 }
 
 export function monthPosts(m: Month): DatedPost[] {
@@ -76,7 +76,7 @@ export function monthPosts(m: Month): DatedPost[] {
     const dow = new Date(`${date}T12:00:00`).getDay();
     const textOnly = p.t === "type" || p.t === "text";
     // Wednesday text only; Sunday Jill and Jane floating box; Monday split screen; Friday full bleed with a turquoise gradient.
-    const layout = p.layout ?? (textOnly ? 1 : p.t === "face" ? 4 : dow === 1 ? 2 : 3);
+    const layout = p.layout ?? (textOnly ? 1 : p.t === "face" ? 4 : dow === 0 ? 2 : 3);
     // Half the photo posts sit on black, half on white; Monday and Friday swap each week so both colours mix.
     const week = Math.floor((Number(date.slice(8)) - 1) / 7);
     const tone = p.tone ?? ((week + (dow === 5 ? 1 : 0) + (p.t === "face" ? 1 : 0)) % 2 === 0 ? "dark" : "light");
