@@ -243,6 +243,7 @@ import TrpMagnetLanding from "@/pages/trp-magnet-landing";
 import TrpMagnetDemo from "@/pages/trp-magnet-demo";
 import { MAGNET_DOCS } from "@/pages/trp-magnet-docs";
 import TrpSuite from "@/pages/trp-suite";
+import TrpFeed from "@/pages/trp-feed";
 import SocialsJillClient from "@/pages/socials-jill-client";
 import TenFreeTracker from "@/pages/ten-free-tracker";
 import Over50 from "@/pages/over50";
@@ -543,6 +544,7 @@ function AppContent() {
   const [isJillProp] = useRoute("/jillprop");
   const [isTrpCollab] = useRoute("/trpcollab");
   const [isTrpToolsPage] = useRoute("/trptoolspage");
+  const [isTrpFeed] = useRoute("/trpfeed");
   const [isTrpSuite] = useRoute("/trpmarketingsuite");
   const [isTrpFront] = useRoute("/trpsuite");
   const [isSocialsJillClient] = useRoute("/socialsjillclienttab");
@@ -874,6 +876,7 @@ function AppContent() {
   if (location === "/trpleadmagnetdemo") return <TrpMagnetDemo />;
   { const mSlug = MAGNET_DOCS.find((d) => d.slug && location === `/${d.slug}`)?.slug; if (mSlug) return <TrpMagnetLanding slug={mSlug} />; }
   if (isTrpFront) return <TrpSuite />;
+  if (isTrpFeed) return <TrpFeed />;
   if (isSocialsJillClient || isSocialsJillClientCaps) return <SocialsJillClient />;
   if (isSuitsCrm) return <SuitsCrmPage />;
   if (isClubPortal && clubParams?.token) {
