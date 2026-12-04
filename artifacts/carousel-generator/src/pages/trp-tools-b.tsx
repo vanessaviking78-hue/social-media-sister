@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LeadMagnetLibrary } from "./trp-magnet-library";
 import { ACCENT, BRAND, CopyBtn, Field, Graphic, INK, Pills, PrintBtn, Results, Select, WriteBtn, downloadText, esc, frame, useStore, useWriter, wrap, type Section } from "./trp-kit";
 
 /* ============ Website builder ============ */
@@ -369,7 +370,7 @@ const MAGNETS: Magnet[] = [
 ];
 
 export function LeadMagnetsTool() {
-  const [mode, setMode] = useState<"ready" | "builder">("ready");
+  const [mode, setMode] = useState<"library" | "ready" | "builder">("library");
   const [open, setOpen] = useState<Magnet | null>(null);
   const w = useWriter("magnet");
   const [f, setF] = useState({ topic: "", audience: "Employers", format: "Checklist", points: "", replyWord: "FREE" });
@@ -379,8 +380,10 @@ export function LeadMagnetsTool() {
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Lead magnets</h2>
       <p className="muted noprint">Free downloads that earn a conversation. People comment the reply word, you send the download in a message and invite them to a chat. Print any of them as a PDF.</p>
-      <Pills<"ready" | "builder"> value={mode} onChange={setMode} items={[{ id: "ready", label: "Ready made" }, { id: "builder", label: "Magnet builder" }]} />
-      {mode === "ready" ? (
+      <Pills<"library" | "ready" | "builder"> value={mode} onChange={setMode} items={[{ id: "library", label: "The 20 documents" }, { id: "ready", label: "Ready made" }, { id: "builder", label: "Magnet builder" }]} />
+      {mode === "library" ? (
+        <LeadMagnetLibrary />
+      ) : mode === "ready" ? (
         <div className="grid2">
           <div>
             {MAGNETS.map((m) => (
