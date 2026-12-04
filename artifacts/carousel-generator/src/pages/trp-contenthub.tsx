@@ -29,10 +29,13 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
   const [openId, setOpenId] = useState("");
   const [busy, setBusy] = useState("");
   const [dragId, setDragId] = useState("");
+  const [overDate, setOverDate] = useState("");
   const [mode, setMode] = useState<"month" | "calendar">("month");
 
   const month = MONTHS[mi];
-  const posts: View[] = useMemo(() => monthPosts(month).map((p) => withState(p, hub.state)), [mi, hub.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const everyPost: View[] = useMemo(() => MONTHS.flatMap((m) => monthPosts(m)).map((p) => withState(p, hub.state)), [hub.state]);
+  // Posts shown in a month are the ones whose date falls in it, so a post dragged into another month follows its date.
+  const posts: View[] = useMemo(() => everyPost.filter((p) => p.date.slice(0, 7) === `${YEAR}-${pad(month.n)}`), [everyPost, mi]); // eslint-disable-line react-hooks/exhaustive-deps
   const allCount = 12 * 16;
   const scheduledTotal = Object.values(hub.state.sched).filter((s) => s.status === "scheduled").length;
   const scheduledMonth = posts.filter((p) => p.sched?.status === "scheduled").length;
@@ -68,7 +71,7 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
   };
 
   const moveTo = (id: string, date: string) => {
-    const p = posts.find((x) => x.id === id);
+    const p = everyPost.find((x) => x.id === id);
     if (!p || p.date === date) return;
     const cur = defaults(p);
     const keep = cur.status === "scheduled" && p.t !== "calendar";
@@ -123,18 +126,21 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
     const sch = p.sched?.status === "scheduled";
     const needs = (p.t === "face" || p.t === "photo") && !p.photo;
     return (
-      <button
+      <div
         key={p.id}
+        role="button"
+        tabIndex={0}
         draggable
-        onDragStart={() => setDragId(p.id)}
-        onDragEnd={() => setDragId("")}
+        onDragStart={(e) => { e.dataTransfer.setData("text/plain", p.id); e.dataTransfer.effectAllowed = "move"; setDragId(p.id); }}
+        onDragEnd={() => { setDragId(""); setOverDate(""); }}
         onClick={() => setOpenId(p.id)}
-        className="w-full text-left rounded-lg px-2 py-1.5 text-[11px] leading-tight font-bold mb-1"
+        onKeyDown={(e) => { if (e.key === "Enter") setOpenId(p.id); }}
+        className="w-full text-left rounded-lg px-2 py-1.5 text-[11px] leading-tight font-bold mb-1 cursor-grab active:cursor-grabbing select-none"
         style={sch ? { background: BRAND, border: `2px solid ${BRAND}`, color: "#000" } : { background: "#fff", border: "2px dashed #000", color: "#000" }}
       >
         <span className="block uppercase tracking-wider text-[9px] opacity-70">{sch ? "Scheduled" : TYPE_LABELS[p.t]}{needs ? " . needs photo" : ""}</span>
         {p.h.slice(0, 52)}{p.h.length > 52 ? "..." : ""}
-      </button>
+      </div>
     );
   };
 
@@ -160,7 +166,11 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
         {MONTHS.map((m, k) => {
           const n = monthPosts(m).filter((p) => hub.state.sched[p.id]?.status === "scheduled").length;
           return (
-            <button key={m.n} onClick={() => setMi(k)} className="rounded-full border-2 px-4 py-1.5 font-medium text-sm" style={mi === k ? { background: BRAND, borderColor: BRAND, color: "#000" } : { background: "#fff", borderColor: "#000", color: "#000" }}>
+            <button
+              key={m.n}
+              onClick={() => setMi(k)}
+              onDragOver={(e) => { if (dragId) { e.preventDefault(); setMi(k); } }}
+              className="rounded-full border-2 px-4 py-1.5 font-medium text-sm" style={mi === k ? { background: BRAND, borderColor: BRAND, color: "#000" } : { background: "#fff", borderColor: "#000", color: "#000" }}>
               {MONTH_SHORT[k]}{n > 0 ? ` ${n}` : ""}
             </button>
           );
@@ -185,17 +195,18 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
         {busy && <div className="w-full font-bold" style={{ color: ACCENT }}>{busy}. Keep this page open.</div>}
       </div>
 
-      <p className="text-sm text-black/70">Drag a post to a different day to move it, or click it to edit and schedule it. Default days are Monday, Wednesday, Friday and Sunday, with Sunday evening aimed at people planning their week.</p>
+      <p className="text-sm text-black/70">Drag a post to a different day to move it (hover over another month at the top to carry it there), or click it to edit and schedule it. Default days are Monday, Wednesday, Friday and Sunday, with Sunday evening aimed at people planning their week.</p>
 
       <div className="hidden md:grid grid-cols-7 gap-1">
         {WEEK.map((w) => <div key={w} className="text-center text-xs font-medium uppercase tracking-widest py-1">{w}</div>)}
         {cells.map((date, k) => (
           <div
             key={k}
-            onDragOver={(e) => { if (date) e.preventDefault(); }}
-            onDrop={() => { if (date && dragId) moveTo(dragId, date); setDragId(""); }}
+            onDragOver={(e) => { if (date) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (overDate !== date) setOverDate(date); } }}
+            onDragLeave={() => setOverDate((o) => (o === date ? "" : o))}
+            onDrop={(e) => { e.preventDefault(); const id = dragId || e.dataTransfer.getData("text/plain"); if (date && id) moveTo(id, date); setDragId(""); setOverDate(""); }}
             className="min-h-[112px] rounded-lg p-1.5"
-            style={{ background: date ? "#fff" : "#f6f6f6", border: date ? "2px solid #000" : "2px solid transparent" }}
+            style={{ background: date ? (overDate === date ? "#bfe6e3" : "#fff") : "#f6f6f6", border: date ? "2px solid #000" : "2px solid transparent" }}
           >
             {date && <div className="text-xs font-medium mb-1" style={{ color: ACCENT }}>{Number(date.slice(8))}</div>}
             {date && (byDate.get(date) ?? []).map(card)}
