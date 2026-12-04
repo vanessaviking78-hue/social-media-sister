@@ -1,3 +1,4 @@
+import TrpLinks from "@/components/trp-links";
 // cybersuite.com/trpcontract: the friendly referral and partnership agreement between Vanessa and Jill (TRP).
 // Cyber Suite branding: white page, black type, hot pink, League Spartan, large.
 const PINK = "#ff1f8e";
@@ -307,6 +308,7 @@ export default function TrpContract() {
         ))}
       </div>
       <footer>
+        <TrpLinks />
         <div className="rule" aria-hidden="true" />
         &copy; 2026 Very Vanessa Media Group Ltd. All rights reserved.
       </footer>

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MONTHS, YEAR, buildCaption, monthPosts } from "@/lib/trp-content";
 import { MONTH_SHORT, renderToBlob, withState, type HubState } from "@/lib/trp-hub";
+import TrpLinks from "@/components/trp-links";
 
 const BASE = import.meta.env.BASE_URL;
 const GREEN = "#2a7f77";
@@ -64,6 +65,7 @@ export default function TrpFeed() {
         <div className="grid grid-cols-3 gap-[2px]">
           {posts.map((p) => <Tile key={p.id} p={p} onOpen={() => setOpenId(p.id)} />)}
         </div>
+        <TrpLinks />
         <p className="text-center text-xs py-8 px-4" style={{ color: "#3f4a49" }}>© 2026 Very Vanessa Media Group Ltd. All rights reserved.</p>
       </div>
 

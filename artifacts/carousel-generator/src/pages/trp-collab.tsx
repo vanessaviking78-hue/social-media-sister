@@ -1,3 +1,4 @@
+import { trpLinksHtml } from "@/components/trp-links";
 // cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRP), TRP branding to match /trpsuite: faint turquoise page, square tiles, Italiana and Poppins.
 
 const CSS = `
@@ -254,6 +255,7 @@ const HTML = `<header class="hero">
   </div>
 </section>
 <footer>
+  ${trpLinksHtml()}
   <div class="rule" aria-hidden="true"></div>
   &copy; 2026 Very Vanessa Media Group Ltd. All rights reserved.
 </footer>`;

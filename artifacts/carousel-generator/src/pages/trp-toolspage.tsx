@@ -1,3 +1,4 @@
+import TrpLinks from "@/components/trp-links";
 // cybersuite.com/trptoolspage: a plain list of everything built for Tailored Recruitment Partners (TRP), in the order to explain it.
 // Cyber Suite branding: white page, black type, hot pink, League Spartan, large.
 const PINK = "#ff1f8e";
@@ -157,6 +158,7 @@ export default function TrpToolsPage() {
         </div>
       </section>
       <footer>
+        <TrpLinks />
         <div className="rule" aria-hidden="true" />
         &copy; 2026 Very Vanessa Media Group Ltd. All rights reserved.
       </footer>

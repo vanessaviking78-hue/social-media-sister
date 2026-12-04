@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import TrpLinks from "@/components/trp-links";
 
 const BASE = import.meta.env.BASE_URL;
 // BRAND is the logo teal (fills, borders). ACCENT is a deeper shade of it so text reads on white.
@@ -38,6 +39,7 @@ export default function TailoredHome() {
           <p className="mt-2 text-black/70">The questions and photo upload for Tailored Recruitment Partners. Send her this link: /tailoredform</p>
         </Link>
       </div>
+      <TrpLinks />
       <footer className="text-center text-xs text-black/50 py-6">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
     </div>
   );

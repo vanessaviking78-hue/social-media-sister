@@ -8,6 +8,7 @@ import ReelMaker from "./trp-reel";
 import PostBank from "./trp-postbank";
 import { TABS } from "./trp-marketing-suite";
 import { PAGE, TILE, TILE_LINE } from "./trp-kit";
+import TrpLinks from "@/components/trp-links";
 
 // cybersuite.com/trpsuite : the front door for Tailored Recruitment Partners (TRP).
 // Front page, then Marketing Suite or Content Creation Suite, then Design Suite or Content Hub.
@@ -70,6 +71,7 @@ function TrpSuiteInner() {
           <div style={{ width: "min(88vw, 900px)", height: 6, background: BRAND, borderRadius: 3, marginTop: 34 }} />
           <span className="mt-10 rounded-full px-10 py-3 font-medium text-lg text-black" style={{ background: BRAND, fontFamily: HEAD }}>Enter</span>
         </button>
+        <TrpLinks />
         <footer className="text-center text-xs text-black/50 py-6">{FOOT}</footer>
       </div>
     );
@@ -99,6 +101,7 @@ function TrpSuiteInner() {
             <button onClick={() => go("create")} className="mt-10 self-start rounded-full border-[3px] border-black bg-white px-8 py-3 font-medium text-lg hover:bg-black hover:text-white" style={{ fontFamily: HEAD }}>Open Content Creation Suite</button>
           </div>
         </div>
+        <TrpLinks />
         <footer className="text-center text-xs text-black/50 py-5">{FOOT}</footer>
       </div>
     );
@@ -123,6 +126,7 @@ function TrpSuiteInner() {
             </button>
           ))}
         </div>
+        <TrpLinks />
         <footer className="text-center text-xs text-black/50 py-5">{FOOT}</footer>
       </div>
     );
@@ -150,7 +154,8 @@ function TrpSuiteInner() {
           <ContentHub hub={hub} onOpenDesign={(id) => { setDesignStart(id); go("design"); }} />
         )}
       </div>
-      <footer className="text-center text-xs text-black/50 py-6">{FOOT}</footer>
+      <TrpLinks />
+        <footer className="text-center text-xs text-black/50 py-6">{FOOT}</footer>
     </div>
   );
 }

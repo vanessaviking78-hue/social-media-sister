@@ -4,6 +4,7 @@ import { ACCENT, BASE, BRAND, CopyBtn, Field, Graphic, INK, PAGE, Results, TILE,
 import { BoardroomTool, CvTool, DownloadsTool, EmployeeTool, InterviewTool, MatchTool, NewsletterTool } from "./trp-tools-a";
 import PipelineTool from "./trp-pipeline";
 import { EmailHowToTool, LeadMagnetHowToTool, LeadMagnetsTool, SocialTipsTool, WebsiteTool, WhatsAppCampaignTool, WhatsAppConnectTool } from "./trp-tools-b";
+import TrpLinks from "@/components/trp-links";
 
 
 // cybersuite.com/trpmarketingsuite : the marketing tools for Tailored Recruitment Partners (TRP).
@@ -644,6 +645,7 @@ export default function TrpMarketingSuite() {
         {tab === "report" && <ReportTool />}
       </div>
       <footer className="noprint" style={{ textAlign: "center", fontSize: 12, padding: "22px 0", fontWeight: 700 }}>
+        <TrpLinks />
         <div className="bar" style={{ marginBottom: 18 }} />
         &copy; 2026 Very Vanessa Media Group Ltd. All rights reserved.
       </footer>

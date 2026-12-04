@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import TrpLinks from "@/components/trp-links";
 
 const BASE = import.meta.env.BASE_URL;
 const ACCENT = "#2a7f77";
@@ -152,6 +153,7 @@ export default function TrpForm() {
             )}
           </div>
         </section>
+        <TrpLinks />
         <footer className="text-center text-xs text-black/50 pt-6">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
       </div>
       <div className="fixed bottom-0 inset-x-0 bg-white border-t-[3px] border-black p-3 flex justify-center">
