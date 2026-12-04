@@ -75,6 +75,13 @@ async function candidateWabaIds(): Promise<string[]> {
       if (g.scope === "whatsapp_business_management" || g.scope === "whatsapp_business_messaging") for (const id of g.target_ids || []) if (!ids.includes(id)) ids.push(id);
     }
   } catch { /* fall through with what we have */ }
+  const biz = (process.env.WHATSAPP_BUSINESS_ID || "1186546788819709").trim();
+  for (const edge of ["owned_whatsapp_business_accounts", "client_whatsapp_business_accounts"]) {
+    try {
+      const r = await graphGet(`${biz}/${edge}?fields=id,name&limit=25`);
+      for (const w of (r.data?.data as { id: string }[] | undefined) || []) if (!ids.includes(w.id)) ids.push(w.id);
+    } catch { /* keep going */ }
+  }
   return ids;
 }
 
