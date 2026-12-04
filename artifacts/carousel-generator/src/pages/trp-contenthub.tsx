@@ -164,14 +164,13 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
       </div>
       <div className="flex flex-wrap gap-2">
         {MONTHS.map((m, k) => {
-          const n = monthPosts(m).filter((p) => hub.state.sched[p.id]?.status === "scheduled").length;
           return (
             <button
               key={m.n}
               onClick={() => setMi(k)}
               onDragOver={(e) => { if (dragId) { e.preventDefault(); setMi(k); } }}
               className="rounded-full border-2 px-4 py-1.5 font-medium text-sm" style={mi === k ? { background: BRAND, borderColor: BRAND, color: "#000" } : { background: "#fff", borderColor: "#000", color: "#000" }}>
-              {MONTH_SHORT[k]}{n > 0 ? ` ${n}` : ""}
+              {MONTH_SHORT[k]}
             </button>
           );
         })}
