@@ -239,6 +239,7 @@ import JillProp from "@/pages/jill-prop";
 import TrpCollab from "@/pages/trp-collab";
 import TrpMarketingSuite from "@/pages/trp-marketing-suite";
 import TrpMagnetLanding from "@/pages/trp-magnet-landing";
+import TrpMagnetDemo from "@/pages/trp-magnet-demo";
 import { MAGNET_DOCS } from "@/pages/trp-magnet-docs";
 import TrpSuite from "@/pages/trp-suite";
 import SocialsJillClient from "@/pages/socials-jill-client";
@@ -867,6 +868,7 @@ function AppContent() {
   if (isJillProp) return <JillProp />;
   if (isTrpCollab) return <TrpCollab />;
   if (isTrpSuite) return <TrpMarketingSuite />;
+  if (location === "/trpleadmagnetdemo") return <TrpMagnetDemo />;
   { const mSlug = MAGNET_DOCS.find((d) => d.slug && location === `/${d.slug}`)?.slug; if (mSlug) return <TrpMagnetLanding slug={mSlug} />; }
   if (isTrpFront) return <TrpSuite />;
   if (isSocialsJillClient || isSocialsJillClientCaps) return <SocialsJillClient />;

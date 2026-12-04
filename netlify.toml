@@ -373,3 +373,7 @@
 [[edge_functions]]
   path = "/15-interview-questions"
   function = "trp-magnet-og"
+
+[[edge_functions]]
+  path = "/trpleadmagnetdemo"
+  function = "trp-magnet-og"
