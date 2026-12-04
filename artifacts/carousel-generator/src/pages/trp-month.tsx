@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { MONTHS, YEAR, buildCaption, monthPosts, tagsFor, type DatedPost } from "@/lib/trp-content";
 import { MONTH_SHORT, uploadPhoto, withState, type BankItem, type HubState, type Sched } from "@/lib/trp-hub";
 import { LAYOUT_NAMES, LH, LW, renderSet, renderCover, type LayoutInput } from "@/lib/trp-layouts";
-import { canvasToBlob, loadFonts, loadImage } from "@/lib/trp-render";
+import { canvasToBlob, loadFonts, loadImage, postHasPhoto } from "@/lib/trp-render";
 import { getLogo } from "@/lib/trp-hub";
 import { generate, useStore } from "./trp-kit";
 import type { BankPost } from "./trp-postbank";
@@ -173,6 +173,48 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
     } finally { setBusy(""); }
   };
 
+  const textOnlyYear = async () => {
+    if (!window.confirm("Make every text only post for the whole year (all months, face and photo posts left blank)? This takes a while. Keep this page open.")) return;
+    try {
+      for (const m of MONTHS) {
+        const all: View[] = monthPosts(m).map((p) => withState(p, hub.state));
+        const mine = all.filter((p) => !postHasPhoto(p.t));
+        let work = mine.map((p) => ({ ...p, layout: 1 as const, photo: undefined as string | undefined }));
+        const need = work.filter((p) => !p.slides || p.slides.length < 5);
+        for (let c = 0; c < need.length; c += 4) {
+          const chunk = need.slice(c, c + 4);
+          setBusy(`${m.name}: writing captions ${Math.floor(c / 4) + 1} of ${Math.ceil(need.length / 4)}`);
+          const list = chunk.map((p) => ({ n: p.idx + 1, hook: p.h, audience: p.a, word: p.w }));
+          const rows = await generate("trpmonth", { theme: m.theme, posts: JSON.stringify(list) });
+          for (const sec of rows) {
+            const n = Number(sec.title);
+            const parts = sec.text.split("§").map((x) => x.trim());
+            const t = work.find((x) => x.idx + 1 === n);
+            if (!t || parts.length < 7) continue;
+            Object.assign(t, { c: parts[0], q: parts[1], slides: parts.slice(2, 7), tags: tagsFor(t.a, m.n * 16 + t.idx) });
+          }
+        }
+        work = work.filter((p) => p.slides && p.slides.length >= 5);
+        for (let k = 0; k < work.length; k++) {
+          setBusy(`${m.name}: saving ${k + 1} of ${work.length}`);
+          const p = work[k];
+          const a = await scheduleAssets(p);
+          hub.setState((st) => {
+            const cur = st.sched[p.id] ?? { date: p.date, time: "08:30", platforms: ["facebook", "instagram", "linkedin"], status: "planned" as const, img: "", at: "" };
+            return {
+              ...st,
+              edits: { ...st.edits, [p.id]: { ...(st.edits[p.id] ?? {}), layout: 1, c: p.c, q: p.q, slides: p.slides, tags: p.tags } },
+              sched: { ...st.sched, [p.id]: { ...cur, date: p.date, status: "scheduled", img: a.imgs[0], imgs: a.imgs, story: a.story, at: new Date().toISOString() } },
+            };
+          });
+        }
+      }
+      toast.success("Every text only post for the year is saved");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Something stopped it. Press the button again to carry on.");
+    } finally { setBusy(""); }
+  };
+
   const parked = useStore<BankPost[]>("postbank", []);
   const park = async (p: View) => {
     if (!p.slides || p.slides.length < 5) { toast.error("Write the captions first"); return; }
@@ -208,6 +250,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           <button disabled={!!busy} onClick={autoImages} className="rounded-full px-5 py-2 text-sm font-medium bg-white disabled:opacity-40" style={line}>Suggest photos</button>
           <button disabled={!!busy} onClick={() => void writeAll()} className="rounded-full px-5 py-2 text-sm font-medium disabled:opacity-40" style={{ background: BRAND }}>Write all captions</button>
+          <button disabled={!!busy} onClick={() => void textOnlyYear()} className="rounded-full px-5 py-2 text-sm font-medium bg-white disabled:opacity-40" style={line}>Text only: whole year</button>
           <button disabled={!!busy} onClick={() => void scheduleMonth()} className="rounded-full px-6 py-2 text-sm font-medium disabled:opacity-40" style={{ background: YELLOW }}>Schedule {month.name}</button>
         </div>
         {busy && <div className="w-full text-sm" style={{ color: ACCENT }}>{busy}. Keep this page open.</div>}
