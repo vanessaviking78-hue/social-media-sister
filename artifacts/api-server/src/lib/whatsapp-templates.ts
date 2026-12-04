@@ -23,10 +23,10 @@ export const TEMPLATES: TemplateDef[] = [
   { name: "photos_needed", group: "Content", category: "UTILITY", body: "Hi {{1}}, I need some new photos from you to complete this month's posts. Please upload them to your portal." },
 
   // Onboarding
-  { name: "welcome_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, please complete your welcome form so I can set up your content. Here is the link: {{2}} Thank you.", detailLabel: "Link to the form", detailExample: "thecybersuite.com/welcome" },
-  { name: "font_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, please choose the font for your posts using this form: {{2}} Thank you.", detailLabel: "Link to the font form", detailExample: "thecybersuite.com/fontlab-form" },
-  { name: "treatments_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, please confirm which treatments you offer using this form: {{2}} Thank you.", detailLabel: "Link to the treatments form", detailExample: "thecybersuite.com/treatments-form" },
-  { name: "connect_instagram", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, your Instagram account still needs to be connected so I can post for you. Please connect it here: {{2}} Thank you.", detailLabel: "Link to connect Instagram", detailExample: "thecybersuite.com/connect" },
+  { name: "welcome_form", group: "Onboarding", category: "MARKETING", body: "Hi {{1}}, your welcome form is still outstanding. Please complete it using the button below. Thank you." }, // Button opens thecybersuite.com/welcome
+  { name: "font_form", group: "Onboarding", category: "MARKETING", body: "Hi {{1}}, please choose the font for your posts using the button below. Thank you." }, // Button opens thecybersuite.com/fontlab-form
+  { name: "treatments_form", group: "Onboarding", category: "MARKETING", body: "Hi {{1}}, please confirm which treatments you offer using the button below. Thank you." }, // Button opens thecybersuite.com/treatments-form
+  { name: "connect_instagram", group: "Onboarding", category: "MARKETING", body: "Hi {{1}}, your Instagram account still needs to be connected so I can post for you. Please use the button below. Thank you." }, // Button opens thecybersuite.com/connect
   { name: "form_reminder", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, I am just waiting on your form so I can carry on with your content. It takes two minutes." },
 
   // Money
@@ -39,8 +39,8 @@ export const TEMPLATES: TemplateDef[] = [
   // Relationship
   { name: "call_booked", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your call with me is booked for {{2}}. Please reply if you need to change it.", detailLabel: "Day and time", detailExample: "Tuesday at 2pm" },
   { name: "call_reminder", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, a reminder that your call with me is {{2}}. Please reply if you need to change it.", detailLabel: "Day and time", detailExample: "tomorrow at 2pm" },
-  { name: "report_ready", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your monthly report is ready. You can read it here: {{2}} Thank you.", detailLabel: "Link to the report", detailExample: "thecybersuite.com/report" },
-  { name: "milestone", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your Instagram account has reached {{2}} this month. The detail is in your monthly report.", detailLabel: "The milestone", detailExample: "1,000 followers" },
+  { name: "report_ready", group: "Relationship", category: "MARKETING", body: "Hi {{1}}, your monthly report is ready. You can read it using the button below. Thank you." }, // Button opens thecybersuite.com/report
+  { name: "milestone", group: "Relationship", category: "MARKETING", body: "Hi {{1}}, your Instagram account has reached {{2}} this month. The detail is in your monthly report.", detailLabel: "The milestone", detailExample: "1,000 followers" },
 
   // Sales (Marketing category, only for clients who have opted in)
   { name: "sales_new_offer", group: "Sales", category: "MARKETING", body: "Hi {{1}}, I have something new I think you will like: {{2}}. Reply YES and I will send you the details.", detailLabel: "The offer in a line", detailExample: "a full month of posts and stories for one low price" },
