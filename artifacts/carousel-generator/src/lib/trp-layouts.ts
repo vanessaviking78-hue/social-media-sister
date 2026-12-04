@@ -94,7 +94,7 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
     if (bg) cover(ctx, bg, 0, 0, LW, LH); else { ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH); }
     const f = fitText(ctx, p.h.toUpperCase(), HEAD, 400, 860, 760, 130, 52, 1.1);
     const total = f.lines.length * f.size * f.lh;
-    ctx.fillStyle = INK; block(ctx, f, LW / 2, 190 + (760 - total) / 2, "center");
+    ctx.fillStyle = "#ffffff"; block(ctx, f, LW / 2, 190 + (760 - total) / 2, "center");
     if (rect) { const lw = 300, lh = Math.round(lw * rect.height / rect.width); ctx.drawImage(rect, (LW - lw) / 2, LH - 70 - lh, lw, lh); }
   } else if (p.layout === 2) {
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, LW, LH);
@@ -150,9 +150,9 @@ export function renderSlide(text: string, n: number, total: number, logo: HTMLIm
     const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [text];
     const f = fitText(ctx, sentences.join("\n\n"), BODY, 400, 860, 800, 50, 32, 1.5);
     const th = f.lines.length * f.size * f.lh;
-    ctx.fillStyle = INK; block(ctx, f, 110, 230 + (800 - th) / 2, "left");
-    ctx.fillStyle = TEAL; ctx.fillRect(110, 1140, 70, 4);
-    wordmark(ctx, DEEP, 1262);
+    ctx.fillStyle = "#ffffff"; block(ctx, f, 110, 230 + (800 - th) / 2, "left");
+    ctx.fillStyle = "#f5c746"; ctx.fillRect(110, 1140, 70, 4);
+    wordmark(ctx, "#ffffff", 1262);
     return cv;
   }
   const dark = tone === "dark";
