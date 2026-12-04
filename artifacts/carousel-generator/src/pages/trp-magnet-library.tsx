@@ -87,7 +87,7 @@ export function LeadMagnetLibrary() {
       {open ? (
         <div>
           <div className="noprint" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 14px" }}>
-            <button className="btn ghost" onClick={() => setOpen(null)}>All 20 documents</button>
+            <button className="btn ghost" onClick={() => setOpen(null)}>All lead magnets</button>
             <PrintBtn label="Print or save as PDF" />
             <CopyBtn text={promo(open)} label="Copy promo post" />
           </div>

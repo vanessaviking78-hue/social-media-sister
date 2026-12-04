@@ -380,7 +380,7 @@ export function LeadMagnetsTool() {
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Lead magnets</h2>
       <p className="muted noprint">Free downloads that earn a conversation. People comment the reply word, you send the download in a message and invite them to a chat. Print any of them as a PDF.</p>
-      <Pills<"library" | "ready" | "builder"> value={mode} onChange={setMode} items={[{ id: "library", label: "The 20 documents" }, { id: "ready", label: "Ready made" }, { id: "builder", label: "Magnet builder" }]} />
+      <Pills<"library" | "ready" | "builder"> value={mode} onChange={setMode} items={[{ id: "library", label: "LEAD MAGNETS" }, { id: "ready", label: "Ready made" }, { id: "builder", label: "Magnet builder" }]} />
       {mode === "library" ? (
         <LeadMagnetLibrary />
       ) : mode === "ready" ? (
