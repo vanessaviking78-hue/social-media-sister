@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MONTHS, YEAR, buildCaption, monthPosts, type DatedPost } from "@/lib/trp-content";
 import { MONTH_SHORT, PLATFORM_LABELS, TYPE_LABELS, downloadBlob, renderToBlob, uploadPhoto, withState, type BankItem, type HubState, type Sched } from "@/lib/trp-hub";
@@ -18,6 +18,22 @@ type View = DatedPost & { sched?: Sched; photo?: string };
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const pad = (n: number) => String(n).padStart(2, "0");
+
+const thumbCache = new Map<string, Promise<string>>();
+function PostThumb({ p }: { p: View }) {
+  const key = `${p.id}|${p.h}|${p.photo ?? ""}|${JSON.stringify(p)}`.slice(0, 4000);
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let live = true;
+    let pr = thumbCache.get(key);
+    if (!pr) { pr = renderToBlob(p).then((b) => URL.createObjectURL(b)); thumbCache.set(key, pr); }
+    pr.then((u) => { if (live) setUrl(u); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return url
+    ? <img src={url} alt="" draggable={false} className="block w-full rounded-md mb-1" style={{ aspectRatio: "4 / 5", objectFit: "cover", border: "1px solid #bfe6e3" }} />
+    : <div className="w-full rounded-md mb-1" style={{ aspectRatio: "4 / 5", background: "#e9f7f6" }} />;
+}
 
 function prettyDate(iso: string) {
   const d = new Date(`${iso}T12:00:00`);
@@ -138,6 +154,7 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
         className="w-full text-left rounded-lg px-2 py-1.5 text-[11px] leading-tight font-bold mb-1 cursor-grab active:cursor-grabbing select-none"
         style={sch ? { background: BRAND, border: `2px solid ${BRAND}`, color: "#000" } : { background: "#fff", border: "2px dashed #000", color: "#000" }}
       >
+        <PostThumb p={p} />
         <span className="block uppercase tracking-wider text-[9px] opacity-70">{sch ? "Scheduled" : TYPE_LABELS[p.t]}{needs ? " . needs photo" : ""}</span>
         {p.h.slice(0, 52)}{p.h.length > 52 ? "..." : ""}
       </div>
