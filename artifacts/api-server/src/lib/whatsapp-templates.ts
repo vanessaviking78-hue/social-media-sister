@@ -16,31 +16,31 @@ export const TEMPLATES: TemplateDef[] = [
   // Content
   { name: "posts_ready", group: "Content", category: "UTILITY", body: "Hi {{1}}, your posts are ready for you to look over and approve. Pop into your portal when you have a minute." },
   { name: "photos_ready", group: "Content", category: "UTILITY", body: "Hi {{1}}, your new photos are ready for you to review in your portal." },
-  { name: "stories_ready", group: "Content", category: "UTILITY", body: "Hi {{1}}, your stories are ready and waiting in your portal. Have a look when you can and tell me if anything needs a tweak." },
-  { name: "reels_ready", group: "Content", category: "UTILITY", body: "Hi {{1}}, your reels are ready for you to watch in your portal. Give them a once over and let me know what you think." },
-  { name: "month_live", group: "Content", category: "UTILITY", body: "Hi {{1}}, your content is scheduled and your month is all lined up. Nothing more needed from you, I will keep an eye on it." },
-  { name: "approval_reminder", group: "Content", category: "UTILITY", body: "Hi {{1}}, I am holding your posts until you have had a look. Once you approve them I can get them scheduled." },
-  { name: "photos_needed", group: "Content", category: "UTILITY", body: "Hi {{1}}, I am running low on photos of you and your clinic for this month. A few new ones would make a big difference to your posts." },
+  { name: "stories_ready", group: "Content", category: "UTILITY", body: "Hi {{1}}, your stories are ready in your portal for you to review and approve." },
+  { name: "reels_ready", group: "Content", category: "UTILITY", body: "Hi {{1}}, your reels are ready in your portal for you to review and approve." },
+  { name: "month_live", group: "Content", category: "UTILITY", body: "Hi {{1}}, your content for this month is now scheduled. No action is needed from you." },
+  { name: "approval_reminder", group: "Content", category: "UTILITY", body: "Hi {{1}}, your posts are waiting for your approval in your portal. They will be scheduled once you approve them." },
+  { name: "photos_needed", group: "Content", category: "UTILITY", body: "Hi {{1}}, I need some new photos from you to complete this month's posts. Please upload them to your portal." },
 
   // Onboarding
-  { name: "welcome_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, welcome aboard. Your welcome form is the first thing I need, it is what makes your posts sound like you. Here it is: {{2}} Thank you.", detailLabel: "Link to the form", detailExample: "thecybersuite.com/welcome" },
-  { name: "font_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, one tiny job for you. Pick the font you would like for your posts here: {{2}} Go with your gut, it is hard to get this one wrong.", detailLabel: "Link to the font form", detailExample: "thecybersuite.com/fontlab-form" },
-  { name: "treatments_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, I need to know which treatments you offer so I only post about the ones you actually do. Tick them here: {{2}} It takes two minutes.", detailLabel: "Link to the treatments form", detailExample: "thecybersuite.com/treatments-form" },
-  { name: "connect_instagram", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, your Instagram still needs connecting so I can post for you. It takes a minute and you only do it once: {{2}} Thank you.", detailLabel: "Link to connect Instagram", detailExample: "thecybersuite.com/connect" },
+  { name: "welcome_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, please complete your welcome form so I can set up your content. Here is the link: {{2}} Thank you.", detailLabel: "Link to the form", detailExample: "thecybersuite.com/welcome" },
+  { name: "font_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, please choose the font for your posts using this form: {{2}} Thank you.", detailLabel: "Link to the font form", detailExample: "thecybersuite.com/fontlab-form" },
+  { name: "treatments_form", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, please confirm which treatments you offer using this form: {{2}} Thank you.", detailLabel: "Link to the treatments form", detailExample: "thecybersuite.com/treatments-form" },
+  { name: "connect_instagram", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, your Instagram account still needs to be connected so I can post for you. Please connect it here: {{2}} Thank you.", detailLabel: "Link to connect Instagram", detailExample: "thecybersuite.com/connect" },
   { name: "form_reminder", group: "Onboarding", category: "UTILITY", body: "Hi {{1}}, I am just waiting on your form so I can carry on with your content. It takes two minutes." },
 
   // Money
-  { name: "invoice_sent", group: "Money", category: "UTILITY", body: "Hi {{1}}, your invoice has just landed in your inbox. Shout if anything looks odd and I will sort it." },
+  { name: "invoice_sent", group: "Money", category: "UTILITY", body: "Hi {{1}}, your invoice has been sent to your email address." },
   { name: "invoice_reminder", group: "Money", category: "UTILITY", body: "Hi {{1}}, a gentle nudge that your invoice is due. Shout if anything is in the way and we will sort it." },
-  { name: "invoice_overdue", group: "Money", category: "UTILITY", body: "Hi {{1}}, your invoice is now overdue. If something has gone astray or you need a hand with it, just reply and we will get it sorted." },
-  { name: "payment_received", group: "Money", category: "UTILITY", body: "Hi {{1}}, your payment has arrived. Thank you, that is all done and dusted." },
-  { name: "standing_order_set", group: "Money", category: "UTILITY", body: "Hi {{1}}, I can see your standing order has been set up. Thank you, that makes my life much easier." },
+  { name: "invoice_overdue", group: "Money", category: "UTILITY", body: "Hi {{1}}, your invoice is now overdue. Please reply if you need any help with it." },
+  { name: "payment_received", group: "Money", category: "UTILITY", body: "Hi {{1}}, your payment has been received. Thank you." },
+  { name: "standing_order_set", group: "Money", category: "UTILITY", body: "Hi {{1}}, your standing order has been set up. Thank you." },
 
   // Relationship
-  { name: "call_booked", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your call with me is booked for {{2}}. Have a think about anything you want to cover and I will bring the rest.", detailLabel: "Day and time", detailExample: "Tuesday at 2pm" },
-  { name: "call_reminder", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, a quick reminder that we are speaking {{2}}. Reply if you need to move it.", detailLabel: "Day and time", detailExample: "tomorrow at 2pm" },
-  { name: "report_ready", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your monthly report is ready. It shows what worked, what did not and what we are doing next: {{2}} Have a read when you have a minute.", detailLabel: "Link to the report", detailExample: "thecybersuite.com/report" },
-  { name: "milestone", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, I wanted you to be the first to know that your Instagram has hit {{2}}. That is down to you showing up, well done.", detailLabel: "The milestone", detailExample: "1,000 followers" },
+  { name: "call_booked", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your call with me is booked for {{2}}. Please reply if you need to change it.", detailLabel: "Day and time", detailExample: "Tuesday at 2pm" },
+  { name: "call_reminder", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, a reminder that your call with me is {{2}}. Please reply if you need to change it.", detailLabel: "Day and time", detailExample: "tomorrow at 2pm" },
+  { name: "report_ready", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your monthly report is ready. You can read it here: {{2}} Thank you.", detailLabel: "Link to the report", detailExample: "thecybersuite.com/report" },
+  { name: "milestone", group: "Relationship", category: "UTILITY", body: "Hi {{1}}, your Instagram account has reached {{2}} this month. The detail is in your monthly report.", detailLabel: "The milestone", detailExample: "1,000 followers" },
 
   // Sales (Marketing category, only for clients who have opted in)
   { name: "sales_new_offer", group: "Sales", category: "MARKETING", body: "Hi {{1}}, I have something new I think you will like: {{2}}. Reply YES and I will send you the details.", detailLabel: "The offer in a line", detailExample: "a full month of posts and stories for one low price" },
