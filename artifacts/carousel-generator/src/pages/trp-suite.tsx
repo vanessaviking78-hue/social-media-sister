@@ -80,7 +80,7 @@ function TrpSuiteInner() {
               {TABS.map((t) => (
                 <Link key={t.id} href={`/trpmarketingsuite#${t.id}`} className="aspect-square rounded-2xl p-2.5 flex flex-col justify-between text-black hover:-translate-y-0.5 transition-transform" style={{ background: TILE, border: `1.5px solid ${TILE_LINE}`, boxShadow: "0 6px 14px -10px rgba(30,111,105,.4)" }}>
                   <span className="block h-1 w-5 rounded" style={{ background: BRAND }} />
-                  <span className="font-medium leading-tight" style={{ fontFamily: HEAD, fontSize: "clamp(11px, 1.15vw, 14px)" }}>{t.label}</span>
+                  <span className="flex-1 flex items-center font-bold leading-tight" style={{ fontFamily: "'Poppins', sans-serif", fontSize: "clamp(13px, 1.55vw, 19px)", letterSpacing: "-0.01em" }}>{t.label}</span>
                 </Link>
               ))}
             </div>
