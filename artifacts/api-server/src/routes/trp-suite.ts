@@ -80,12 +80,15 @@ router.post("/trp-suite/generate", async (req: Request, res: Response) => {
     const b = (req.body ?? {}) as { tool?: unknown; fields?: unknown };
     const job = buildJob(str(b.tool, 40), (b.fields ?? {}) as Record<string, unknown>);
     if (!job) { res.status(400).json({ error: "Unknown tool" }); return; }
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o",
-      temperature: 0.8,
-      response_format: { type: "json_object" },
-      messages: [{ role: "system", content: job.system }, { role: "user", content: job.user }],
-    });
+    const BAD = /(\bfluff|\bfaff|\bjourney\b|deep dive|\bdelve|\belevate|\btransform|\bunlock|game.?changer|\bleverage|\bseamless|\bbespoke|\btapestry|\bsynergy|\bholistic|cutting.edge|\bvibes\b|\bhack\b|\btale\b|biscuit|cuppa|tuesday|here.?s the thing|\bnot just\b|\bnot only\b|it.?s not [^.\n]{1,50}, it.?s|\bno [a-z]+, no [a-z]+|[\u2014\u2013])/i;
+    const messages: { role: "system" | "user" | "assistant"; content: string }[] = [{ role: "system", content: job.system }, { role: "user", content: job.user }];
+    let completion = await openai.chat.completions.create({ model: "gpt-4o", temperature: 0.8, response_format: { type: "json_object" }, messages });
+    const firstBad = (completion.choices[0]?.message?.content ?? "").match(BAD);
+    if (firstBad) {
+      messages.push({ role: "assistant", content: completion.choices[0]?.message?.content ?? "" });
+      messages.push({ role: "user", content: `Rewrite the whole answer in the same JSON shape without the phrase "${firstBad[0]}" or anything like it. Never use the banned words, em dashes or negative parallelism such as "not just X but Y". Keep everything else the same.` });
+      completion = await openai.chat.completions.create({ model: "gpt-4o", temperature: 0.7, response_format: { type: "json_object" }, messages });
+    }
     const raw = completion.choices[0]?.message?.content ?? "{}";
     const parsed = JSON.parse(raw) as { sections?: { title?: unknown; text?: unknown }[] };
     const sections = (parsed.sections ?? []).slice(0, 10).map((s, i) => ({
