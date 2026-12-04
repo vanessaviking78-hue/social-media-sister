@@ -71,7 +71,7 @@ const HTML = `<header class="hero">
     <span class="tag">Collaboration</span>
     <h1>Proposal for Collaboration</h1>
     <div class="logos"><img src="${import.meta.env.BASE_URL}tcs-logo-new.png" alt="The Cyber Suite"><span class="amp">&amp;</span><img src="${import.meta.env.BASE_URL}trp-logo.png" alt="Tailored Recruitment Partners"></div>
-    <p>Four content days, four posts a week, five stories a week and a podcast with your names on it. Written for Jill and Jane, so the people who need an honest recruiter can find one.</p>
+    <p>Four content days, four posts a week, five stories a week and a podcast called Hired and Fired. Written for Jill and Jane, so the people who need an honest recruiter can find one.</p>
     <p class="by">Prepared by Vanessa Wormald, Very Vanessa Media Group &middot; 3 December 2026</p>
   </div>
 </header>
@@ -225,7 +225,7 @@ const HTML = `<header class="hero">
     <h2>Built around <em>your year</em></h2>
     <p>You told me September to November and March to June are your strong months, and that July, August and December go quiet. I have planned the content days so the library is ready before each busy spell. Dates are suggestions for us to settle.</p>
     <div class="time">
-      <div class="step"><div class="when">January</div><p>Kick off, agree KPIs and the inbox choice, pick the podcast name. Content day one for brand photos and the first recordings. Posting starts.</p></div>
+      <div class="step"><div class="when">January</div><p>Kick off, agree KPIs and the inbox choice, and plan the first Hired and Fired episodes. Content day one for brand photos and the first recordings. Posting starts.</p></div>
       <div class="step"><div class="when">February</div><p>Content day two. YouTube channel set up and the first episodes released ahead of your March push.</p></div>
       <div class="step"><div class="when">April</div><p>Content day three, recorded in the middle of your busy season so the content is current and real.</p></div>
       <div class="step"><div class="when">September</div><p>Content day four, ahead of your strongest hiring months.</p></div>
@@ -238,7 +238,7 @@ const HTML = `<header class="hero">
     <h2>What happens <em>next</em></h2>
     <ul class="tick">
       <li>Jill and Jane read this and tell me what to change.</li>
-      <li>We agree the KPIs, the inbox option and the podcast name.</li>
+      <li>We agree the KPIs, the inbox option and the first Hired and Fired episodes.</li>
       <li>I book content day one and send the short list of things to bring.</li>
     </ul>
     <p class="closing">Let's blast the bollocks off this!</p>

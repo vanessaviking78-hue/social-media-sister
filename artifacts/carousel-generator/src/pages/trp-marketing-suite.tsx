@@ -19,7 +19,7 @@ export const TABS = [
   { id: "employee", label: "Employee of the month", blurb: "Award graphic and captions", group: "Write and post" },
   { id: "interview", label: "Interview with a.....", blurb: "A Q and A post series", group: "Write and post" },
   { id: "boardroom", label: "Funny stories from the boardroom", blurb: "Workplace stories with a punchline", group: "Write and post" },
-  { id: "podcast", label: "Podcast", blurb: "Plan an episode, make a week of content", group: "Write and post" },
+  { id: "podcast", label: "Hired and Fired", blurb: "Plan an episode, make a week of content", group: "Write and post" },
   { id: "cv", label: "CV writer", blurb: "Write, rewrite, tidy or health check a CV", group: "Candidates and employers" },
   { id: "match", label: "Employer and employee match up", blurb: "A quick quiz with a compatibility score", group: "Candidates and employers" },
   { id: "newsletter", label: "Newsletter creator", blurb: "Branded email newsletter in HTML", group: "Candidates and employers" },
