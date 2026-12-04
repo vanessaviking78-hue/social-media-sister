@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ACCENT, BASE, BRAND, CopyBtn, Field, Graphic, INK, PAGE, Results, TILE, TILE_LINE, YELLOW, frame, loadImg, useWriter, wrap, type Section } from "./trp-kit";
 import { BoardroomTool, CvTool, DownloadsTool, EmployeeTool, InterviewTool, MatchTool, NewsletterTool } from "./trp-tools-a";
+import PipelineTool from "./trp-pipeline";
 import { EmailHowToTool, LeadMagnetHowToTool, LeadMagnetsTool, SocialTipsTool, WebsiteTool, WhatsAppCampaignTool, WhatsAppConnectTool } from "./trp-tools-b";
 
 
@@ -31,6 +32,7 @@ export const TABS = [
   { id: "waconnect", label: "WhatsApp connection", blurb: "Click to chat link and quick replies", group: "WhatsApp" },
   { id: "wacampaign", label: "WhatsApp campaigns", blurb: "Broadcast messages that get replies", group: "WhatsApp" },
   { id: "season", label: "Hiring year", blurb: "The busy and quiet months", group: "Run the business" },
+  { id: "pipeline", label: "TRP Pipeline", blurb: "Followers and connections tagged as employers and candidates", group: "Run the business" },
   { id: "leads", label: "Employer leads", blurb: "A saved board of employer conversations", group: "Run the business" },
   { id: "scripts", label: "DM scripts", blurb: "Replies for the inbox and comments", group: "Run the business" },
   { id: "report", label: "Monthly report", blurb: "A one page report to print", group: "Run the business" },
@@ -635,6 +637,7 @@ export default function TrpMarketingSuite() {
         {tab === "waconnect" && <WhatsAppConnectTool />}
         {tab === "wacampaign" && <WhatsAppCampaignTool />}
         {tab === "season" && <SeasonTool />}
+        {tab === "pipeline" && <PipelineTool />}
         {tab === "leads" && <LeadsTool />}
         {tab === "scripts" && <ScriptsTool />}
         {tab === "report" && <ReportTool />}
