@@ -10,6 +10,7 @@ const line = { border: "1.5px solid #bfe6e3" } as const;
 export type BankPost = {
   id: string; title: string; imgs: string[]; story: string; caption: string;
   date: string; time: string; status: "parked" | "scheduled"; at: string;
+  reel?: { head: string; sub: string; box: "white" | "teal" | "dark"; photo: string; platforms: string[] };
 };
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
