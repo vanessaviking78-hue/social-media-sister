@@ -9,6 +9,12 @@ const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 const API = `${import.meta.env.BASE_URL}api`;
 
 type Saved = { phone: string; firstName: string };
+type WaTemplate = { name: string; body: string; group: string; category: "UTILITY" | "MARKETING"; detailLabel?: string };
+type TplRow = WaTemplate & { status: string; rejectedReason?: string };
+type TplState = { ready: boolean; error: string; templates: TplRow[]; custom: { name: string; status: string; category: string; body: string; rejectedReason?: string }[] };
+const GROUPS = ["Content", "Onboarding", "Money", "Relationship", "Sales"];
+const statusLabel = (s: string) => ({ APPROVED: "Approved", PENDING: "In review", REJECTED: "Rejected", PAUSED: "Paused", DISABLED: "Disabled", NOT_SUBMITTED: "Not submitted" } as Record<string, string>)[s] || s;
+const statusColour = (s: string) => (s === "APPROVED" ? "#0a8f3c" : s === "REJECTED" || s === "DISABLED" || s === "PAUSED" ? "#c00" : s === "PENDING" ? "#b36b00" : "#666");
 
 // 07123 456789 or +44 7123 456789 both become 447123456789, the form WhatsApp links need.
 export function waNumber(raw: string): string {
@@ -70,7 +76,12 @@ export default function ChasePage() {
   const [amount, setAmount] = useState("");
   const [invoiceLink, setInvoiceLink] = useState("");
   const [note, setNote] = useState("");
-  const [wa, setWa] = useState<{ configured: boolean; templates: { name: string; body: string }[]; optIn: Record<string, boolean> } | null>(null);
+  const [wa, setWa] = useState<{ configured: boolean; templates: WaTemplate[]; optIn: Record<string, boolean> } | null>(null);
+  const [waDetail, setWaDetail] = useState("");
+  const [tpl, setTpl] = useState<TplState | null>(null);
+  const [showTpl, setShowTpl] = useState(false);
+  const [tplBusy, setTplBusy] = useState(false);
+  const [custom, setCustom] = useState({ name: "", category: "UTILITY", body: "", example: "" });
   const [waTemplate, setWaTemplate] = useState("posts_ready");
   const [waBusy, setWaBusy] = useState(false);
   const [paste, setPaste] = useState("");
@@ -112,6 +123,32 @@ export default function ChasePage() {
   }, []);
   useEffect(() => { void loadWa(); }, [loadWa]);
 
+  const loadTpl = useCallback(async () => {
+    try {
+      const r = await fetch(`${API}/whatsapp/templates`, { headers: authHeaders() });
+      if (r.ok) setTpl(await r.json());
+    } catch { /* the panel just stays empty */ }
+  }, []);
+  useEffect(() => { void loadTpl(); }, [loadTpl]);
+
+  const submitTpl = async (payload: { names?: string[]; custom?: typeof custom }) => {
+    setTplBusy(true);
+    try {
+      const r = await fetch(`${API}/whatsapp/templates/submit`, { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not submit.");
+      const res = d.results as { name: string; ok: boolean; detail: string }[];
+      const bad = res.filter((x) => !x.ok).map((x) => `${x.name}: ${x.detail}`);
+      setNote(`Sent ${res.length - bad.length} of ${res.length} to Meta for review.${bad.length ? ` ${bad.join(" | ")}` : ""}`);
+      if (payload.custom && !bad.length) setCustom({ name: "", category: "UTILITY", body: "", example: "" });
+      await loadTpl();
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setTplBusy(false);
+    }
+  };
+
   const setOptIn = async (name: string, optIn: boolean) => {
     setWa((w) => (w ? { ...w, optIn: { ...w.optIn, [name.toLowerCase()]: optIn } } : w));
     try {
@@ -124,10 +161,14 @@ export default function ChasePage() {
 
   const sendAuto = async (names: string[]) => {
     if (!names.length) { setNote("Nobody is ticked as opted in yet."); return; }
+    const chosen = wa?.templates.find((t) => t.name === waTemplate);
+    const st = tpl?.templates.find((t) => t.name === waTemplate)?.status;
+    if (st && st !== "APPROVED") { setNote(`${waTemplate} is ${statusLabel(st).toLowerCase()} with Meta, so it cannot be sent yet.`); return; }
+    if (chosen?.detailLabel && !waDetail.trim()) { setNote(`Fill in "${chosen.detailLabel}" first.`); return; }
     if (!window.confirm(`Send "${waTemplate}" by WhatsApp to ${names.length} client${names.length === 1 ? "" : "s"}?`)) return;
     setWaBusy(true);
     try {
-      const r = await fetch(`${API}/whatsapp/send`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ template: waTemplate, clients: names }) });
+      const r = await fetch(`${API}/whatsapp/send`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ template: waTemplate, clients: names, detail: waDetail }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Could not send.");
       const res = d.results as { client: string; status: string; detail: string }[];
@@ -241,9 +282,24 @@ export default function ChasePage() {
               <div style={{ fontSize: 14 }}>Not connected yet. Once the WhatsApp details are added on Railway, this sends approved messages for you to every client ticked as opted in.</div>
             ) : (
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <select value={waTemplate} onChange={(e) => setWaTemplate(e.target.value)} style={{ ...field, minWidth: 200 }}>
-                  {wa.templates.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                <select value={waTemplate} onChange={(e) => setWaTemplate(e.target.value)} style={{ ...field, minWidth: 220 }}>
+                  {GROUPS.map((g) => (
+                    <optgroup key={g} label={g === "Sales" ? "Sales (marketing)" : g}>
+                      {wa.templates.filter((t) => t.group === g).map((t) => {
+                        const st = tpl?.templates.find((x) => x.name === t.name)?.status;
+                        return <option key={t.name} value={t.name}>{t.name}{st && st !== "APPROVED" ? ` (${statusLabel(st).toLowerCase()})` : ""}</option>;
+                      })}
+                    </optgroup>
+                  ))}
+                  {(tpl?.custom || []).length > 0 && (
+                    <optgroup label="Your own">
+                      {tpl!.custom.map((t) => <option key={t.name} value={t.name}>{t.name}{t.status !== "APPROVED" ? ` (${statusLabel(t.status).toLowerCase()})` : ""}</option>)}
+                    </optgroup>
+                  )}
                 </select>
+                {(wa.templates.find((t) => t.name === waTemplate)?.detailLabel || (tpl?.custom || []).some((t) => t.name === waTemplate && /\{\{2\}\}/.test(t.body))) && (
+                  <input value={waDetail} onChange={(e) => setWaDetail(e.target.value)} placeholder={wa.templates.find((t) => t.name === waTemplate)?.detailLabel || "Detail line"} style={{ ...field, flex: 1, minWidth: 220 }} />
+                )}
                 <button
                   disabled={waBusy}
                   onClick={() => void sendAuto(presets.map((p) => p.name).filter((n) => wa.optIn[n.toLowerCase()]))}
@@ -254,7 +310,71 @@ export default function ChasePage() {
                 <span style={{ fontSize: 13 }}>{Object.values(wa.optIn).filter(Boolean).length} opted in</span>
               </div>
             )}
-            {wa.configured && <div style={{ fontSize: 13, marginTop: 8 }}>{wa.templates.find((t) => t.name === waTemplate)?.body}</div>}
+            {wa.configured && <div style={{ fontSize: 13, marginTop: 8 }}>{wa.templates.find((t) => t.name === waTemplate)?.body || tpl?.custom.find((t) => t.name === waTemplate)?.body}</div>}
+            {wa.configured && wa.templates.find((t) => t.name === waTemplate)?.category === "MARKETING" && (
+              <div style={{ fontSize: 12, marginTop: 6, color: PINK, fontWeight: 700 }}>Sales message. It only goes to clients ticked OK to WhatsApp, and Meta charges more for these.</div>
+            )}
+
+            <div style={{ marginTop: 12 }}>
+              <button onClick={() => setShowTpl((v) => !v)} style={{ border: "2px solid #000", background: showTpl ? "#000" : "#fff", color: showTpl ? "#fff" : "#000", borderRadius: 999, padding: "6px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>
+                {showTpl ? "Hide my templates" : "My templates"}
+              </button>
+            </div>
+            {showTpl && (
+              <div style={{ marginTop: 12 }}>
+                {tpl?.error && <div style={{ fontSize: 13, color: "#c00", marginBottom: 8 }}>{tpl.error}</div>}
+                {!tpl?.ready && <div style={{ fontSize: 13, marginBottom: 8 }}>To manage templates here, WHATSAPP_WABA_ID needs adding on Railway.</div>}
+                {tpl?.ready && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+                    <button disabled={tplBusy} onClick={() => void submitTpl({ names: tpl.templates.filter((t) => t.status === "NOT_SUBMITTED").map((t) => t.name) })} style={{ border: `2px solid ${PINK}`, background: PINK, color: "#fff", borderRadius: 999, padding: "6px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>
+                      {tplBusy ? "Sending to Meta" : `Send all not yet submitted (${tpl.templates.filter((t) => t.status === "NOT_SUBMITTED").length})`}
+                    </button>
+                    <button disabled={tplBusy} onClick={() => void loadTpl()} style={{ border: "2px solid #000", background: "#fff", borderRadius: 999, padding: "6px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>Refresh status</button>
+                  </div>
+                )}
+                {tpl && GROUPS.map((g) => (
+                  <div key={g} style={{ marginBottom: 12 }}>
+                    <div style={{ fontWeight: 900, fontSize: 13, marginBottom: 4 }}>{g === "Sales" ? "Sales (marketing)" : g}</div>
+                    {tpl.templates.filter((t) => t.group === g).map((t) => (
+                      <div key={t.name} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 13, padding: "3px 0", borderTop: "1px solid #eee" }}>
+                        <span style={{ fontWeight: 800, minWidth: 150 }}>{t.name}</span>
+                        <span style={{ color: statusColour(t.status), fontWeight: 800, minWidth: 90 }}>{statusLabel(t.status)}</span>
+                        <span style={{ flex: 1, color: "#444" }}>{t.body}{t.rejectedReason ? ` (Meta says: ${t.rejectedReason})` : ""}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+                {tpl && tpl.custom.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ fontWeight: 900, fontSize: 13, marginBottom: 4 }}>Your own</div>
+                    {tpl.custom.map((t) => (
+                      <div key={t.name} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 13, padding: "3px 0", borderTop: "1px solid #eee" }}>
+                        <span style={{ fontWeight: 800, minWidth: 150 }}>{t.name}</span>
+                        <span style={{ color: statusColour(t.status), fontWeight: 800, minWidth: 90 }}>{statusLabel(t.status)}</span>
+                        <span style={{ flex: 1, color: "#444" }}>{t.body}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {tpl?.ready && (
+                  <div style={{ border: "2px dashed #000", borderRadius: 10, padding: 10 }}>
+                    <div style={{ fontWeight: 900, fontSize: 13, marginBottom: 6 }}>Write a new one</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+                      <input value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} placeholder="name_with_underscores" style={{ ...field, width: 200 }} />
+                      <select value={custom.category} onChange={(e) => setCustom({ ...custom, category: e.target.value })} style={field}>
+                        <option value="UTILITY">Utility (about work in progress)</option>
+                        <option value="MARKETING">Sales (marketing)</option>
+                      </select>
+                      <input value={custom.example} onChange={(e) => setCustom({ ...custom, example: e.target.value })} placeholder="Example for {{2}}, if you use it" style={{ ...field, flex: 1, minWidth: 200 }} />
+                    </div>
+                    <textarea value={custom.body} onChange={(e) => setCustom({ ...custom, body: e.target.value })} rows={3} placeholder="Hi {{1}}, ... Use {{1}} for her first name and {{2}} for a detail you type when you send. Do not start or end with a variable." style={{ ...field, width: "100%" }} />
+                    <button disabled={tplBusy || !custom.name.trim() || !custom.body.trim()} onClick={() => void submitTpl({ custom })} style={{ marginTop: 8, border: `2px solid ${PINK}`, background: PINK, color: "#fff", borderRadius: 999, padding: "6px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" }}>
+                      Send to Meta for review
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
