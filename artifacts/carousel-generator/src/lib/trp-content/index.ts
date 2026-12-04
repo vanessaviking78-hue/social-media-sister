@@ -33,10 +33,19 @@ const TAGS = {
 
 export type DatedPost = import("./types").Post & { id: string; month: number; idx: number; date: string };
 
-// Default days: Monday, Wednesday, Friday and Sunday (Sunday evening is peak job hunting time).
-const DEFAULT_DOW = [1, 3, 5, 0];
+// Weekly rhythm: Wednesday is text only (bold type and text thread posts), Sunday is Jill and Jane's face,
+// Monday and Friday are stock photo posts (every other design).
+const SUN = [0];
+const WED = [3];
+const MON_FRI = [1, 5];
 
 function pad(n: number) { return String(n).padStart(2, "0"); }
+
+export function postDays(t: Post["t"]): number[] {
+  if (t === "face") return SUN;
+  if (t === "type" || t === "text") return WED;
+  return MON_FRI;
+}
 
 export function monthPosts(m: Month): DatedPost[] {
   const days = new Date(YEAR, m.n, 0).getDate();
@@ -45,19 +54,30 @@ export function monthPosts(m: Month): DatedPost[] {
   m.posts.forEach((p, idx) => {
     if (p.pin) { const d = `${YEAR}-${p.pin}`; pinned.set(idx, d); taken.add(d); }
   });
-  const slots: string[] = [];
+  const free: { date: string; dow: number }[] = [];
   for (let d = 1; d <= days; d++) {
     const dow = new Date(YEAR, m.n - 1, d).getDay();
     const date = `${YEAR}-${pad(m.n)}-${pad(d)}`;
-    if (DEFAULT_DOW.includes(dow) && !taken.has(date)) slots.push(date);
+    if ([0, 1, 3, 5].includes(dow) && !taken.has(date)) free.push({ date, dow });
   }
-  let s = 0;
+  const dates = new Map<number, string>();
+  m.posts.forEach((p, idx) => {
+    if (pinned.has(idx)) return;
+    const i = free.findIndex((f) => postDays(p.t).includes(f.dow));
+    if (i >= 0) { dates.set(idx, free[i].date); free.splice(i, 1); }
+  });
+  m.posts.forEach((_, idx) => {
+    if (pinned.has(idx) || dates.has(idx)) return;
+    const f = free.shift();
+    if (f) dates.set(idx, f.date);
+  });
   return m.posts.map((p, idx) => ({
     ...p,
     id: `${pad(m.n)}-${pad(idx + 1)}`,
     month: m.n,
     idx,
-    date: pinned.get(idx) ?? slots[s++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`,
+    layout: p.layout ?? (p.t === "type" || p.t === "text" ? undefined : 3),
+    date: pinned.get(idx) ?? dates.get(idx) ?? `${YEAR}-${pad(m.n)}-${pad(days)}`,
   }));
 }
 
