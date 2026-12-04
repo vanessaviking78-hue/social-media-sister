@@ -307,6 +307,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/trptoolspage"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/socialsjillclienttab"
   function = "link-og"
 

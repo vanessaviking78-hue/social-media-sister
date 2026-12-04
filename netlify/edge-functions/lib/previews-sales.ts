@@ -14,6 +14,7 @@ export const SALES_PREVIEWS: { id: string; paths: string[]; title: string; desc:
     { id: "jillprop", paths: ["/jillprop"], title: "Social Media Strategy for small to medium enterprises, by Vanessa Wormald", desc: "Train Your Team, Done For You or your own Cyber Suite, with a free content day until 20 January. Social Media Sister, part of the Very Vanessa Media Group." },
     { id: "trpcollab", paths: ["/trpcollab"], title: "Proposal for Collaboration: The Cyber Suite and Tailored Recruitment Partners", desc: "Four content days, a podcast, four posts and five stories a week. A goodwill collaboration for Tailored Recruitment Partners, by Vanessa Wormald." },
     { id: "trpmarketingsuite", paths: ["/trpmarketingsuite"], title: "Marketing Suite for Tailored Recruitment Partners", desc: "Job advert to post, testimonials, tips, podcast planner, employer leads and monthly reports. Built by The Cyber Suite." },
+    { id: "trptoolspage", paths: ["/trptoolspage"], title: "Your tools: Tailored Recruitment Partners", desc: "Everything built for TRP on The Cyber Suite, in the order to use it. Content Creation Suite, Marketing Suite, lead magnets and more." },
   {
     id: "trpsuite",
     paths: ["/trpsuite"],
