@@ -94,7 +94,8 @@ async function resolveWaba(): Promise<{ ok: true; id: string } | { ok: false; er
   for (const id of ids) {
     const t = await graphGet(`${id}/message_templates?limit=1`);
     if (t.ok) { wabaCache = id; return { ok: true, id }; }
-    last = t.data?.error?.error_user_msg || t.data?.error?.message || `status ${t.status}`;
+    const e = t.data?.error || {};
+    last = `${e.error_user_msg || e.message || `status ${t.status}`} [code ${e.code ?? "?"}, subcode ${e.error_subcode ?? "?"}, type ${e.type ?? "?"}, trace ${e.fbtrace_id ?? "?"}, http ${t.status}]`;
   }
   return { ok: false, error: `Tried ${ids.join(", ")}. Meta said: ${last}` };
 }
