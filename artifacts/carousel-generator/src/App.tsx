@@ -548,6 +548,7 @@ function AppContent() {
   const [isTrpToolsPage] = useRoute("/trptoolspage");
   const [isTrpContract] = useRoute("/trpcontract");
   const [isOneelaProposal] = useRoute("/oneelaproposal");
+  const [isAnilaProposal] = useRoute("/anilaproposal");
   const [isTrpFeed] = useRoute("/trpfeed");
   const [isTrpSuite] = useRoute("/trpmarketingsuite");
   const [isTrpFront] = useRoute("/trpsuite");
@@ -877,7 +878,7 @@ function AppContent() {
   if (isTrpCollab) return <TrpCollab />;
   if (isTrpToolsPage) return <TrpToolsPage />;
   if (isTrpContract) return <TrpContract />;
-  if (isOneelaProposal) return <OneelaProposal />;
+  if (isOneelaProposal || isAnilaProposal) return <OneelaProposal />;
   if (isTrpSuite) return <TrpMarketingSuite />;
   if (location === "/trpleadmagnetdemo") return <TrpMagnetDemo />;
   { const mSlug = MAGNET_DOCS.find((d) => d.slug && location === `/${d.slug}`)?.slug; if (mSlug) return <TrpMagnetLanding slug={mSlug} />; }
