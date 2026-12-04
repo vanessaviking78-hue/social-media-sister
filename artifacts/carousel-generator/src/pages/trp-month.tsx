@@ -178,7 +178,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
     try {
       for (const m of MONTHS) {
         const all: View[] = monthPosts(m).map((p) => withState(p, hub.state));
-        const mine = all.filter((p) => !postHasPhoto(p.t));
+        const mine = all.filter((p) => !postHasPhoto(p.t) && !(p.sched?.status === "scheduled" && (p.sched.imgs?.length ?? 0) >= 6));
         let work = mine.map((p) => ({ ...p, layout: 1 as const, photo: undefined as string | undefined }));
         const need = work.filter((p) => !p.slides || p.slides.length < 5);
         for (let c = 0; c < need.length; c += 4) {
