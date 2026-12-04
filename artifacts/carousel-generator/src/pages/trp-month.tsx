@@ -179,7 +179,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
       for (const m of MONTHS) {
         const all: View[] = monthPosts(m).map((p) => withState(p, hub.state));
         // Jill and Jane posts stay blank until her photos arrive; photo posts wait for their image.
-        const mine = all.filter((p) => p.t !== "face" && ((p.layout ?? 1) === 1 || !!p.photo) && !(p.sched?.status === "scheduled" && (p.sched.imgs?.length ?? 0) >= 6));
+        const mine = all.filter((p) => new Date(`${p.date}T12:00:00`).getDay() !== 5 && p.t !== "face" && ((p.layout ?? 1) === 1 || !!p.photo) && !(p.sched?.status === "scheduled" && (p.sched.imgs?.length ?? 0) >= 6));
         let work = mine;
         const need = work.filter((p) => !p.slides || p.slides.length < 5);
         for (let c = 0; c < need.length; c += 4) {

@@ -74,12 +74,11 @@ export function monthPosts(m: Month): DatedPost[] {
   return m.posts.map((p, idx) => {
     const date = pinned.get(idx) ?? dates.get(idx) ?? `${YEAR}-${pad(m.n)}-${pad(days)}`;
     const dow = new Date(`${date}T12:00:00`).getDay();
-    const textOnly = p.t === "type" || p.t === "text";
     // Wednesday text only; Sunday Jill and Jane floating box; Monday split screen; Friday full bleed with a turquoise gradient.
-    const layout = p.layout ?? (textOnly ? 1 : p.t === "face" ? 4 : dow === 0 ? 2 : 3);
+    const layout = p.layout ?? (dow === 1 ? 1 : dow === 0 ? 3 : 4);
     // Half the photo posts sit on black, half on white; Monday and Friday swap each week so both colours mix.
     const week = Math.floor((Number(date.slice(8)) - 1) / 7);
-    const tone = p.tone ?? ((week + (dow === 5 ? 1 : 0) + (p.t === "face" ? 1 : 0)) % 2 === 0 ? "dark" : "light");
+    const tone = p.tone ?? (dow === 5 ? "light" : (week + (dow === 5 ? 1 : 0) + (p.t === "face" ? 1 : 0)) % 2 === 0 ? "dark" : "light");
     return { ...p, id: `${pad(m.n)}-${pad(idx + 1)}`, month: m.n, idx, layout, tone, date };
   });
 }
