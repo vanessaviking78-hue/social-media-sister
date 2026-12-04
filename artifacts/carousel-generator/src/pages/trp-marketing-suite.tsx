@@ -25,7 +25,7 @@ export const TABS = [
   { id: "newsletter", label: "Newsletter creator", blurb: "Branded email newsletter in HTML", group: "Candidates and employers" },
   { id: "website", label: "Website builder", blurb: "A clean one page site for a business", group: "Candidates and employers" },
   { id: "downloads", label: "Digital downloads", blurb: "A shelf of free and paid downloads", group: "Grow the list" },
-  { id: "magnets", label: "Lead magnets", blurb: "Ready made freebies and a builder", group: "Grow the list" },
+  { id: "magnets", label: "LEAD MAGNETS", blurb: "20 ready made documents, each with its own picture", group: "Grow the list" },
   { id: "magnethow", label: "How to do lead magnets", blurb: "Instructions, mini course and workshop", group: "Grow the list" },
   { id: "emailhow", label: "How to do email campaigns", blurb: "The guide and a campaign builder", group: "Grow the list" },
   { id: "waconnect", label: "WhatsApp connection", blurb: "Click to chat link and quick replies", group: "WhatsApp" },
@@ -65,6 +65,10 @@ const CSS = `
 .tms .tile:hover{transform:translateY(-3px);border-color:${BRAND};box-shadow:0 10px 22px -10px rgba(30,111,105,.45)}
 .tms .tile .t{font-family:'Italiana',serif;font-weight:400;font-size:19px;line-height:1.08}
 .tms .tile .b{font-weight:600;font-size:13px;line-height:1.3;opacity:.7}
+.tms .tile.big{grid-column:span 2;grid-row:span 2;aspect-ratio:auto;padding:26px;background:#fff;border:2.5px solid ${BRAND};box-shadow:0 14px 30px -12px rgba(30,111,105,.55)}
+.tms .tile.big .t{font-size:clamp(34px,5vw,52px);line-height:1}
+.tms .tile.big .b{font-size:16px;opacity:.8}
+.tms .tile.big .dot{width:46px;height:9px;border-radius:5px}
 .tms .tile .dot{width:26px;height:6px;border-radius:3px;background:${BRAND}}
 .tms .grp{font-weight:900;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:${ACCENT};margin:6px 0 12px}
 .tms .printonly{display:none}
@@ -600,7 +604,7 @@ export default function TrpMarketingSuite() {
             <div className="grp">{g}</div>
             <div className="tiles">
               {TABS.filter((t) => t.group === g).map((t) => (
-                <button key={t.id} className="tile" onClick={() => go(t.id)}>
+                <button key={t.id} className={t.id === "magnets" ? "tile big" : "tile"} onClick={() => go(t.id)}>
                   <span className="dot" />
                   <span><span className="t" style={{ display: "block" }}>{t.label}</span><span className="b" style={{ display: "block", marginTop: 6 }}>{t.blurb}</span></span>
                 </button>
