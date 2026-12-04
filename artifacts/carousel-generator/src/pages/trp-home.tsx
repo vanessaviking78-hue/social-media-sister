@@ -11,7 +11,7 @@ const BRAND = "#71b8b0";
 export default function TailoredHome() {
   const [logoOk, setLogoOk] = useState(true);
   return (
-    <div className="min-h-screen bg-white text-black flex flex-col" style={{ fontFamily: "'League Spartan', sans-serif" }}>
+    <div className="min-h-screen text-black flex flex-col" style={{ fontFamily: "'League Spartan', sans-serif", background: "#f3fbfa" }}>
       <div className="max-w-3xl w-full mx-auto px-4 py-10 space-y-8 flex-1">
         <Link href="/choose" className="text-sm font-bold uppercase tracking-widest" style={{ color: ACCENT }}>The Cyber Suite</Link>
         <div className="flex items-center gap-4">

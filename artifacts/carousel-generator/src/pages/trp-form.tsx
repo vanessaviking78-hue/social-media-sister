@@ -112,7 +112,7 @@ export default function TrpForm() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-black" style={{ fontFamily: "'League Spartan', sans-serif" }}>
+    <div className="min-h-screen text-black" style={{ fontFamily: "'League Spartan', sans-serif", background: "#f3fbfa" }}>
       <div className="max-w-3xl mx-auto px-4 py-8 pb-40 space-y-6">
         <div className="flex items-center gap-4">
           <img src={`${BASE}trp-logo.png`} alt="Tailored Recruitment Partners" className="w-28 h-28 rounded-full object-contain border-2 border-black" />
@@ -127,7 +127,7 @@ export default function TrpForm() {
               {list.map((q, i) => (
                 <div key={q} className="space-y-2">
                   <label htmlFor={`q${offset + i}`} className="block font-bold">{offset + i + 1}. {q}</label>
-                  <textarea id={`q${offset + i}`} value={answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[130px] rounded-lg border-2 border-black bg-neutral-100 p-3 focus:outline-none focus:bg-white" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = BRAND)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
+                  <textarea id={`q${offset + i}`} value={answers[q] || ""} onChange={(e) => setAnswer(q, e.target.value)} className="w-full min-h-[130px] rounded-lg border-2 border-black bg-white p-3 focus:outline-none" style={{ resize: "vertical" }} onFocus={(e) => (e.currentTarget.style.borderColor = BRAND)} onBlur={(e) => (e.currentTarget.style.borderColor = "#000")} />
                 </div>
               ))}
             </section>

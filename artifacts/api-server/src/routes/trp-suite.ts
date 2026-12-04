@@ -2,6 +2,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { buildMore, type Job } from "./trp-more";
 
 // TAILORED RECRUITMENT PARTNERS marketing suite at /trpmarketingsuite: AI writing tools and the saved employer lead board.
 const router: IRouter = Router();
@@ -33,8 +34,6 @@ function clean(v: unknown, max: number): string {
 }
 
 const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
-
-type Job = { system: string; user: string; titles: string[] };
 
 function buildJob(tool: string, f: Record<string, unknown>): Job | null {
   const word = str(f.replyWord, 20).toUpperCase().replace(/[^A-Z]/g, "") || "HIRE";
@@ -73,7 +72,7 @@ function buildJob(tool: string, f: Record<string, unknown>): Job | null {
       user: `Idea or hook: ${str(f.idea, 600)}\nWho it is for: ${str(f.audience, 60)}\nExtra detail: ${str(f.extra, 800)}`,
     };
   }
-  return null;
+  return buildMore(tool, f, word, TRC_VOICE);
 }
 
 router.post("/trp-suite/generate", async (req: Request, res: Response) => {
@@ -97,6 +96,48 @@ router.post("/trp-suite/generate", async (req: Request, res: Response) => {
     res.json({ sections });
   } catch (e) {
     res.status(500).json({ error: e instanceof Error ? e.message : "Could not write that" });
+  }
+});
+
+const KEYS = new Set(["downloads", "whatsapp", "magnets", "websites", "drafts"]);
+let kvReady: Promise<unknown> | null = null;
+function ensureKv(): Promise<unknown> {
+  if (!kvReady) {
+    kvReady = db.execute(sql`
+      CREATE TABLE IF NOT EXISTS trp_kv (
+        k TEXT PRIMARY KEY,
+        v JSONB NOT NULL DEFAULT 'null'::jsonb,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch((e) => { kvReady = null; throw e; });
+  }
+  return kvReady;
+}
+
+router.get("/trp-suite/store/:key", async (req: Request, res: Response) => {
+  try {
+    const key = String(req.params.key);
+    if (!KEYS.has(key)) { res.status(400).json({ error: "Unknown store" }); return; }
+    await ensureKv();
+    const r = await db.execute(sql`SELECT v FROM trp_kv WHERE k = ${key}`);
+    const row = (r.rows as { v: unknown }[])[0];
+    res.json({ value: row ? row.v : null });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not load" });
+  }
+});
+
+router.post("/trp-suite/store/:key", async (req: Request, res: Response) => {
+  try {
+    const key = String(req.params.key);
+    if (!KEYS.has(key)) { res.status(400).json({ error: "Unknown store" }); return; }
+    const raw = JSON.stringify((req.body ?? {}).value ?? null);
+    if (raw.length > 400000) { res.status(413).json({ error: "Too much to save" }); return; }
+    await ensureKv();
+    await db.execute(sql`INSERT INTO trp_kv (k, v, updated_at) VALUES (${key}, ${raw}::jsonb, NOW()) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = NOW()`);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not save" });
   }
 });
 

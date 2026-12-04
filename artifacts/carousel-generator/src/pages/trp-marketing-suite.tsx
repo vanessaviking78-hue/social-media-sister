@@ -1,34 +1,44 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { ACCENT, BASE, BRAND, CopyBtn, Field, Graphic, INK, PAGE, Results, TILE, TILE_LINE, YELLOW, frame, loadImg, useWriter, wrap, type Section } from "./trp-kit";
+import { BoardroomTool, CvTool, DownloadsTool, EmployeeTool, InterviewTool, MatchTool, NewsletterTool } from "./trp-tools-a";
+import { EmailHowToTool, LeadMagnetHowToTool, LeadMagnetsTool, SocialTipsTool, WebsiteTool, WhatsAppCampaignTool, WhatsAppConnectTool } from "./trp-tools-b";
 
-const BASE = import.meta.env.BASE_URL;
-// White page, black writing, Tailored Recruitment Partners colours for accents. BRAND and YELLOW are fills, ACCENT is the deeper teal for text on white.
-const BRAND = "#59c3bd";
-const ACCENT = "#1e6f69";
-const YELLOW = "#f5c746";
-const INK = "#000000";
 
 // cybersuite.com/trpmarketingsuite : the marketing tools for Tailored Recruitment Partners (TRC).
 
-type Section = { title: string; text: string };
 
-const TABS = [
-  { id: "advert", label: "Job advert to post" },
-  { id: "post", label: "Post writer" },
-  { id: "tips", label: "Tips bank" },
-  { id: "testimonial", label: "Testimonial maker" },
-  { id: "salary", label: "Salary card" },
-  { id: "team", label: "Meet the team" },
-  { id: "podcast", label: "Podcast" },
-  { id: "season", label: "Hiring year" },
-  { id: "leads", label: "Employer leads" },
-  { id: "scripts", label: "DM scripts" },
-  { id: "report", label: "Monthly report" },
+export const TABS = [
+  { id: "advert", label: "Job advert to post", blurb: "A live vacancy into posts, stories and a reel", group: "Write and post" },
+  { id: "post", label: "Post writer", blurb: "One idea, three platforms", group: "Write and post" },
+  { id: "tips", label: "Tips bank", blurb: "Ready to post recruiter tips", group: "Write and post" },
+  { id: "smtips", label: "Social media tips for businesses", blurb: "Tip posts, library, generator and email", group: "Write and post" },
+  { id: "testimonial", label: "Testimonial maker", blurb: "Review graphics and captions", group: "Write and post" },
+  { id: "salary", label: "Salary card", blurb: "A clean salary guide graphic", group: "Write and post" },
+  { id: "team", label: "Meet the team", blurb: "Portrait profile posts", group: "Write and post" },
+  { id: "employee", label: "Employee of the month", blurb: "Award graphic and captions", group: "Write and post" },
+  { id: "interview", label: "Interview with a.....", blurb: "A Q and A post series", group: "Write and post" },
+  { id: "boardroom", label: "Funny stories from the boardroom", blurb: "Workplace stories with a punchline", group: "Write and post" },
+  { id: "podcast", label: "Podcast", blurb: "Plan an episode, make a week of content", group: "Write and post" },
+  { id: "cv", label: "CV writer", blurb: "Write, rewrite, tidy or health check a CV", group: "Candidates and employers" },
+  { id: "match", label: "Employer and employee match up", blurb: "A quick quiz with a compatibility score", group: "Candidates and employers" },
+  { id: "newsletter", label: "Newsletter creator", blurb: "Branded email newsletter in HTML", group: "Candidates and employers" },
+  { id: "website", label: "Website builder", blurb: "A clean one page site for a business", group: "Candidates and employers" },
+  { id: "downloads", label: "Digital downloads", blurb: "A shelf of free and paid downloads", group: "Grow the list" },
+  { id: "magnets", label: "Lead magnets", blurb: "Ready made freebies and a builder", group: "Grow the list" },
+  { id: "magnethow", label: "How to do lead magnets", blurb: "Instructions, mini course and workshop", group: "Grow the list" },
+  { id: "emailhow", label: "How to do email campaigns", blurb: "The guide and a campaign builder", group: "Grow the list" },
+  { id: "waconnect", label: "WhatsApp connection", blurb: "Click to chat link and quick replies", group: "WhatsApp" },
+  { id: "wacampaign", label: "WhatsApp campaigns", blurb: "Broadcast messages that get replies", group: "WhatsApp" },
+  { id: "season", label: "Hiring year", blurb: "The busy and quiet months", group: "Run the business" },
+  { id: "leads", label: "Employer leads", blurb: "A saved board of employer conversations", group: "Run the business" },
+  { id: "scripts", label: "DM scripts", blurb: "Replies for the inbox and comments", group: "Run the business" },
+  { id: "report", label: "Monthly report", blurb: "A one page report to print", group: "Run the business" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
 const CSS = `
-.tms{font-family:'League Spartan',sans-serif;color:${INK};background:#fff}
+.tms{font-family:'League Spartan',sans-serif;color:${INK};background:${PAGE}}
 .tms *{box-sizing:border-box}
 .tms h1,.tms h2,.tms h3{font-weight:900;line-height:1.05}
 .tms .field{display:block;margin:0 0 12px}
@@ -40,8 +50,8 @@ const CSS = `
 .tms .btn:hover{background:${YELLOW}}
 .tms .btn.ghost{background:#fff}
 .tms .btn:disabled{opacity:.5;cursor:default}
-.tms .card{border:3px solid ${INK};border-radius:14px;padding:18px;background:#fff}
-.tms .out{border:2px solid ${INK};border-left:10px solid ${BRAND};border-radius:10px;padding:14px 16px;margin:0 0 14px;background:#fff}
+.tms .card{border:2px solid ${INK};border-radius:16px;padding:18px;background:${TILE}}
+.tms .out{border:2px solid ${INK};border-left:10px solid ${BRAND};border-radius:10px;padding:14px 16px;margin:0 0 14px;background:${TILE}}
 .tms .out pre{white-space:pre-wrap;font:600 16px/1.5 'League Spartan',sans-serif;margin:8px 0 0}
 .tms .pill{border:2px solid ${INK};border-radius:999px;padding:7px 14px;font:800 14px 'League Spartan',sans-serif;background:#fff;color:${INK};cursor:pointer;white-space:nowrap}
 .tms .pill.on{background:${BRAND}}
@@ -49,141 +59,16 @@ const CSS = `
 .tms .bar{height:14px;background:linear-gradient(90deg,${BRAND} 70%,${YELLOW} 70%)}
 .tms .muted{color:#000;opacity:.65}
 .tms .err{border:2px solid #b00020;border-radius:10px;padding:10px 12px;font-weight:800;color:#b00020;margin:10px 0}
-@media print{.tms .noprint{display:none!important}.tms .printonly{display:block!important}}
+@media print{.tms{background:#fff}.tms .noprint{display:none!important}.tms .printonly{display:block!important}}
+.tms .tiles{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));margin:0 0 30px}
+.tms .tile{aspect-ratio:1/1;background:${TILE};border:1.5px solid ${TILE_LINE};border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;color:${INK};box-shadow:0 1px 0 #fff inset,0 6px 16px -10px rgba(30,111,105,.35);transition:transform .15s,border-color .15s,box-shadow .15s}
+.tms .tile:hover{transform:translateY(-3px);border-color:${BRAND};box-shadow:0 10px 22px -10px rgba(30,111,105,.45)}
+.tms .tile .t{font-weight:900;font-size:19px;line-height:1.08}
+.tms .tile .b{font-weight:600;font-size:13px;line-height:1.3;opacity:.7}
+.tms .tile .dot{width:26px;height:6px;border-radius:3px;background:${BRAND}}
+.tms .grp{font-weight:900;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:${ACCENT};margin:6px 0 12px}
 .tms .printonly{display:none}
 `;
-
-function Field(p: { label: string; value: string; onChange: (v: string) => void; area?: boolean; placeholder?: string }) {
-  return (
-    <label className="field">
-      <span>{p.label}</span>
-      {p.area ? (
-        <textarea value={p.value} placeholder={p.placeholder} onChange={(e) => p.onChange(e.target.value)} />
-      ) : (
-        <input type="text" value={p.value} placeholder={p.placeholder} onChange={(e) => p.onChange(e.target.value)} />
-      )}
-    </label>
-  );
-}
-
-function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      className="btn ghost"
-      style={{ padding: "4px 12px", fontSize: 14 }}
-      onClick={async () => {
-        try { await navigator.clipboard.writeText(text); } catch { /* clipboard blocked */ }
-        setDone(true);
-        setTimeout(() => setDone(false), 1400);
-      }}
-    >
-      {done ? "Copied" : label}
-    </button>
-  );
-}
-
-function Results({ sections }: { sections: Section[] }) {
-  return (
-    <div>
-      {sections.map((s, i) => (
-        <div className="out" key={i}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center" }}>
-            <h3 style={{ fontSize: 20 }}>{s.title}</h3>
-            <CopyBtn text={s.text} />
-          </div>
-          <pre>{s.text}</pre>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function useWriter(tool: string) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const [sections, setSections] = useState<Section[]>([]);
-  async function run(fields: Record<string, string>) {
-    setBusy(true); setErr("");
-    try {
-      const r = await fetch(`${BASE}api/trp-suite/generate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool, fields }) });
-      const d = (await r.json()) as { sections?: Section[]; error?: string };
-      if (!r.ok || !d.sections) throw new Error(d.error || "Could not write that");
-      setSections(d.sections);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not write that");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { busy, err, sections, run };
-}
-
-/* ---------- graphics ---------- */
-
-function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lh: number, maxLines = 30): number {
-  const words = text.split(/\s+/);
-  let line = "";
-  let lines = 0;
-  for (const w of words) {
-    const test = line ? line + " " + w : w;
-    if (ctx.measureText(test).width > maxW && line) {
-      ctx.fillText(line, x, y); y += lh; lines++; line = w;
-      if (lines >= maxLines) return y;
-    } else line = test;
-  }
-  if (line) { ctx.fillText(line, x, y); y += lh; }
-  return y;
-}
-
-function loadImg(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((res) => {
-    const im = new Image();
-    im.crossOrigin = "anonymous";
-    im.onload = () => res(im);
-    im.onerror = () => res(null);
-    im.src = src;
-  });
-}
-
-async function frame(canvas: HTMLCanvasElement, kicker: string) {
-  try { await document.fonts.load("900 40px 'League Spartan'"); await document.fonts.load("700 40px 'League Spartan'"); } catch { /* font stays fallback */ }
-  const ctx = canvas.getContext("2d")!;
-  canvas.width = 1080; canvas.height = 1350;
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1080, 1350);
-  ctx.fillStyle = BRAND; ctx.fillRect(0, 0, 756, 26);
-  ctx.fillStyle = YELLOW; ctx.fillRect(756, 0, 324, 26);
-  ctx.fillStyle = INK; ctx.textBaseline = "alphabetic";
-  ctx.font = "900 30px 'League Spartan', sans-serif";
-  ctx.fillStyle = ACCENT;
-  ctx.fillText(kicker.toUpperCase(), 72, 110);
-  const logo = await loadImg(`${BASE}trp-logo.png`);
-  if (logo) {
-    const h = 110; const w = (logo.width / logo.height) * h;
-    ctx.drawImage(logo, 1080 - 72 - w, 1350 - 72 - h, w, h);
-  }
-  ctx.fillStyle = INK;
-  ctx.font = "800 26px 'League Spartan', sans-serif";
-  ctx.fillText("Tailored Recruitment Partners", 72, 1350 - 100);
-  ctx.fillStyle = BRAND; ctx.fillRect(72, 1350 - 80, 220, 10);
-  ctx.fillStyle = YELLOW; ctx.fillRect(292, 1350 - 80, 70, 10);
-  return ctx;
-}
-
-function Graphic({ draw, name }: { draw: (c: HTMLCanvasElement) => Promise<void>; name: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [ver, setVer] = useState(0);
-  useEffect(() => { if (ref.current) void draw(ref.current); /* eslint-disable-next-line */ }, [ver, draw]);
-  return (
-    <div>
-      <canvas ref={ref} style={{ width: "100%", maxWidth: 420, border: `3px solid ${INK}`, borderRadius: 12, display: "block" }} />
-      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <button className="btn" onClick={() => setVer((v) => v + 1)}>Refresh</button>
-        <button className="btn ghost" onClick={() => ref.current?.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${name}.png`; a.click(); }, "image/png")}>Download PNG</button>
-      </div>
-    </div>
-  );
-}
 
 /* ---------- tools ---------- */
 
@@ -670,20 +555,28 @@ function ReportTool() {
 }
 
 export default function TrpMarketingSuite() {
-  const initial = (() => {
+  const readTab = (): TabId | "" => {
     const h = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
-    return (TABS.find((t) => t.id === h)?.id ?? "advert") as TabId;
-  })();
-  const [tab, setTab] = useState<TabId>(initial);
+    return (TABS.find((t) => t.id === h)?.id ?? "") as TabId | "";
+  };
+  const [tab, setTab] = useState<TabId | "">(readTab());
   const [logoOk, setLogoOk] = useState(true);
   useEffect(() => {
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;600;700;800;900&display=swap";
     document.head.appendChild(l);
-    return () => { l.remove(); };
+    const on = () => setTab(readTab());
+    window.addEventListener("hashchange", on);
+    return () => { l.remove(); window.removeEventListener("hashchange", on); };
   }, []);
-  const go = (id: TabId) => { setTab(id); try { window.history.replaceState(null, "", `#${id}`); } catch { /* no history */ } };
+  const go = (id: TabId | "") => {
+    setTab(id);
+    try { window.history.replaceState(null, "", id ? `#${id}` : window.location.pathname); } catch { /* no history */ }
+    window.scrollTo({ top: 0 });
+  };
+  const groups = Array.from(new Set(TABS.map((t) => t.group)));
+  const current = TABS.find((t) => t.id === tab);
   return (
     <div className="tms min-h-screen flex flex-col">
       <style>{CSS}</style>
@@ -691,21 +584,51 @@ export default function TrpMarketingSuite() {
       <div className="noprint" style={{ maxWidth: 1100, width: "100%", margin: "0 auto", padding: "26px 18px 0" }}>
         <Link href="/trpsuite#suites" style={{ fontWeight: 900, fontSize: 13, letterSpacing: ".16em", textTransform: "uppercase", color: ACCENT }}>Tailored Recruitment Partners / Suites</Link>
         <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "14px 0 18px" }}>
-          {logoOk && <img src={`${BASE}trp-logo.png`} alt="Tailored Recruitment Partners" style={{ width: 84, height: 84, objectFit: "contain", border: `3px solid ${INK}`, borderRadius: 14 }} onError={() => setLogoOk(false)} />}
+          {logoOk && <img src={`${BASE}trp-logo.png`} alt="Tailored Recruitment Partners" style={{ width: 84, height: 84, objectFit: "contain", border: `2px solid ${TILE_LINE}`, borderRadius: 14, background: "#fff" }} onError={() => setLogoOk(false)} />}
           <h1 style={{ fontSize: "clamp(32px,6vw,54px)" }}>Marketing <span style={{ color: ACCENT }}>Suite</span></h1>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 22 }}>
-          {TABS.map((t) => (<button key={t.id} className={`pill ${tab === t.id ? "on" : ""}`} onClick={() => go(t.id)}>{t.label}</button>))}
-        </div>
+        {current && (
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 20 }}>
+            <button className="pill" onClick={() => go("")}>All tools</button>
+            <span style={{ fontWeight: 800 }}>{current.label}</span>
+          </div>
+        )}
       </div>
       <div style={{ maxWidth: 1100, width: "100%", margin: "0 auto", padding: "0 18px 40px", flex: 1 }}>
+        {!current && groups.map((g) => (
+          <div key={g} className="noprint">
+            <div className="grp">{g}</div>
+            <div className="tiles">
+              {TABS.filter((t) => t.group === g).map((t) => (
+                <button key={t.id} className="tile" onClick={() => go(t.id)}>
+                  <span className="dot" />
+                  <span><span className="t" style={{ display: "block" }}>{t.label}</span><span className="b" style={{ display: "block", marginTop: 6 }}>{t.blurb}</span></span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
         {tab === "advert" && <AdvertTool />}
         {tab === "post" && <PostTool />}
         {tab === "tips" && <TipsTool />}
+        {tab === "smtips" && <SocialTipsTool />}
         {tab === "testimonial" && <TestimonialTool />}
         {tab === "salary" && <SalaryTool />}
         {tab === "team" && <TeamTool />}
+        {tab === "employee" && <EmployeeTool />}
+        {tab === "interview" && <InterviewTool />}
+        {tab === "boardroom" && <BoardroomTool />}
         {tab === "podcast" && <PodcastTool />}
+        {tab === "cv" && <CvTool />}
+        {tab === "match" && <MatchTool />}
+        {tab === "newsletter" && <NewsletterTool />}
+        {tab === "website" && <WebsiteTool />}
+        {tab === "downloads" && <DownloadsTool />}
+        {tab === "magnets" && <LeadMagnetsTool />}
+        {tab === "magnethow" && <LeadMagnetHowToTool />}
+        {tab === "emailhow" && <EmailHowToTool />}
+        {tab === "waconnect" && <WhatsAppConnectTool />}
+        {tab === "wacampaign" && <WhatsAppCampaignTool />}
         {tab === "season" && <SeasonTool />}
         {tab === "leads" && <LeadsTool />}
         {tab === "scripts" && <ScriptsTool />}

@@ -2,7 +2,7 @@
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Poppins:wght@400;500;600&display=swap');
-.tc{--ink:#0b0b0b;--paper:#ffffff;--pink:#ff2d95;--teal:#59c3bd;--teal-deep:#1e5f5b;--yellow:#f5c746;--cream:#faf6ef;--muted:#444b4c;--line:#e6e0d3;--display:'League Spartan','Arial Black',sans-serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:#fff;color:#0b0b0b;font-family:'Poppins',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;min-height:100vh}
+.tc{--ink:#0b0b0b;--paper:#f3fbfa;--pink:#ff2d95;--teal:#59c3bd;--teal-deep:#1e5f5b;--yellow:#f5c746;--cream:#faf6ef;--muted:#444b4c;--line:#e6e0d3;--display:'League Spartan','Arial Black',sans-serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3fbfa;color:#0b0b0b;font-family:'Poppins',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;min-height:100vh}
 .tc, .tc *{box-sizing:border-box}
 .tc{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
 .tc h1,.tc h2,.tc h3{font-family:var(--display);color:var(--ink);line-height:1.05;margin:0;text-wrap:balance}
@@ -11,7 +11,7 @@ const CSS = `
 .tc :focus-visible{outline:3px solid var(--pink);outline-offset:3px}
 .tc .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 @media (prefers-reduced-motion:reduce){.tc *,.tc *::before,.tc *::after{animation:none!important;transition:none!important}}
-.tc .hero{background:#fff;color:var(--ink);padding:0 0 48px}
+.tc .hero{background:#f3fbfa;color:var(--ink);padding:0 0 48px}
 .tc .hero .tag{display:inline-block;border:2px solid var(--ink);color:var(--ink);font-family:var(--display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px;padding:6px 14px;border-radius:999px}
 .tc .hero h1{font-weight:800;font-size:clamp(40px,8vw,84px);margin:22px 0 10px}
 .tc .hero .names{font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,48px);line-height:1.1;margin:0 0 22px}
@@ -20,8 +20,8 @@ const CSS = `
 .tc .bar{height:16px;background:linear-gradient(90deg,var(--pink) 50%,var(--teal) 50%);margin-bottom:48px}
 .tc .biz-t{color:#1fa39b}
 .tc .biz-c{color:var(--pink)}
-.tc section{padding:0 0 56px;background:#fff}
-.tc section.alt{background:#fff}
+.tc section{padding:0 0 56px;background:#f3fbfa}
+.tc section.alt{background:#f3fbfa}
 .tc section::before{content:"";display:block;height:16px;background:linear-gradient(90deg,var(--pink) 50%,var(--teal) 50%);margin-bottom:48px}
 .tc .eyebrow{font-family:var(--display);font-weight:700;color:var(--pink);letter-spacing:.1em;text-transform:uppercase;font-size:14px;margin-bottom:10px}
 .tc h2{font-size:clamp(30px,5vw,48px);font-weight:800;margin-bottom:20px}
@@ -31,13 +31,13 @@ const CSS = `
 .tc .card{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:24px;min-width:0}
 .tc .card .big{font-family:var(--display);font-weight:800;font-size:44px;line-height:1;color:var(--ink)}
 .tc .card p{margin-bottom:.6em;font-size:15px}
-.tc .callout{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:26px 28px;margin-top:28px}
+.tc .callout{background:linear-gradient(160deg,#fff 55%,#e9f7f6 100%);border:2px solid var(--ink);border-radius:14px;padding:26px 28px;margin-top:28px}
 .tc .callout p{margin:0}
 .tc ul.tick{list-style:none;padding:0;margin:14px 0}
 .tc ul.tick li{padding:6px 0 6px 30px;position:relative;max-width:68ch}
 .tc ul.tick li::before{content:"";position:absolute;left:0;top:14px;width:14px;height:14px;border-radius:50%;background:var(--pink)}
 .tc .names{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:20px}
-.tc .name{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:#fff}
+.tc .name{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:linear-gradient(160deg,#fff 55%,#e9f7f6 100%)}
 .tc .name b{font-family:var(--display);font-size:21px;display:block;line-height:1.1}
 .tc .name span{font-size:13px;color:var(--muted)}
 .tc .name.top{border-color:var(--pink);border-width:4px}
@@ -50,7 +50,7 @@ const CSS = `
 .tc .step .when{font-family:var(--display);font-weight:800;font-size:22px;color:var(--ink)}
 .tc .step p{margin:0}
 @media (max-width:560px){.tc .step{grid-template-columns:1fr;gap:4px}}
-.tc footer{background:#fff;color:var(--muted);text-align:center;padding:0 20px 30px;font-size:14px}
+.tc footer{background:#f3fbfa;color:var(--muted);text-align:center;padding:0 20px 30px;font-size:14px}
 .tc footer .bar{margin-bottom:26px}
 .tc .closing{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,46px);line-height:1.1;margin:30px 0 14px}
 `;
