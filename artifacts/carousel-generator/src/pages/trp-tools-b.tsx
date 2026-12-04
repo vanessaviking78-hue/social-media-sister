@@ -370,7 +370,7 @@ const MAGNETS: Magnet[] = [
 ];
 
 export function LeadMagnetsTool() {
-  const [mode, setMode] = useState<"library" | "ready" | "builder">("library");
+  const [mode, setMode] = useState<"library" | "builder">("library");
   const [open, setOpen] = useState<Magnet | null>(null);
   const w = useWriter("magnet");
   const [f, setF] = useState({ topic: "", audience: "Employers", format: "Checklist", points: "", replyWord: "FREE" });
@@ -380,36 +380,9 @@ export function LeadMagnetsTool() {
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Lead magnets</h2>
       <p className="muted noprint">Free downloads that earn a conversation. People comment the reply word, you send the download in a message and invite them to a chat. Print any of them as a PDF.</p>
-      <Pills<"library" | "ready" | "builder"> value={mode} onChange={setMode} items={[{ id: "library", label: "LEAD MAGNETS" }, { id: "ready", label: "Ready made" }, { id: "builder", label: "Magnet builder" }]} />
+      <Pills<"library" | "builder"> value={mode} onChange={setMode} items={[{ id: "library", label: "LEAD MAGNETS" }, { id: "builder", label: "Magnet builder" }]} />
       {mode === "library" ? (
         <LeadMagnetLibrary />
-      ) : mode === "ready" ? (
-        <div className="grid2">
-          <div>
-            {MAGNETS.map((m) => (
-              <div className="out noprint" key={m.title}>
-                <div style={{ fontWeight: 900, fontSize: 20 }}>{m.title}</div>
-                <div className="muted" style={{ fontWeight: 700, margin: "2px 0 8px" }}>For {m.audience.toLowerCase()}, reply word {m.word}</div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button className="btn" style={{ padding: "4px 12px", fontSize: 14 }} onClick={() => setOpen(m)}>Open</button>
-                  <CopyBtn text={promo(m)} label="Copy promo post" />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div>
-            {open ? (
-              <div className="card">
-                <div className="noprint" style={{ marginBottom: 10 }}><PrintBtn /></div>
-                <div style={{ fontWeight: 900, color: ACCENT, letterSpacing: ".1em", textTransform: "uppercase", fontSize: 13 }}>Tailored Recruitment Partners</div>
-                <h3 style={{ fontSize: 32, margin: "4px 0 10px" }}>{open.title}</h3>
-                <p style={{ fontWeight: 600 }}>{open.hook}</p>
-                <ol style={{ paddingLeft: 22, fontWeight: 600, lineHeight: 1.8 }}>{open.items.map((i) => (<li key={i}>{i}</li>))}</ol>
-                <p style={{ fontWeight: 700, marginTop: 14 }}>Want a hand with any of it? Message Jill or Jane for a friendly chat.</p>
-              </div>
-            ) : <div className="card">Open any of the six to read it and print it.</div>}
-          </div>
-        </div>
       ) : (
         <div className="grid2">
           <div className="card">
