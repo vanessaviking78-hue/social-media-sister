@@ -52,6 +52,13 @@ const CSS = `
 .tc table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
 .tc th{background:var(--teal);color:#000;border-bottom:3px solid var(--ink);font-family:var(--display);font-weight:400;text-align:left;padding:12px 14px;font-size:18px;letter-spacing:.03em}
 .tc td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:top}
+.tc .gosuite{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:0;border:3px solid var(--ink);background:var(--tile);text-decoration:none;color:var(--ink);margin-top:10px;max-width:760px}
+.tc .gosuite img{width:100%;height:100%;object-fit:cover;display:block;border-right:3px solid var(--ink);background:var(--paper)}
+.tc .gosuite .txt{padding:22px 24px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.tc .gosuite .txt b{font-family:var(--display);font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.05}
+.tc .gosuite .txt span{font-family:'League Spartan','Poppins',sans-serif;font-size:15px;color:var(--muted)}
+.tc .gosuite .go{align-self:flex-start;background:var(--yellow);border:2px solid var(--ink);padding:8px 18px;font-family:'League Spartan','Poppins',sans-serif;font-weight:600;font-size:15px}
+@media (max-width:560px){.tc .gosuite{grid-template-columns:1fr}.tc .gosuite img{border-right:0;border-bottom:3px solid var(--ink)}}
 .tc .time{display:grid;gap:14px;margin-top:24px}
 .tc .step{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:start;border-left:6px solid var(--teal);padding:4px 0 4px 18px}
 .tc .step .when{font-family:var(--display);font-size:26px;color:var(--ink)}
@@ -244,6 +251,17 @@ const HTML = `<header class="hero">
     <p class="closing">Let's blast the bollocks off this!</p>
     <p>Let me know your thoughts and I'll draw up a contract for us both.</p>
     <p>Much love,<br><strong>Vanessa x</strong></p>
+  </div>
+</section>
+<section class="role">
+  <div class="wrap">
+    <div class="eyebrow">See it for yourself</div>
+    <h2>Step straight into <em>the suite</em></h2>
+    <p>Everything I have built for TRP lives in one place. One link takes you to all of it.</p>
+    <a class="gosuite" href="https://www.thecybersuite.com/trpsuite">
+      <img src="https://www.thecybersuite.com/og/trpsuite.png" alt="Tailored Recruitment Partners Marketing Suite and Content Creation Suite" width="640" height="336" loading="lazy">
+      <span class="txt"><b>Tailored Recruitment Partners Suite</b><span>Marketing Suite and Content Creation Suite, with the year of posts, the calendar, the photo bank and the reel maker.</span><span class="go">Open the suite</span></span>
+    </a>
   </div>
 </section>
 <footer>
