@@ -357,3 +357,7 @@
 [[edge_functions]]
   path = "/salesdashboard"
   function = "link-og"
+
+[[edge_functions]]
+  path = "/trpsuite"
+  function = "link-og"

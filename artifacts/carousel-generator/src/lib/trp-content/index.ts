@@ -1,0 +1,72 @@
+import type { Month } from "./types";
+import { JAN, FEB, MAR } from "./jan-mar";
+import { APR, MAY, JUN } from "./apr-jun";
+import { JUL, AUG, SEP } from "./jul-sep";
+import { OCT, NOV, DEC } from "./oct-dec";
+
+export type { Post, PostType, Month } from "./types";
+
+// The content year. Change YEAR to roll the whole calendar forward.
+export const YEAR = 2027;
+
+export const MONTHS: Month[] = [
+  { n: 1, name: "January", theme: "New year, new start, new job", posts: JAN },
+  { n: 2, name: "February", theme: "Falling back in love with work, and keeping good people", posts: FEB },
+  { n: 3, name: "March", theme: "Women at work, spring reset, returners", posts: MAR },
+  { n: 4, name: "April", theme: "New tax year, pay and fair rewards", posts: APR },
+  { n: 5, name: "May", theme: "Wellbeing, kindness and good managers", posts: MAY },
+  { n: 6, name: "June", theme: "Halfway through the year, reviews and speed", posts: JUN },
+  { n: 7, name: "July", theme: "Summer slow down, school leavers, planning September", posts: JUL },
+  { n: 8, name: "August", theme: "Results season, first jobs, getting ready for September", posts: AUG },
+  { n: 9, name: "September", theme: "The new January: back to work, the busiest month", posts: SEP },
+  { n: 10, name: "October", theme: "Q4 push, seasonal hiring, Halloween", posts: OCT },
+  { n: 11, name: "November", theme: "Budgets, headcount and festive staffing", posts: NOV },
+  { n: 12, name: "December", theme: "Thank yous, year in review and January plans", posts: DEC },
+];
+
+// Hashtag sets: exactly five, all tied to the area (Morley, Leeds and West Yorkshire).
+const TAGS = {
+  e: "#LeedsRecruitment #MorleyBusiness #LeedsHR #WestYorkshireBusiness #LeedsEmployers",
+  c: "#LeedsJobs #YorkshireJobs #LeedsCareers #MorleyLeeds #WestYorkshireJobs",
+  b: "#LeedsRecruitment #MorleyBusiness #YorkshireJobs #LeedsHR #WestYorkshireBusiness",
+};
+
+export type DatedPost = import("./types").Post & { id: string; month: number; idx: number; date: string };
+
+// Default days: Monday, Wednesday, Friday and Sunday (Sunday evening is peak job hunting time).
+const DEFAULT_DOW = [1, 3, 5, 0];
+
+function pad(n: number) { return String(n).padStart(2, "0"); }
+
+export function monthPosts(m: Month): DatedPost[] {
+  const days = new Date(YEAR, m.n, 0).getDate();
+  const taken = new Set<string>();
+  const pinned = new Map<number, string>();
+  m.posts.forEach((p, idx) => {
+    if (p.pin) { const d = `${YEAR}-${p.pin}`; pinned.set(idx, d); taken.add(d); }
+  });
+  const slots: string[] = [];
+  for (let d = 1; d <= days; d++) {
+    const dow = new Date(YEAR, m.n - 1, d).getDay();
+    const date = `${YEAR}-${pad(m.n)}-${pad(d)}`;
+    if (DEFAULT_DOW.includes(dow) && !taken.has(date)) slots.push(date);
+  }
+  let s = 0;
+  return m.posts.map((p, idx) => ({
+    ...p,
+    id: `${pad(m.n)}-${pad(idx + 1)}`,
+    month: m.n,
+    idx,
+    date: pinned.get(idx) ?? slots[s++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`,
+  }));
+}
+
+export function allPosts(): DatedPost[] {
+  return MONTHS.flatMap(monthPosts);
+}
+
+export function buildCaption(p: { c: string; q: string; w: string; a: "e" | "c" | "b" }): string {
+  return `${p.c}\n\n${p.q}\n\nComment ${p.w} and we will message you.\n\n${TAGS[p.a]}`;
+}
+
+export const WHO_NAMES: Record<string, string> = { jill: "Jill", jane: "Jane", both: "Jill and Jane" };

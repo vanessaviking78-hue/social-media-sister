@@ -689,7 +689,7 @@ export default function TrpMarketingSuite() {
       <style>{CSS}</style>
       <div className="bar noprint" />
       <div className="noprint" style={{ maxWidth: 1100, width: "100%", margin: "0 auto", padding: "26px 18px 0" }}>
-        <Link href="/tailored" style={{ fontWeight: 900, fontSize: 13, letterSpacing: ".16em", textTransform: "uppercase", color: ACCENT }}>The Cyber Suite</Link>
+        <Link href="/trpsuite#suites" style={{ fontWeight: 900, fontSize: 13, letterSpacing: ".16em", textTransform: "uppercase", color: ACCENT }}>Tailored Recruitment Partners / Suites</Link>
         <div style={{ display: "flex", alignItems: "center", gap: 16, margin: "14px 0 18px" }}>
           {logoOk && <img src={`${BASE}trp-logo.png`} alt="Tailored Recruitment Partners" style={{ width: 84, height: 84, objectFit: "contain", border: `3px solid ${INK}`, borderRadius: 14 }} onError={() => setLogoOk(false)} />}
           <h1 style={{ fontSize: "clamp(32px,6vw,54px)" }}>Marketing <span style={{ color: ACCENT }}>Suite</span></h1>

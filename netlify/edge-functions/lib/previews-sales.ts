@@ -14,6 +14,12 @@ export const SALES_PREVIEWS: { id: string; paths: string[]; title: string; desc:
     { id: "jillprop", paths: ["/jillprop"], title: "Social Media Strategy for small to medium enterprises, by Vanessa Wormald", desc: "Train Your Team, Done For You or your own Cyber Suite, with a free content day until 20 January. Social Media Sister, part of the Very Vanessa Media Group." },
     { id: "trpcollab", paths: ["/trpcollab"], title: "Proposal for Collaboration: The Cyber Suite and Tailored Recruitment Partners", desc: "Four content days, a podcast, three posts and five stories a week. A goodwill collaboration for Tailored Recruitment Partners, by Vanessa Wormald." },
     { id: "trpmarketingsuite", paths: ["/trpmarketingsuite"], title: "Marketing Suite for Tailored Recruitment Partners", desc: "Job advert to post, testimonials, tips, podcast planner, employer leads and monthly reports. Built by The Cyber Suite." },
+  {
+    id: "trpsuite",
+    paths: ["/trpsuite"],
+    title: "Tailored Recruitment Partners: Marketing Suite and Content Creation Suite",
+    desc: "A full year of ready made posts, a design suite and a calendar that schedules them. Built by The Cyber Suite.",
+  },
     { id: "socialsjillclienttab", paths: ["/socialsjillclienttab"], title: "Social Media Strategy for small to medium enterprises, by Vanessa Wormald", desc: "Train Your Team, Growth, Authority or your own Cyber Suite, plus a free content day for Yorkshire businesses. Contact Vanessa to talk it through." },
     { id: "smskirsty", paths: ["/smskirsty"], title: "The Aesthetic Shift Community: the development rate", desc: "£222 a month for a whole year, fixed price. By application only. Social Media Sister, part of the Very Vanessa Media Group." },
   { id: "salesdashboard", paths: ["/salesdashboard"], title: "Social Media Sister sales dashboard", desc: "Partner login. Log your leads and track your commission." },

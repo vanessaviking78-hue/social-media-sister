@@ -151,4 +151,112 @@ router.post("/trp-suite/leads", async (req: Request, res: Response) => {
   }
 });
 
+// ---------- Content Hub and Design Suite: saved edits, schedule and image bank ----------
+let hubReady: Promise<unknown> | null = null;
+function ensureHub(): Promise<unknown> {
+  if (!hubReady) {
+    hubReady = db.execute(sql`
+      CREATE TABLE IF NOT EXISTS trp_hub (
+        id TEXT PRIMARY KEY,
+        data JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch((e) => { hubReady = null; throw e; });
+  }
+  return hubReady;
+}
+
+const POST_ID = /^\d{2}-\d{2}$/;
+const PLATFORMS = ["facebook", "instagram", "linkedin"];
+
+function cleanState(raw: unknown) {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const edits: Record<string, Record<string, unknown>> = {};
+  for (const [id, v] of Object.entries((o.edits ?? {}) as Record<string, unknown>)) {
+    if (!POST_ID.test(id) || typeof v !== "object" || v === null) continue;
+    const e = v as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const k of ["h", "c", "q", "w", "s"]) if (typeof e[k] === "string") out[k] = clean(e[k], 2200);
+    if (Array.isArray(e.i)) out.i = e.i.slice(0, 8).map((x) => clean(x, 200));
+    if (typeof e.t === "string") out.t = str(e.t, 20);
+    if (typeof e.who === "string") out.who = str(e.who, 10);
+    if (typeof e.theme === "number" && e.theme >= 0 && e.theme <= 3) out.theme = Math.floor(e.theme);
+    if (typeof e.a === "string" && ["e", "c", "b"].includes(e.a)) out.a = e.a;
+    edits[id] = out;
+  }
+  const sched: Record<string, Record<string, unknown>> = {};
+  for (const [id, v] of Object.entries((o.sched ?? {}) as Record<string, unknown>)) {
+    if (!POST_ID.test(id) || typeof v !== "object" || v === null) continue;
+    const e = v as Record<string, unknown>;
+    const date = str(e.date, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const time = /^\d{2}:\d{2}$/.test(str(e.time, 5)) ? str(e.time, 5) : "08:30";
+    const platforms = (Array.isArray(e.platforms) ? e.platforms : []).filter((p) => PLATFORMS.includes(String(p))).map(String);
+    sched[id] = {
+      date, time,
+      platforms: platforms.length ? platforms : PLATFORMS,
+      status: e.status === "scheduled" ? "scheduled" : "planned",
+      img: str(e.img, 400),
+      at: str(e.at, 40),
+    };
+  }
+  const photos: Record<string, string> = {};
+  for (const [id, v] of Object.entries((o.photos ?? {}) as Record<string, unknown>)) {
+    if (POST_ID.test(id) && typeof v === "string" && v.startsWith("/api/")) photos[id] = str(v, 400);
+  }
+  return { edits, sched, photos };
+}
+
+function cleanBank(raw: unknown) {
+  const arr = Array.isArray(raw) ? raw : [];
+  return arr.slice(0, 600).map((x) => {
+    const o = (x ?? {}) as Record<string, unknown>;
+    return {
+      id: str(o.id, 40) || Math.random().toString(36).slice(2, 10),
+      url: str(o.url, 400),
+      who: ["jill", "jane", "both", "place", "object", "other"].includes(str(o.who, 10)) ? str(o.who, 10) : "other",
+      month: Number(o.month) >= 1 && Number(o.month) <= 12 ? Number(o.month) : 0,
+      note: str(o.note, 200),
+      src: ["shoot", "tcs", "stock", "client"].includes(str(o.src, 10)) ? str(o.src, 10) : "shoot",
+    };
+  }).filter((x) => x.url.startsWith("/api/"));
+}
+
+router.get("/trp-suite/hub", async (_req: Request, res: Response) => {
+  try {
+    await ensureHub();
+    const r = await db.execute(sql`SELECT id, data FROM trp_hub WHERE id IN ('state', 'bank')`);
+    const rows = r.rows as { id: string; data: unknown }[];
+    const state = rows.find((x) => x.id === "state")?.data;
+    const bank = rows.find((x) => x.id === "bank")?.data;
+    res.json({ state: cleanState(state), bank: cleanBank(Array.isArray(bank) ? bank : (bank as { items?: unknown } | undefined)?.items) });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not load" });
+  }
+});
+
+router.post("/trp-suite/hub", async (req: Request, res: Response) => {
+  try {
+    await ensureHub();
+    const b = (req.body ?? {}) as { state?: unknown; bank?: unknown };
+    if (b.state !== undefined) {
+      const st = cleanState(b.state);
+      await db.execute(sql`
+        INSERT INTO trp_hub (id, data, updated_at) VALUES ('state', ${JSON.stringify(st)}::jsonb, NOW())
+        ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+      `);
+    }
+    if (b.bank !== undefined) {
+      const bk = cleanBank(b.bank);
+      await db.execute(sql`
+        INSERT INTO trp_hub (id, data, updated_at) VALUES ('bank', ${JSON.stringify({ items: bk })}::jsonb, NOW())
+        ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+      `);
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : "Could not save" });
+  }
+});
+
 export default router;
