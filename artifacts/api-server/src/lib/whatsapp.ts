@@ -55,36 +55,65 @@ export async function sendTemplate(to: string, template: string, params: string[
   }
 }
 
-// Template management. Needs WHATSAPP_WABA_ID (the WhatsApp Business Account that owns the number) as well as the token.
-const WABA_ID = process.env.WHATSAPP_WABA_ID || "";
+// Template management. The WhatsApp Business Account that owns the number is taken from WHATSAPP_WABA_ID if it works,
+// otherwise worked out from the token itself (Meta lists the accounts a token can manage).
+let wabaCache = "";
+
+async function graphGet(path: string): Promise<{ ok: boolean; status: number; data: any }> {
+  const r = await fetch(`https://graph.facebook.com/${API_VERSION}/${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data };
+}
+
+async function candidateWabaIds(): Promise<string[]> {
+  const ids: string[] = [];
+  if (process.env.WHATSAPP_WABA_ID) ids.push(process.env.WHATSAPP_WABA_ID.trim());
+  try {
+    const r = await fetch(`https://graph.facebook.com/${API_VERSION}/debug_token?input_token=${encodeURIComponent(TOKEN)}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    const d = (await r.json().catch(() => ({}))) as { data?: { granular_scopes?: { scope: string; target_ids?: string[] }[] } };
+    for (const g of d.data?.granular_scopes || []) {
+      if (g.scope === "whatsapp_business_management" || g.scope === "whatsapp_business_messaging") for (const id of g.target_ids || []) if (!ids.includes(id)) ids.push(id);
+    }
+  } catch { /* fall through with what we have */ }
+  return ids;
+}
+
+async function resolveWaba(): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  if (!TOKEN) return { ok: false, error: "WHATSAPP_TOKEN is not set." };
+  if (wabaCache) return { ok: true, id: wabaCache };
+  const ids = await candidateWabaIds();
+  if (!ids.length) return { ok: false, error: "I could not find a WhatsApp Business Account for this token." };
+  let last = "";
+  for (const id of ids) {
+    const t = await graphGet(`${id}/message_templates?limit=1`);
+    if (t.ok) { wabaCache = id; return { ok: true, id }; }
+    last = t.data?.error?.error_user_msg || t.data?.error?.message || `status ${t.status}`;
+  }
+  return { ok: false, error: `Tried ${ids.join(", ")}. Meta said: ${last}` };
+}
+
 export function templatesConfigured(): boolean {
-  return Boolean(TOKEN && WABA_ID);
+  return Boolean(TOKEN);
 }
 
 export type RemoteTemplate = { name: string; status: string; category: string; language: string; body: string; rejectedReason?: string };
 
 export async function listRemoteTemplates(): Promise<{ ok: true; templates: RemoteTemplate[] } | { ok: false; error: string }> {
-  if (!templatesConfigured()) return { ok: false, error: "WHATSAPP_WABA_ID is not set on Railway yet." };
+  const w = await resolveWaba();
+  if (!w.ok) return w;
   try {
     const out: RemoteTemplate[] = [];
-    let url: string | null = `https://graph.facebook.com/${API_VERSION}/${WABA_ID}/message_templates?fields=name,status,category,language,components,rejected_reason&limit=100`;
+    let url: string | null = `https://graph.facebook.com/${API_VERSION}/${w.id}/message_templates?fields=name,status,category,language,components&limit=100`;
     for (let i = 0; i < 5 && url; i++) {
       const r: Response = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
       const d = (await r.json().catch(() => ({}))) as {
-        data?: { name: string; status: string; category: string; language: string; components?: { type: string; text?: string }[]; rejected_reason?: string }[];
+        data?: { name: string; status: string; category: string; language: string; components?: { type: string; text?: string }[] }[];
         paging?: { next?: string };
-        error?: { message?: string };
+        error?: { message?: string; error_user_msg?: string };
       };
-      if (!r.ok) return { ok: false, error: d.error?.message || `Meta said no (${r.status}).` };
+      if (!r.ok) return { ok: false, error: d.error?.error_user_msg || d.error?.message || `Meta said no (${r.status}).` };
       for (const t of d.data || []) {
-        out.push({
-          name: t.name,
-          status: t.status,
-          category: t.category,
-          language: t.language,
-          body: t.components?.find((c) => c.type === "BODY")?.text || "",
-          rejectedReason: t.rejected_reason && t.rejected_reason !== "NONE" ? t.rejected_reason : undefined,
-        });
+        out.push({ name: t.name, status: t.status, category: t.category, language: t.language, body: t.components?.find((c) => c.type === "BODY")?.text || "" });
       }
       url = d.paging?.next || null;
     }
@@ -95,11 +124,12 @@ export async function listRemoteTemplates(): Promise<{ ok: true; templates: Remo
 }
 
 export async function createRemoteTemplate(t: { name: string; category: "UTILITY" | "MARKETING"; body: string; examples: string[] }, language = "en_GB"): Promise<{ ok: true; status: string } | { ok: false; error: string }> {
-  if (!templatesConfigured()) return { ok: false, error: "WHATSAPP_WABA_ID is not set on Railway yet." };
+  const w = await resolveWaba();
+  if (!w.ok) return w;
   const body: Record<string, unknown> = { type: "BODY", text: t.body };
   if (t.examples.length) body.example = { body_text: [t.examples] };
   try {
-    const r = await fetch(`https://graph.facebook.com/${API_VERSION}/${WABA_ID}/message_templates`, {
+    const r = await fetch(`https://graph.facebook.com/${API_VERSION}/${w.id}/message_templates`, {
       method: "POST",
       headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
       body: JSON.stringify({ name: t.name, language, category: t.category, components: [body] }),
