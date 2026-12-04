@@ -3,6 +3,11 @@ import { toast } from "sonner";
 import { MONTHS, YEAR, buildCaption, monthPosts, type DatedPost } from "@/lib/trp-content";
 import { MONTH_SHORT, PLATFORM_LABELS, TYPE_LABELS, downloadBlob, renderToBlob, uploadPhoto, withState, type BankItem, type HubState, type Sched } from "@/lib/trp-hub";
 import { PostCanvas } from "./trp-design";
+import { BASE } from "./trp-kit";
+import type { BankPost } from "./trp-postbank";
+import { renderStory } from "@/lib/trp-layouts";
+import { canvasToBlob, loadFonts, renderPost } from "@/lib/trp-render";
+import { getLogo } from "@/lib/trp-hub";
 import MonthWorkflow, { scheduleAssets } from "./trp-month";
 
 const BRAND = "#59c3bd";
@@ -127,6 +132,43 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
     await scheduleMany(all, "the text only posts");
   };
 
+  // Novelty designs (receipt, boarding pass, sticky notes, text thread, advert translator, list, weather, calendar page) go to the Post Bank
+  // as finished single image posts with their written caption and a Story frame, waiting to be placed on a day.
+  const NOVELTY = ["receipt", "boarding", "sticky", "text", "split", "list", "weather", "calendar"];
+  const noveltyToBank = async (list: View[], name: string) => {
+    const novelty = list.filter((p) => NOVELTY.includes(p.t));
+    try {
+      setBusy(`Adding ${name} novelty posts to the Post Bank`);
+      const r = await fetch(`${BASE}api/trp-suite/store/postbank`);
+      const d = r.ok ? ((await r.json()) as { value?: BankPost[] | null }) : {};
+      let bank: BankPost[] = Array.isArray(d.value) ? d.value : [];
+      const todo = novelty.filter((p) => !bank.some((b) => b.id === `${p.id}-novelty`));
+      if (todo.length === 0) { toast.message("They are all in the Post Bank already"); return; }
+      await loadFonts();
+      const logo = await getLogo();
+      for (let k = 0; k < todo.length; k++) {
+        const p = todo[k];
+        setBusy(`Adding ${name} novelty posts to the Post Bank: ${k + 1} of ${todo.length}`);
+        const cv = renderPost({ ...p }, null, logo);
+        const [img, story] = await Promise.all([
+          uploadPhoto(await canvasToBlob(cv), `tailored-${p.id}.png`),
+          uploadPhoto(await canvasToBlob(renderStory(cv)), `tailored-${p.id}-story.png`),
+        ]);
+        bank = [{ id: `${p.id}-novelty`, title: p.h, imgs: [img], story, caption: buildCaption(p), date: "", time: "08:30", status: "parked", at: new Date().toISOString() }, ...bank];
+        const w = await fetch(`${BASE}api/trp-suite/store/postbank`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: bank }) });
+        if (!w.ok) throw new Error("Could not save to the Post Bank");
+      }
+      toast.success(`${todo.length} novelty post${todo.length === 1 ? "" : "s"} added to the Post Bank`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Something stopped it. Press the button again to carry on.");
+    } finally { setBusy(""); }
+  };
+
+  const noveltyYear = async () => {
+    if (!window.confirm("Add every novelty post for the whole year to the Post Bank (about 96 posts)? This takes a while. Keep this page open.")) return;
+    await noveltyToBank(everyPost, "the year's");
+  };
+
   const scheduleYear = async () => {
     if (!window.confirm("Schedule all 192 posts for the year? This takes a few minutes.")) return;
     const all = MONTHS.flatMap((m) => monthPosts(m)).map((p) => withState(p, hub.state));
@@ -206,6 +248,8 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           <button disabled={!!busy} onClick={() => void scheduleMany(posts, month.name)} className="rounded-full text-black font-medium px-6 py-2 disabled:opacity-40" style={{ background: BRAND }}>Schedule {month.name}</button>
           <button disabled={!!busy} onClick={() => void scheduleTextOnly()} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black disabled:opacity-40">Schedule text only posts</button>
+          <button disabled={!!busy} onClick={() => void noveltyToBank(posts, month.name)} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black disabled:opacity-40">Novelty to Post Bank</button>
+          <button disabled={!!busy} onClick={() => void noveltyYear()} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black disabled:opacity-40">Novelty, whole year</button>
           <button disabled={!!busy} onClick={() => void scheduleYear()} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black disabled:opacity-40">Schedule the year</button>
         </div>
         {busy && <div className="w-full font-bold" style={{ color: ACCENT }}>{busy}. Keep this page open.</div>}
