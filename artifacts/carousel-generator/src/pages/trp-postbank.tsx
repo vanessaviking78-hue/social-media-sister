@@ -4,7 +4,7 @@ import { useStore } from "./trp-kit";
 
 const BRAND = "#59c3bd";
 const ACCENT = "#1e6f69";
-const YELLOW = "#bfe6e3";
+const YELLOW = "#f5c746";
 const line = { border: "1.5px solid #bfe6e3" } as const;
 
 export type BankPost = {

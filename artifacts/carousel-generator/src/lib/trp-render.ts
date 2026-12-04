@@ -4,7 +4,7 @@ import type { PostType } from "./trp-content";
 // so a post can be previewed, downloaded as a PNG or uploaded when it is scheduled.
 export const W = 1080;
 export const H = 1350;
-export const COL = { teal: "#59c3bd", deep: "#1e5f5b", yellow: "#bfe6e3", ink: "#0b1f20", cream: "#faf6ef", white: "#ffffff" };
+export const COL = { teal: "#59c3bd", deep: "#1e5f5b", yellow: "#f5c746", ink: "#0b1f20", cream: "#faf6ef", white: "#ffffff" };
 
 // The wordmark font. Swap this one line to change every place the business name is shown in her logo style.
 export const WORDMARK = '"Italiana", "Marcellus", Georgia, serif';
@@ -16,7 +16,7 @@ const MONO = '"Courier Prime", "Courier New", monospace';
 type Theme = { bg: string; fg: string; accent: string; soft: string };
 const THEMES: Theme[] = [
   { bg: COL.teal, fg: COL.ink, accent: COL.yellow, soft: "#8fd8d3" },
-  { bg: COL.yellow, fg: COL.ink, accent: COL.teal, soft: "#d4efec" },
+  { bg: "#d9f3f1", fg: COL.ink, accent: COL.teal, soft: "#d4efec" },
   { bg: COL.cream, fg: COL.ink, accent: COL.teal, soft: "#efe8da" },
   { bg: COL.deep, fg: COL.white, accent: COL.yellow, soft: "#2c7771" },
 ];

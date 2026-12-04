@@ -2,7 +2,7 @@
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@300;400;500;600&family=League+Spartan:wght@400;500;600;700;800&display=swap');
-.tc{--ink:#000;--paper:#f3fbfa;--teal:#59c3bd;--teal-deep:#1e6f69;--yellow:#bfe6e3;--tile:linear-gradient(160deg,#ffffff 55%,#e9f7f6 100%);--tileline:#bfe6e3;--muted:#3f4a49;--line:#d6eeec;--display:'Italiana','Marcellus',Georgia,serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;min-height:100vh}
+.tc{--ink:#000;--paper:#f3fbfa;--teal:#59c3bd;--teal-deep:#1e6f69;--yellow:#f5c746;--tile:linear-gradient(160deg,#ffffff 55%,#e9f7f6 100%);--tileline:#bfe6e3;--muted:#3f4a49;--line:#d6eeec;--display:'Italiana','Marcellus',Georgia,serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;min-height:100vh}
 .tc, .tc *{box-sizing:border-box}
 .tc h1,.tc h2,.tc h3{font-family:var(--display);font-weight:400;color:var(--ink);line-height:1.02;margin:0;text-wrap:balance}
 .tc p{margin:0 0 1em;max-width:68ch}
