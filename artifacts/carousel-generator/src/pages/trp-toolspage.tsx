@@ -68,6 +68,7 @@ const GROUPS: Group[] = [
     intro: "Keep it all organised.",
     tools: [
       { name: "Hiring year", what: "The busy and quiet months." },
+      { name: "TRP Pipeline", what: "Everyone following or connected to TRP on Instagram, LinkedIn and Facebook, imported from each platform and tagged as employers or candidates so no one gets forgotten." },
       { name: "Employer leads", what: "A saved board of employer conversations." },
       { name: "DM scripts", what: "Replies for the inbox and comments." },
       { name: "Monthly report", what: "A one page report to print." },
