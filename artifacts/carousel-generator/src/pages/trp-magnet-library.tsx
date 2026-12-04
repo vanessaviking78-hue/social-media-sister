@@ -5,9 +5,9 @@ import { MAGNET_DOCS, type Block, type MagnetDoc } from "./trp-magnet-docs";
 // The 20 TRP lead magnet documents: big Italiana title, the picture underneath, the details in Poppins on white.
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const img = (n: number) => `${BASE}trp-magnets/${pad(n)}.jpg`;
+export const img = (n: number) => `${BASE}trp-magnets/${pad(n)}.jpg`;
 
-const DOC_CSS = `
+export const DOC_CSS = `
 .tmd{background:#fff;color:${INK};font-family:'Poppins',sans-serif;max-width:820px;margin:0 auto;padding:36px 40px;border:1.5px solid #bfe6e3;border-radius:18px}
 .tmd .eyebrow{font-weight:600;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:${ACCENT}}
 .tmd h1{font-family:'Italiana',serif;font-weight:400;font-size:clamp(44px,8vw,84px);line-height:1;margin:8px 0 18px}
@@ -57,7 +57,7 @@ function Calc() {
   );
 }
 
-function renderBlock(b: Block, i: number) {
+export function renderBlock(b: Block, i: number) {
   return (
     <div key={i}>
       <h2>{b.h}</h2>

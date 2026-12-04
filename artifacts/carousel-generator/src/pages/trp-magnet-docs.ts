@@ -11,13 +11,14 @@ export type MagnetDoc = {
   title: string;
   audience: "Employers" | "Candidates";
   word: string;
+  slug?: string; // set when the download has its own landing page
   hook: string;
   blocks: Block[];
 };
 
 export const MAGNET_DOCS: MagnetDoc[] = [
   {
-    n: 1, title: "The Bad Hire Cost Calculator", audience: "Employers", word: "COST",
+    n: 1, title: "The Bad Hire Cost Calculator", audience: "Employers", word: "COST", slug: "bad-hire-cost-calculator",
     hook: "A wrong hire never shows up as one line on an invoice. This sheet adds up the bits that hide.",
     blocks: [
       { h: "Work it out in two minutes", p: "Put in your own numbers and the total appears. Every figure comes from your own business, your salary and your time.", calc: true },
@@ -26,7 +27,7 @@ export const MAGNET_DOCS: MagnetDoc[] = [
     ],
   },
   {
-    n: 2, title: "The Job Advert Glow Up", audience: "Employers", word: "ADVERT",
+    n: 2, title: "The Job Advert Glow Up", audience: "Employers", word: "ADVERT", slug: "job-advert-glow-up",
     hook: "Ten swaps that turn a tired advert into one people actually reply to.",
     blocks: [
       { h: "Before and after", table: { head: ["Tired advert", "Glow up"], rows: [
@@ -42,7 +43,7 @@ export const MAGNET_DOCS: MagnetDoc[] = [
     ],
   },
   {
-    n: 3, title: "15 Interview Questions That Get the Truth", audience: "Employers", word: "QUESTIONS",
+    n: 3, title: "15 Interview Questions That Get the Truth", audience: "Employers", word: "QUESTIONS", slug: "15-interview-questions",
     hook: "Rehearsed answers are easy to give. These questions need a real story.",
     blocks: [
       { h: "The 15", numbered: true, items: [

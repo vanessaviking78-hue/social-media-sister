@@ -361,3 +361,15 @@
 [[edge_functions]]
   path = "/trpsuite"
   function = "link-og"
+
+[[edge_functions]]
+  path = "/bad-hire-cost-calculator"
+  function = "trp-magnet-og"
+
+[[edge_functions]]
+  path = "/job-advert-glow-up"
+  function = "trp-magnet-og"
+
+[[edge_functions]]
+  path = "/15-interview-questions"
+  function = "trp-magnet-og"

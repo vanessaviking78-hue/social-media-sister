@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { db } from "@workspace/db";
 import { dmAutomationsTable, dmInteractionsTable, clientPresetsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
+import { handleInstagramChanges } from "./trp-magnets";
 
 const router = Router();
 
@@ -70,6 +71,7 @@ router.post("/webhooks/instagram", async (req, res) => {
   for (const entry of body.entry) {
     const igAccountId: string = entry.id;
     const messaging: any[] = entry.messaging ?? [];
+    await handleInstagramChanges(entry, req.log);
 
     for (const event of messaging) {
       const senderId: string = event.sender?.id;
