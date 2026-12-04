@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { MONTHS, YEAR, buildCaption, monthPosts, tagsFor, type DatedPost } from "@/lib/trp-content";
 import { MONTH_SHORT, uploadPhoto, withState, type BankItem, type HubState, type Sched } from "@/lib/trp-hub";
 import { LAYOUT_NAMES, LH, LW, renderSet, renderCover, type LayoutInput } from "@/lib/trp-layouts";
-import { canvasToBlob, loadFonts, loadImage } from "@/lib/trp-render";
+import { canvasToBlob, loadFonts, loadImage, renderPost } from "@/lib/trp-render";
 import { getLogo } from "@/lib/trp-hub";
 import { generate, useStore } from "./trp-kit";
 import type { BankPost } from "./trp-postbank";
@@ -227,6 +227,27 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Could not add it"); } finally { setBusy(""); }
   };
 
+  const noveltyToBank = async () => {
+    if (!window.confirm("Put every receipt, boarding pass, sticky note, weather, calendar and list post into the Post Bank in its original design? Keep this page open.")) return;
+    try {
+      await loadFonts();
+      const logo = await getLogo();
+      const NOV = ["receipt", "boarding", "sticky", "weather", "calendar", "list"];
+      const items: BankPost[] = [];
+      const list = MONTHS.flatMap((m) => monthPosts(m)).filter((p) => NOV.includes(p.t));
+      for (let k = 0; k < list.length; k++) {
+        setBusy(`Post Bank: ${k + 1} of ${list.length}`);
+        const p = withState(list[k], hub.state);
+        const cv = renderPost(p, null, logo);
+        const url = await uploadPhoto(await canvasToBlob(cv), `tailored-bank-${p.id}.png`);
+        items.push({ id: `${p.id}-bank`, title: p.h, imgs: [url], story: "", caption: buildCaption(p), date: "", time: "08:30", status: "parked", at: new Date().toISOString() });
+      }
+      const have = new Set(items.map((i) => i.id));
+      parked.set([...items, ...parked.value.filter((x) => !have.has(x.id))]);
+      toast.success(`${items.length} novelty posts are in the Post Bank`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not fill the Post Bank"); } finally { setBusy(""); }
+  };
+
   const inp = "w-full rounded-lg px-3 py-2 bg-white text-black text-sm";
   const line = { border: "1.5px solid #bfe6e3" } as const;
 
@@ -252,6 +273,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
           <button disabled={!!busy} onClick={autoImages} className="rounded-full px-5 py-2 text-sm font-medium bg-white disabled:opacity-40" style={line}>Suggest photos</button>
           <button disabled={!!busy} onClick={() => void writeAll()} className="rounded-full px-5 py-2 text-sm font-medium disabled:opacity-40" style={{ background: BRAND }}>Write all captions</button>
           <button disabled={!!busy} onClick={() => void textOnlyYear()} className="rounded-full px-5 py-2 text-sm font-medium bg-white disabled:opacity-40" style={line}>Text only: whole year</button>
+          <button disabled={!!busy} onClick={() => void noveltyToBank()} className="rounded-full px-5 py-2 text-sm font-medium bg-white disabled:opacity-40" style={line}>Novelty posts to Post Bank</button>
           <button disabled={!!busy} onClick={() => void scheduleMonth()} className="rounded-full px-6 py-2 text-sm font-medium disabled:opacity-40" style={{ background: YELLOW }}>Schedule {month.name}</button>
         </div>
         {busy && <div className="w-full text-sm" style={{ color: ACCENT }}>{busy}. Keep this page open.</div>}
