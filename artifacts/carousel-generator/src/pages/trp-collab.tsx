@@ -155,19 +155,8 @@ const HTML = `<header class="hero">
     <div class="eyebrow">Part two</div>
     <h2>A podcast and a <em>YouTube channel</em></h2>
     <p>The recordings go out in two ways. Full episodes live on a new YouTube channel I will set up for you, and the best moments are cut into reels for every other platform. One conversation then feeds a week of content. The format is two friends who have recruited for 26 years chatting about what employers and employees really need to know, with the occasional guest from HR, finance or one of your long standing clients.</p>
-    <p>Topics for employers include hiring mistakes, the real cost of a bad hire, salary benchmarking and how to make an offer people accept. Topics for employees cover CV tips, interview nerves, the salary conversation and how to change career at 40. Here are the names I would put on the shortlist. The yellow one is my favourite.</p>
-    <div class="names">
-      <div class="name top"><b>The Honest Hire</b><span>Says the brand out loud</span></div>
-      <div class="name"><b>Straight Talking Recruitment</b><span>Plain speaking, like you</span></div>
-      <div class="name"><b>The Right People</b><span>From your own tagline</span></div>
-      <div class="name"><b>From the Dining Room Table</b><span>Your 2016 origin story</span></div>
-      <div class="name"><b>Behind the Vacancy</b><span>What happens before the advert</span></div>
-      <div class="name"><b>The Shortlist</b><span>Quick, sharp, easy to remember</span></div>
-      <div class="name"><b>Offer Accepted</b><span>The moment everyone wants</span></div>
-      <div class="name"><b>Two Women and a Vacancy</b><span>Jill and Jane, with personality</span></div>
-      <div class="name"><b>The Candid Candidate</b><span>For the employee side</span></div>
-      <div class="name"><b>Hired and Honest</b><span>Short enough for a cover image</span></div>
-    </div>
+    <p>Topics for employers include hiring mistakes, the real cost of a bad hire, salary benchmarking and how to make an offer people accept. Topics for employees cover CV tips, interview nerves, the salary conversation and how to change career at 40. The podcast is called Hired and Fired.</p>
+    <div class="names"><div class="name top"><b>Hired and Fired</b><span>The name of the podcast</span></div></div>
   </div>
 </section>
 <section class="role">
