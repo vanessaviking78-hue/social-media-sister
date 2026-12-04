@@ -176,7 +176,7 @@ export default function TrpSuite() {
       <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
         <label htmlFor="trp-pw" style={{ fontSize: 13, letterSpacing: "0.2em", textTransform: "uppercase", color: ACCENT }}>Password</label>
         <input id="trp-pw" type="password" value={pw} autoFocus autoComplete="current-password" onChange={(e) => { setPw(e.target.value); setBad(false); }}
-          style={{ width: 260, padding: "12px 16px", border: "2px solid #000", background: "#fff", fontSize: 16, textAlign: "center" }} />
+          style={{ width: 260, padding: "12px 16px", border: "2px solid #000", background: "#fff", fontSize: 24, letterSpacing: "0.15em", textAlign: "center", color: "#12b347", caretColor: "#12b347", fontWeight: 700 }} />
         {bad && <div role="alert" style={{ color: "#a33", fontSize: 14 }}>That password is not right. Try again.</div>}
         <button type="submit" style={{ background: BRAND, border: "2px solid #000", borderRadius: 999, padding: "10px 34px", fontFamily: HEAD, fontSize: 18, cursor: "pointer" }}>Enter</button>
       </form>
