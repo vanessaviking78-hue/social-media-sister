@@ -3,7 +3,7 @@
 const PINK = "#ff1f8e";
 const INK = "#0a0a0a";
 
-type Tool = { name: string; what: string };
+type Tool = { name: string; href: string; what: string };
 type Group = { title: string; intro: string; tools: Tool[] };
 
 const GROUPS: Group[] = [
@@ -11,67 +11,67 @@ const GROUPS: Group[] = [
     title: "Content Creation Suite",
     intro: "The engine. A whole year of posts, ready to schedule.",
     tools: [
-      { name: "Content Hub", what: "The year by month, 16 posts a month. Pick a layout and a photo for each hook, write every caption with a reply word and Yorkshire hashtags, then press Schedule. Every post is a 7 slide carousel with a Story version." },
-      { name: "Calendar view", what: "The same posts laid out by day. Drag a post to a new day. Monday, Wednesday, Friday and Sunday are set by default." },
-      { name: "Design Suite", what: "The approved photo bank in four sections (Jill and Jane, Employers, Employees, Documents), a post creator for one-off posts and the shoot list for content days." },
-      { name: "Post Bank", what: "A waiting room for finished posts. Tick them and place them on Monday, Wednesday, Friday and Sunday." },
-      { name: "Reel Maker", what: "Silent 1080 x 1920 reels where the text box rises up the picture. Preview it, then download the MP4." },
+      { name: "Content Hub", href: "/trpsuite#hub", what: "The year by month, 16 posts a month. Pick a layout and a photo for each hook, write every caption with a reply word and Yorkshire hashtags, then press Schedule. Every post is a 7 slide carousel with a Story version." },
+      { name: "Calendar view", href: "/trpsuite#hub", what: "The same posts laid out by day. Drag a post to a new day. Monday, Wednesday, Friday and Sunday are set by default." },
+      { name: "Design Suite", href: "/trpsuite#design", what: "The approved photo bank in four sections (Jill and Jane, Employers, Employees, Documents), a post creator for one-off posts and the shoot list for content days." },
+      { name: "Post Bank", href: "/trpsuite#bank", what: "A waiting room for finished posts. Tick them and place them on Monday, Wednesday, Friday and Sunday." },
+      { name: "Reel Maker", href: "/trpsuite#reel", what: "Silent 1080 x 1920 reels where the text box rises up the picture. Preview it, then download the MP4." },
     ],
   },
   {
     title: "Marketing Suite: write and post",
     intro: "Everyday recruiter content, written in minutes.",
     tools: [
-      { name: "Job advert to post", what: "A live vacancy into posts, stories and a reel." },
-      { name: "Post writer", what: "One idea, three platforms." },
-      { name: "Tips bank", what: "Ready to post recruiter tips." },
-      { name: "Social media tips for businesses", what: "Tip posts, a library, a generator and an email." },
-      { name: "Testimonial maker", what: "Review graphics and captions." },
-      { name: "Salary card", what: "A clean salary guide graphic." },
-      { name: "Meet the team", what: "Portrait profile posts." },
-      { name: "Employee of the month", what: "An award graphic and captions." },
-      { name: "Interview with a.....", what: "A Q and A post series." },
-      { name: "Funny stories from the boardroom", what: "Workplace stories with a punchline." },
-      { name: "Hired and Fired", what: "Plan a podcast episode and turn it into a week of content." },
+      { name: "Job advert to post", href: "/trpmarketingsuite#advert", what: "A live vacancy into posts, stories and a reel." },
+      { name: "Post writer", href: "/trpmarketingsuite#post", what: "One idea, three platforms." },
+      { name: "Tips bank", href: "/trpmarketingsuite#tips", what: "Ready to post recruiter tips." },
+      { name: "Social media tips for businesses", href: "/trpmarketingsuite#smtips", what: "Tip posts, a library, a generator and an email." },
+      { name: "Testimonial maker", href: "/trpmarketingsuite#testimonial", what: "Review graphics and captions." },
+      { name: "Salary card", href: "/trpmarketingsuite#salary", what: "A clean salary guide graphic." },
+      { name: "Meet the team", href: "/trpmarketingsuite#team", what: "Portrait profile posts." },
+      { name: "Employee of the month", href: "/trpmarketingsuite#employee", what: "An award graphic and captions." },
+      { name: "Interview with a.....", href: "/trpmarketingsuite#interview", what: "A Q and A post series." },
+      { name: "Funny stories from the boardroom", href: "/trpmarketingsuite#boardroom", what: "Workplace stories with a punchline." },
+      { name: "Hired and Fired", href: "/trpmarketingsuite#podcast", what: "Plan a podcast episode and turn it into a week of content." },
     ],
   },
   {
     title: "Candidates and employers",
     intro: "Tools that help both sides of the table.",
     tools: [
-      { name: "CV writer", what: "Write, rewrite, tidy or health check a CV." },
-      { name: "Employer and employee match up", what: "A quick quiz with a compatibility score." },
-      { name: "Newsletter creator", what: "A branded email newsletter in HTML." },
-      { name: "Website builder", what: "A clean one page site for a business." },
+      { name: "CV writer", href: "/trpmarketingsuite#cv", what: "Write, rewrite, tidy or health check a CV." },
+      { name: "Employer and employee match up", href: "/trpmarketingsuite#match", what: "A quick quiz with a compatibility score." },
+      { name: "Newsletter creator", href: "/trpmarketingsuite#newsletter", what: "A branded email newsletter in HTML." },
+      { name: "Website builder", href: "/trpmarketingsuite#website", what: "A clean one page site for a business." },
     ],
   },
   {
     title: "Grow the list",
     intro: "Turn followers into people on your list.",
     tools: [
-      { name: "Lead magnets", what: "20 ready made documents, each with its own picture. Someone comments the reply word, a DM sends the link, they land on a download page and their email is saved." },
-      { name: "Digital downloads", what: "A shelf of free and paid downloads." },
-      { name: "How to do lead magnets", what: "Instructions, a mini course and a workshop." },
-      { name: "How to do email campaigns", what: "The guide and a campaign builder." },
+      { name: "Lead magnets", href: "/trpmarketingsuite#magnets", what: "20 ready made documents, each with its own picture. Someone comments the reply word, a DM sends the link, they land on a download page and their email is saved." },
+      { name: "Digital downloads", href: "/trpmarketingsuite#downloads", what: "A shelf of free and paid downloads." },
+      { name: "How to do lead magnets", href: "/trpmarketingsuite#magnethow", what: "Instructions, a mini course and a workshop." },
+      { name: "How to do email campaigns", href: "/trpmarketingsuite#emailhow", what: "The guide and a campaign builder." },
     ],
   },
   {
     title: "WhatsApp",
     intro: "Conversations where people actually reply.",
     tools: [
-      { name: "WhatsApp connection", what: "A click to chat link and quick replies." },
-      { name: "WhatsApp campaigns", what: "Broadcast messages that get replies." },
+      { name: "WhatsApp connection", href: "/trpmarketingsuite#waconnect", what: "A click to chat link and quick replies." },
+      { name: "WhatsApp campaigns", href: "/trpmarketingsuite#wacampaign", what: "Broadcast messages that get replies." },
     ],
   },
   {
     title: "Run the business",
     intro: "Keep it all organised.",
     tools: [
-      { name: "Hiring year", what: "The busy and quiet months." },
-      { name: "TRP Pipeline", what: "Everyone following or connected to TRP on Instagram, LinkedIn and Facebook, imported from each platform and tagged as employers or candidates so no one gets forgotten." },
-      { name: "Employer leads", what: "A saved board of employer conversations." },
-      { name: "DM scripts", what: "Replies for the inbox and comments." },
-      { name: "Monthly report", what: "A one page report to print." },
+      { name: "Hiring year", href: "/trpmarketingsuite#season", what: "The busy and quiet months." },
+      { name: "TRP Pipeline", href: "/trpmarketingsuite#pipeline", what: "Everyone following or connected to TRP on Instagram, LinkedIn and Facebook, imported from each platform and tagged as employers or candidates so no one gets forgotten." },
+      { name: "Employer leads", href: "/trpmarketingsuite#leads", what: "A saved board of employer conversations." },
+      { name: "DM scripts", href: "/trpmarketingsuite#scripts", what: "Replies for the inbox and comments." },
+      { name: "Monthly report", href: "/trpmarketingsuite#report", what: "A one page report to print." },
     ],
   },
 ];
@@ -101,6 +101,9 @@ const CSS = `
 .tt .tool{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 32px;padding:22px 0;border-top:2px solid #e8e8e8}
 .tt .tool:first-of-type{border-top:2px solid ${INK}}
 .tt .tool b{font-weight:800;font-size:clamp(24px,3vw,38px);line-height:1.05}
+.tt .tool b a{color:inherit;text-decoration:underline;text-decoration-color:${PINK};text-decoration-thickness:4px;text-underline-offset:5px}
+.tt .tool b a:hover{color:${PINK}}
+.tt .tool b a:focus-visible{outline:3px solid ${PINK};outline-offset:3px}
 .tt .tool p{margin:0;font-weight:500;font-size:clamp(17px,1.9vw,23px);line-height:1.35}
 @media (max-width:720px){.tt .tool{grid-template-columns:1fr}}
 .tt .next{background:${INK};color:#fff;padding:56px 0;margin-top:40px}
@@ -137,7 +140,7 @@ export default function TrpToolsPage() {
             <h2>{g.title}</h2>
             <p className="gintro">{g.intro}</p>
             {g.tools.map((t) => (
-              <div key={t.name} className="tool"><b>{t.name}</b><p>{t.what}</p></div>
+              <div key={t.name} className="tool"><b><a href={t.href}>{t.name}</a></b><p>{t.what}</p></div>
             ))}
           </section>
         ))}
