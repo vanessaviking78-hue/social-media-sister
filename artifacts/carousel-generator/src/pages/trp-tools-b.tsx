@@ -120,7 +120,7 @@ export function SocialTipsTool() {
   return (
     <div className="print-wrap">
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Social media tips for businesses</h2>
-      <p className="muted noprint">Post them on TRC's own pages, give clients a library to read, write a fresh tip on any topic, or send the weekly tips email.</p>
+      <p className="muted noprint">Post them on TRP's own pages, give clients a library to read, write a fresh tip on any topic, or send the weekly tips email.</p>
       <Pills<TipMode> value={mode} onChange={setMode} items={[
         { id: "bank", label: "Daily tip posts" },
         { id: "library", label: "Library for clients" },
@@ -228,7 +228,7 @@ export function WhatsAppConnectTool() {
   return (
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>WhatsApp connection</h2>
-      <p className="muted" style={{ marginBottom: 14 }}>Save TRC's WhatsApp number once and get a click to chat link, a button graphic, and the greeting, away message and quick replies for the WhatsApp Business app. The link is for bios, buttons and email signatures. In captions, ask people to comment the reply word and send the link in a message.</p>
+      <p className="muted" style={{ marginBottom: 14 }}>Save TRP's WhatsApp number once and get a click to chat link, a button graphic, and the greeting, away message and quick replies for the WhatsApp Business app. The link is for bios, buttons and email signatures. In captions, ask people to comment the reply word and send the link in a message.</p>
       {store.note && <div className="err">{store.note}</div>}
       <div className="grid2">
         <div className="card">
@@ -454,7 +454,7 @@ export function LeadMagnetHowToTool() {
   return (
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>How to do lead magnets</h2>
-      <p className="muted noprint">For TRC's business clients: the instructions, then a builder for a mini course or a workshop they can use to attract customers.</p>
+      <p className="muted noprint">For TRP's business clients: the instructions, then a builder for a mini course or a workshop they can use to attract customers.</p>
       <Pills<"steps" | "course" | "workshop"> value={mode} onChange={setMode} items={[{ id: "steps", label: "Instructions" }, { id: "course", label: "Mini course builder" }, { id: "workshop", label: "Workshop builder" }]} />
       {mode === "steps" ? (
         <div>

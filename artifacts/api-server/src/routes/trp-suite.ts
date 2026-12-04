@@ -7,7 +7,7 @@ import { buildMore, type Job } from "./trp-more";
 // TAILORED RECRUITMENT PARTNERS marketing suite at /trpmarketingsuite: AI writing tools and the saved employer lead board.
 const router: IRouter = Router();
 
-const TRC_VOICE = `You write social media content for Tailored Recruitment Partners (TRC), an independent recruitment agency in Morley, Leeds, run by two women, Jill and Jane. Jill opened the business in 2016 at her dining room table and has recruited for 26 years, so the two of them have around fifty years of experience between them. They recruit temporary, permanent and contract roles across Yorkshire in office support, HR, marketing, finance, procurement and buying, supply chain and distribution, plus HR consultancy and salary benchmarking. Jill's favourite people to place are HR professionals.
+const TRP_VOICE = `You write social media content for Tailored Recruitment Partners (TRP), an independent recruitment agency in Morley, Leeds, run by two women, Jill and Jane. Jill opened the business in 2016 at her dining room table and has recruited for 26 years, so the two of them have around fifty years of experience between them. They recruit temporary, permanent and contract roles across Yorkshire in office support, HR, marketing, finance, procurement and buying, supply chain and distribution, plus HR consultancy and salary benchmarking. Jill's favourite people to place are HR professionals.
 
 WHY EMPLOYERS CHOOSE THEM: honest and straight talking with no sales waffle, independent so they can be flexible on cost, one point of contact who covers every vacancy personally, and 26 years of knowing the market. They still meet candidates in person, keep in touch weekly, share market news and give interview preparation. Employers are the priority audience, and many of them use LinkedIn.
 
@@ -40,39 +40,39 @@ function buildJob(tool: string, f: Record<string, unknown>): Job | null {
   if (tool === "advert") {
     return {
       titles: ["LinkedIn post", "Facebook post", "Instagram caption", "Story frames", "Reel idea"],
-      system: `${TRC_VOICE}\n\nTASK: turn a live vacancy into content. Return JSON only: {"sections":[{"title":"LinkedIn post","text":"..."},{"title":"Facebook post","text":"..."},{"title":"Instagram caption","text":"..."},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ...\\nFrame 4: ...\\nFrame 5: ..."},{"title":"Reel idea","text":"..."}]}. The LinkedIn post is aimed at candidates and also shows employers how TRC works. The reply word for the question line is ${word}. Say how to apply by commenting the reply word or sending a message. Keep any salary exactly as given and never add one. The reel idea is a 20 to 30 second script Jill or Jane could say, with an on screen text suggestion.`,
+      system: `${TRP_VOICE}\n\nTASK: turn a live vacancy into content. Return JSON only: {"sections":[{"title":"LinkedIn post","text":"..."},{"title":"Facebook post","text":"..."},{"title":"Instagram caption","text":"..."},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ...\\nFrame 4: ...\\nFrame 5: ..."},{"title":"Reel idea","text":"..."}]}. The LinkedIn post is aimed at candidates and also shows employers how TRP works. The reply word for the question line is ${word}. Say how to apply by commenting the reply word or sending a message. Keep any salary exactly as given and never add one. The reel idea is a 20 to 30 second script Jill or Jane could say, with an on screen text suggestion.`,
       user: `Role: ${str(f.role, 120)}\nLocation: ${str(f.location, 120)}\nContract type: ${str(f.type, 60)}\nPay: ${str(f.pay, 120)}\nSector: ${str(f.sector, 120)}\nKey points and what makes it a good role: ${str(f.points, 1500)}\nExtra context: ${str(f.extra, 600)}`,
     };
   }
   if (tool === "testimonial") {
     return {
       titles: ["LinkedIn caption", "Facebook caption", "Story frames"],
-      system: `${TRC_VOICE}\n\nTASK: write captions to go with a testimonial graphic. Quote the testimonial text exactly as supplied, never change or add to it. Say thank you in Jill or Jane's own warm voice without bragging. Return JSON only: {"sections":[{"title":"LinkedIn caption","text":"..."},{"title":"Facebook caption","text":"..."},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ..."}]}. The reply word for the question line is ${word}.`,
+      system: `${TRP_VOICE}\n\nTASK: write captions to go with a testimonial graphic. Quote the testimonial text exactly as supplied, never change or add to it. Say thank you in Jill or Jane's own warm voice without bragging. Return JSON only: {"sections":[{"title":"LinkedIn caption","text":"..."},{"title":"Facebook caption","text":"..."},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ..."}]}. The reply word for the question line is ${word}.`,
       user: `Testimonial: ${str(f.quote, 900)}\nFrom: ${str(f.who, 120)}\nTheir role or business: ${str(f.role, 160)}\nWas it from an employer or a candidate: ${str(f.side, 40)}`,
     };
   }
   if (tool === "podcast-plan") {
     return {
       titles: ["Episode title ideas", "Run sheet", "Questions", "Moments to clip", "Episode description"],
-      system: `${TRC_VOICE}\n\nTASK: plan a podcast episode for Jill and Jane. The podcast is for employers and employees. Neither is comfortable on camera, so keep it a relaxed conversation that Vanessa, the social media manager, interviews them for. Return JSON only: {"sections":[{"title":"Episode title ideas","text":"five titles, one per line"},{"title":"Run sheet","text":"a timed running order for roughly 25 minutes"},{"title":"Questions","text":"eight open questions, one per line, warm and conversational"},{"title":"Moments to clip","text":"five short moments to listen for and cut into reels, each with a one line hook"},{"title":"Episode description","text":"a short YouTube description in the TRC voice, no hashtags or links"}]}.`,
+      system: `${TRP_VOICE}\n\nTASK: plan a podcast episode for Jill and Jane. The podcast is for employers and employees. Neither is comfortable on camera, so keep it a relaxed conversation that Vanessa, the social media manager, interviews them for. Return JSON only: {"sections":[{"title":"Episode title ideas","text":"five titles, one per line"},{"title":"Run sheet","text":"a timed running order for roughly 25 minutes"},{"title":"Questions","text":"eight open questions, one per line, warm and conversational"},{"title":"Moments to clip","text":"five short moments to listen for and cut into reels, each with a one line hook"},{"title":"Episode description","text":"a short YouTube description in the TRP voice, no hashtags or links"}]}.`,
       user: `Topic: ${str(f.topic, 200)}\nAudience: ${str(f.audience, 60)}\nGuest, if any: ${str(f.guest, 160)}\nPoints they want to cover: ${str(f.points, 900)}`,
     };
   }
   if (tool === "episode-week") {
     return {
       titles: ["LinkedIn post", "Carousel outline", "Story frames", "Reel scripts", "Facebook post", "YouTube description"],
-      system: `${TRC_VOICE}\n\nTASK: turn one podcast episode summary or transcript into a week of content. Use only what the summary says. Return JSON only: {"sections":[{"title":"LinkedIn post","text":"..."},{"title":"Carousel outline","text":"Slide 1 hook, then slides 2 to 7 of three short friendly sentences each, and a final call to action slide reading Comment ${word}"},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ...\\nFrame 4: ...\\nFrame 5: ..."},{"title":"Reel scripts","text":"two reel scripts of 20 to 30 seconds with on screen text"},{"title":"Facebook post","text":"..."},{"title":"YouTube description","text":"..."}]}. The reply word for the question line is ${word}.`,
+      system: `${TRP_VOICE}\n\nTASK: turn one podcast episode summary or transcript into a week of content. Use only what the summary says. Return JSON only: {"sections":[{"title":"LinkedIn post","text":"..."},{"title":"Carousel outline","text":"Slide 1 hook, then slides 2 to 7 of three short friendly sentences each, and a final call to action slide reading Comment ${word}"},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ...\\nFrame 4: ...\\nFrame 5: ..."},{"title":"Reel scripts","text":"two reel scripts of 20 to 30 seconds with on screen text"},{"title":"Facebook post","text":"..."},{"title":"YouTube description","text":"..."}]}. The reply word for the question line is ${word}.`,
       user: `Episode title: ${str(f.title, 200)}\nSummary or transcript:\n${str(f.summary, 6000)}`,
     };
   }
   if (tool === "post") {
     return {
       titles: ["LinkedIn post", "Facebook post", "Instagram caption"],
-      system: `${TRC_VOICE}\n\nTASK: write one post from the idea given, for all three platforms. Return JSON only: {"sections":[{"title":"LinkedIn post","text":"..."},{"title":"Facebook post","text":"..."},{"title":"Instagram caption","text":"..."}]}. The reply word for the question line is ${word}.`,
+      system: `${TRP_VOICE}\n\nTASK: write one post from the idea given, for all three platforms. Return JSON only: {"sections":[{"title":"LinkedIn post","text":"..."},{"title":"Facebook post","text":"..."},{"title":"Instagram caption","text":"..."}]}. The reply word for the question line is ${word}.`,
       user: `Idea or hook: ${str(f.idea, 600)}\nWho it is for: ${str(f.audience, 60)}\nExtra detail: ${str(f.extra, 800)}`,
     };
   }
-  return buildMore(tool, f, word, TRC_VOICE);
+  return buildMore(tool, f, word, TRP_VOICE);
 }
 
 router.post("/trp-suite/generate", async (req: Request, res: Response) => {

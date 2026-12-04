@@ -314,7 +314,7 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
                     <option value="other">Not tagged</option><option value="jill">Jill</option><option value="jane">Jane</option><option value="both">Jill and Jane</option><option value="place">Place</option><option value="object">Object</option>
                   </select>
                   <select className="w-full rounded-lg border-2 border-black px-2 py-1 bg-white text-black" value={b.src} onChange={(e) => updateBank(b.id, { src: e.target.value })}>
-                    <option value="shoot">Content day shoot</option><option value="tcs">Made in The Cyber Suite</option><option value="stock">Stock (licence checked)</option><option value="client">Supplied by TRC</option>
+                    <option value="shoot">Content day shoot</option><option value="tcs">Made in The Cyber Suite</option><option value="stock">Stock (licence checked)</option><option value="client">Supplied by TRP</option>
                   </select>
                   <input className="w-full rounded-lg border-2 border-black px-2 py-1 bg-white text-black" placeholder="Note, for example arms folded, teal backdrop" value={b.note} onChange={(e) => updateBank(b.id, { note: e.target.value })} />
                   <div className="flex gap-3 text-sm font-bold">

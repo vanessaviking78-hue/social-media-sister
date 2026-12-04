@@ -68,7 +68,7 @@ export function buildMore(tool: string, f: Record<string, unknown>, word: string
   if (tool === "employee") {
     return {
       titles: ["LinkedIn caption", "Facebook caption", "Story frames", "Words for the certificate"],
-      system: `${voice}\n\nTASK: write captions celebrating an employee of the month. Use only the reasons given, never add achievements. Return JSON only: {"sections":[{"title":"LinkedIn caption","text":"..."},{"title":"Facebook caption","text":"..."},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ..."},{"title":"Words for the certificate","text":"two lines of warm, short wording for the graphic"}]}. If the poster is the employer, write as the employer's team ("we"). If the poster is TRC, write as Jill or Jane celebrating someone they placed. The reply word is ${word}.`,
+      system: `${voice}\n\nTASK: write captions celebrating an employee of the month. Use only the reasons given, never add achievements. Return JSON only: {"sections":[{"title":"LinkedIn caption","text":"..."},{"title":"Facebook caption","text":"..."},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ..."},{"title":"Words for the certificate","text":"two lines of warm, short wording for the graphic"}]}. If the poster is the employer, write as the employer's team ("we"). If the poster is TRP, write as Jill or Jane celebrating someone they placed. The reply word is ${word}.`,
       user: `Posted by: ${str(f.by, 60)}\nName: ${str(f.name, 100)}\nRole: ${str(f.role, 120)}\nBusiness: ${str(f.business, 120)}\nMonth: ${str(f.month, 40)}\nWhy they won: ${str(f.why, 900)}`,
     };
   }
@@ -109,7 +109,7 @@ export function buildMore(tool: string, f: Record<string, unknown>, word: string
   if (tool === "smtip") {
     return {
       titles: ["Tip post", "Caption", "Story frames"],
-      system: `${voice}\n\nTASK: write a social media tip for local business owners, from TRC's point of view as people who spend every day on LinkedIn and Facebook looking for talent. Give one practical tip only. Return JSON only: {"sections":[{"title":"Tip post","text":"a hook line of under 14 words, then two or three short sentences"},{"title":"Caption","text":"the full post in Jill's voice ending with the question line, Comment ${word} and five hashtags"},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ..."}]}. No made up statistics or claims about what the platforms do. The reply word is ${word}.`,
+      system: `${voice}\n\nTASK: write a social media tip for local business owners, from TRP's point of view as people who spend every day on LinkedIn and Facebook looking for talent. Give one practical tip only. Return JSON only: {"sections":[{"title":"Tip post","text":"a hook line of under 14 words, then two or three short sentences"},{"title":"Caption","text":"the full post in Jill's voice ending with the question line, Comment ${word} and five hashtags"},{"title":"Story frames","text":"Frame 1: ...\\nFrame 2: ...\\nFrame 3: ..."}]}. No made up statistics or claims about what the platforms do. The reply word is ${word}.`,
       user: `Platform: ${str(f.platform, 40)}\nTopic: ${str(f.topic, 300)}\nWho it is for: ${str(f.audience, 120)}`,
     };
   }
@@ -141,7 +141,7 @@ export function buildMore(tool: string, f: Record<string, unknown>, word: string
   if (tool === "magnet") {
     return {
       titles: ["The freebie", "Landing page copy", "Promo post", "Thank you message"],
-      system: `${voice}\n\nTASK: create a lead magnet for TRC from the topic given, so a business owner or candidate gets something useful in return for their details. Return JSON only: {"sections":[{"title":"The freebie","text":"a one to two page printable checklist, template or guide: a clear title, a one line intro, then headed steps"},{"title":"Landing page copy","text":"a headline, three bullet benefits, a short line about who made it, and a button label"},{"title":"Promo post","text":"a LinkedIn or Facebook post in Jill's voice ending with the question line, Comment ${word} and five hashtags"},{"title":"Thank you message","text":"a DM or email sent straight after someone asks for it, with a gentle invitation to a chat with Jill or Jane"}]}. Only advice a recruiter could stand behind, no statistics.`,
+      system: `${voice}\n\nTASK: create a lead magnet for TRP from the topic given, so a business owner or candidate gets something useful in return for their details. Return JSON only: {"sections":[{"title":"The freebie","text":"a one to two page printable checklist, template or guide: a clear title, a one line intro, then headed steps"},{"title":"Landing page copy","text":"a headline, three bullet benefits, a short line about who made it, and a button label"},{"title":"Promo post","text":"a LinkedIn or Facebook post in Jill's voice ending with the question line, Comment ${word} and five hashtags"},{"title":"Thank you message","text":"a DM or email sent straight after someone asks for it, with a gentle invitation to a chat with Jill or Jane"}]}. Only advice a recruiter could stand behind, no statistics.`,
       user: `Topic: ${str(f.topic, 200)}\nAudience: ${str(f.audience, 80)}\nFormat: ${str(f.format, 60)}\nWhat it should cover: ${str(f.points, 1000)}`,
     };
   }

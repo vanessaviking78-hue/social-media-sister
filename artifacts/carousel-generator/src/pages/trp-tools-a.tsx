@@ -236,10 +236,10 @@ export function EmployeeTool() {
   return (
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Employee of the month</h2>
-      <p className="muted" style={{ marginBottom: 14 }}>A ready to post award graphic and captions. Employers use it to celebrate their own people, and TRC can use it for someone they placed.</p>
+      <p className="muted" style={{ marginBottom: 14 }}>A ready to post award graphic and captions. Employers use it to celebrate their own people, and TRP can use it for someone they placed.</p>
       <div className="grid2">
         <div className="card">
-          <Select label="Posted by" value={f.by} onChange={set("by")} options={["Employer", "TRC"]} />
+          <Select label="Posted by" value={f.by} onChange={set("by")} options={["Employer", "TRP"]} />
           <label className="field"><span>Photo</span>
             <input type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) setPhoto(URL.createObjectURL(file)); }} />
           </label>

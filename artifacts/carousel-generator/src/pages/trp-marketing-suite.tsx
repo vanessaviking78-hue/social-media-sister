@@ -5,7 +5,7 @@ import { BoardroomTool, CvTool, DownloadsTool, EmployeeTool, InterviewTool, Matc
 import { EmailHowToTool, LeadMagnetHowToTool, LeadMagnetsTool, SocialTipsTool, WebsiteTool, WhatsAppCampaignTool, WhatsAppConnectTool } from "./trp-tools-b";
 
 
-// cybersuite.com/trpmarketingsuite : the marketing tools for Tailored Recruitment Partners (TRC).
+// cybersuite.com/trpmarketingsuite : the marketing tools for Tailored Recruitment Partners (TRP).
 
 
 export const TABS = [
@@ -160,7 +160,7 @@ function TipsTool() {
   return (
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Tips bank</h2>
-      <p className="muted" style={{ marginBottom: 12 }}>Ready to post. Every caption ends with a question, a reply word and five area hashtags. Check any fact is true for TRC before it goes out.</p>
+      <p className="muted" style={{ marginBottom: 12 }}>Ready to post. Every caption ends with a question, a reply word and five area hashtags. Check any fact is true for TRP before it goes out.</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
         {["All", "Employers", "Candidates", "Behind the desk"].map((c) => (
           <button key={c} className={`pill ${cat === c ? "on" : ""}`} onClick={() => setCat(c)}>{c}</button>
@@ -364,7 +364,7 @@ function SeasonTool() {
   return (
     <div>
       <h2 style={{ fontSize: 28, marginBottom: 6 }}>Hiring year</h2>
-      <p className="muted" style={{ marginBottom: 14 }}>Built on TRC's real calendar: busy from March to June and September to November, quieter in July, August and December.</p>
+      <p className="muted" style={{ marginBottom: 14 }}>Built on TRP's real calendar: busy from March to June and September to November, quieter in July, August and December.</p>
       <div className="grid2">
         {SEASONS.map((s) => (
           <div className="card" key={s.m} style={{ borderLeft: `14px solid ${s.mood === "Busy" ? BRAND : YELLOW}` }}>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ACCENT, BASE, BRAND, CopyBtn, INK, PrintBtn } from "./trp-kit";
 import { MAGNET_DOCS, type Block, type MagnetDoc } from "./trp-magnet-docs";
 
-// The 20 TRC lead magnet documents: big Italiana title, the picture underneath, the details in Poppins on white.
+// The 20 TRP lead magnet documents: big Italiana title, the picture underneath, the details in Poppins on white.
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const img = (n: number) => `${BASE}trp-magnets/${pad(n)}.jpg`;

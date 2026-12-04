@@ -1,4 +1,4 @@
-// cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRC), TRC branding to match /trpsuite: faint turquoise page, square tiles, Italiana and Poppins.
+// cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRP), TRP branding to match /trpsuite: faint turquoise page, square tiles, Italiana and Poppins.
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@300;400;500;600&family=League+Spartan:wght@400;500;600;700;800&display=swap');
@@ -182,7 +182,7 @@ const HTML = `<header class="hero">
     <h2>Who looks after the <em>inbox</em></h2>
     <p>Messages and comments are where the new business arrives, so this decision matters. We have three sensible options and can choose together.</p>
     <div class="grid">
-      <div class="card"><h3>Option A. <span class="biz-t">TRC</span></h3><p>You or Jane answer every message. You keep the personal touch and I send you a quick prompt when something needs a reply.</p></div>
+      <div class="card"><h3>Option A. <span class="biz-t">TRP</span></h3><p>You or Jane answer every message. You keep the personal touch and I send you a quick prompt when something needs a reply.</p></div>
       <div class="card"><h3>Option B. Me</h3><p>I answer comments and first messages in your voice using agreed scripts and pass anything that looks like a lead straight to you.</p></div>
       <div class="card"><h3>Option C. Shared</h3><p>I handle comments and general questions. You take every employer enquiry and candidate conversation yourselves.</p></div>
     </div>

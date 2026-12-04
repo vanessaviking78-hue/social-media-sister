@@ -1,4 +1,4 @@
-// The 20 lead magnet documents for Tailored Recruitment Partners (TRC).
+// The 20 lead magnet documents for Tailored Recruitment Partners (TRP).
 // Number matches the image file in public/trp-magnets/NN.jpg and the Downloads folder.
 
 export type Block =

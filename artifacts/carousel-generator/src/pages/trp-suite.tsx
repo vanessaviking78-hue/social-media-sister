@@ -9,9 +9,9 @@ import PostBank from "./trp-postbank";
 import { TABS } from "./trp-marketing-suite";
 import { PAGE, TILE, TILE_LINE } from "./trp-kit";
 
-// cybersuite.com/trpsuite : the front door for Tailored Recruitment Partners (TRC).
+// cybersuite.com/trpsuite : the front door for Tailored Recruitment Partners (TRP).
 // Front page, then Marketing Suite or Content Creation Suite, then Design Suite or Content Hub.
-// Very faint turquoise page, black writing, TRC teal as the accent. Boxes are white with a hint of turquoise.
+// Very faint turquoise page, black writing, TRP teal as the accent. Boxes are white with a hint of turquoise.
 const BRAND = "#59c3bd";
 const ACCENT = "#1e6f69";
 const HEAD = "'Italiana', serif";
