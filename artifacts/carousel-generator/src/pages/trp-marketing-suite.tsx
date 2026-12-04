@@ -315,7 +315,7 @@ function PodcastTool() {
   const week = useWriter("episode-week");
   const [p, setP] = useState({ topic: "", audience: "Employers", guest: "", points: "" });
   const [e, setE] = useState({ title: "", summary: "", replyWord: "LISTEN" });
-  const names = ["The Honest Hire", "Straight Talking Recruitment", "The Right People", "From the Dining Room Table", "Behind the Vacancy", "The Shortlist", "Offer Accepted", "Two Women and a Vacancy", "The Candid Candidate", "Hired and Honest"];
+  const names = ["Hired and Fired"];
   const cur = mode === "plan" ? plan : week;
   return (
     <div>
@@ -345,7 +345,7 @@ function PodcastTool() {
             </>
           )}
           {cur.err && <div className="err">{cur.err}</div>}
-          <h3 style={{ fontSize: 20, margin: "20px 0 8px" }}>Name ideas</h3>
+          <h3 style={{ fontSize: 20, margin: "20px 0 8px" }}>Podcast name</h3>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {names.map((n) => (<span key={n} className="pill" style={{ cursor: "default", background: n === names[0] ? BRAND : "#fff" }}>{n}</span>))}
           </div>

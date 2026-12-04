@@ -27,7 +27,7 @@ function readView(): View {
   return (VIEWS.find((v) => v === h) ?? "front") as View;
 }
 
-export default function TrpSuite() {
+function TrpSuiteInner() {
   const [view, setView] = useState<View>(readView());
   const [designStart, setDesignStart] = useState("");
   const hub = useHub();
@@ -144,6 +144,43 @@ export default function TrpSuite() {
         )}
       </div>
       <footer className="text-center text-xs text-black/50 py-6">{FOOT}</footer>
+    </div>
+  );
+}
+
+const PASS_HASH = "3b3eed71cfa3a4cbd4d08f81d6fa977ff5abeaf97ca7ae8ba3fa68280e496e4f";
+const PASS_KEY = "trp-suite-unlocked";
+async function sha256(t: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+export default function TrpSuite() {
+  const [ok, setOk] = useState(() => { try { return localStorage.getItem(PASS_KEY) === PASS_HASH; } catch { return false; } });
+  const [pw, setPw] = useState("");
+  const [bad, setBad] = useState(false);
+  useEffect(() => { void loadFonts(); }, []);
+  if (ok) return <TrpSuiteInner />;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if ((await sha256(pw.trim())) === PASS_HASH) {
+      try { localStorage.setItem(PASS_KEY, PASS_HASH); } catch { /* ignore */ }
+      setOk(true);
+    } else { setBad(true); }
+  };
+  return (
+    <div style={{ minHeight: "100vh", background: PAGE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "'Poppins', sans-serif" }}>
+      <div style={{ width: "min(88vw,560px)", height: 6, background: BRAND, borderRadius: 3 }} />
+      <h1 style={{ fontFamily: HEAD, fontWeight: 400, fontSize: "clamp(64px,16vw,150px)", lineHeight: 0.95, margin: "22px 0 4px", color: "#000" }}>Tailored</h1>
+      <div style={{ letterSpacing: "0.42em", paddingLeft: "0.42em", fontWeight: 500, textTransform: "uppercase", color: ACCENT, fontSize: "clamp(12px,2.4vw,22px)", marginBottom: 22 }}>Recruitment Partners</div>
+      <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <label htmlFor="trp-pw" style={{ fontSize: 13, letterSpacing: "0.2em", textTransform: "uppercase", color: ACCENT }}>Password</label>
+        <input id="trp-pw" type="password" value={pw} autoFocus autoComplete="current-password" onChange={(e) => { setPw(e.target.value); setBad(false); }}
+          style={{ width: 260, padding: "12px 16px", border: "2px solid #000", background: "#fff", fontSize: 16, textAlign: "center" }} />
+        {bad && <div role="alert" style={{ color: "#a33", fontSize: 14 }}>That password is not right. Try again.</div>}
+        <button type="submit" style={{ background: BRAND, border: "2px solid #000", borderRadius: 999, padding: "10px 34px", fontFamily: HEAD, fontSize: 18, cursor: "pointer" }}>Enter</button>
+      </form>
+      <div style={{ marginTop: 40, fontSize: 12, color: "#555" }}>{FOOT}</div>
     </div>
   );
 }
