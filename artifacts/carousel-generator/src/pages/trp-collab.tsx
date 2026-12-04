@@ -1,7 +1,7 @@
 // cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRC), TRC branding to match /trpsuite: faint turquoise page, square tiles, Italiana and Poppins.
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@300;400;500;600&family=League+Spartan:wght@400;500;600;700;800&display=swap');
 .tc{--ink:#000;--paper:#f3fbfa;--teal:#59c3bd;--teal-deep:#1e6f69;--yellow:#f5c746;--tile:linear-gradient(160deg,#ffffff 55%,#e9f7f6 100%);--tileline:#bfe6e3;--muted:#3f4a49;--line:#d6eeec;--display:'Italiana','Marcellus',Georgia,serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;min-height:100vh}
 .tc, .tc *{box-sizing:border-box}
 .tc h1,.tc h2,.tc h3{font-family:var(--display);font-weight:400;color:var(--ink);line-height:1.02;margin:0;text-wrap:balance}
@@ -20,7 +20,12 @@ const CSS = `
 .tc .hero p{color:var(--muted);font-size:18px;margin-left:auto;margin-right:auto}
 .tc .hero .by{color:var(--muted);font-size:14px;margin:22px auto 0}
 .tc .biz-t{color:var(--teal-deep)}
-.tc .biz-c{color:var(--ink);background:linear-gradient(transparent 62%,var(--yellow) 62%)}
+.tc .cs,.tc .biz-c{font-family:'League Spartan','Poppins',sans-serif;font-weight:700;color:var(--ink);background:none}
+.tc .role,.tc .role p,.tc .role li,.tc .role td,.tc .role th,.tc .role h3,.tc .role .when,.tc .role .big{font-family:'League Spartan','Poppins',sans-serif}
+.tc .role h3,.tc .role .when,.tc .role .big,.tc .role th{font-weight:600}
+.tc .logos{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);margin:8px auto 26px}
+.tc .logos img{width:clamp(110px,22vw,190px);height:clamp(110px,22vw,190px);border-radius:50%;object-fit:cover;display:block}
+.tc .logos .amp{font-family:'League Spartan',sans-serif;font-weight:700;font-size:clamp(40px,8vw,80px);line-height:1}
 .tc section{padding:0 0 56px;background:var(--paper)}
 .tc section.alt{background:var(--paper)}
 .tc section::before{content:"";display:block;height:6px;background:var(--teal);border-radius:3px;margin:0 auto 48px;width:min(88vw,900px)}
@@ -65,7 +70,7 @@ const HTML = `<header class="hero">
     <div class="rule" aria-hidden="true"></div>
     <span class="tag">Collaboration</span>
     <h1>Proposal for Collaboration</h1>
-    <p class="names"><span class="biz-c">The Cyber Suite</span> and <span class="biz-t">Tailored Recruitment Partners</span></p>
+    <div class="logos"><img src="${import.meta.env.BASE_URL}tcs-logo-new.png" alt="The Cyber Suite"><span class="amp">&amp;</span><img src="${import.meta.env.BASE_URL}trp-logo.png" alt="Tailored Recruitment Partners"></div>
     <p>Four content days, three posts a week, five stories a week and a podcast with your names on it. Written for Jill and Jane, so the people who need an honest recruiter can find one.</p>
     <p class="by">Prepared by Vanessa Wormald, Very Vanessa Media Group &middot; 3 December 2026</p>
   </div>
@@ -76,10 +81,10 @@ const HTML = `<header class="hero">
     <h2>You tell employers the truth. <em>Let me help them hear it.</em></h2>
     <p>Jill, you opened the business in 2016 at your dining room table with a laptop and a phone. Twenty six years of recruiting later, you and Jane tell employers what they need to hear without the sales waffle, and you still meet your candidates in person. That is a brand big agencies cannot copy, and at the moment very few people can see it online.</p>
     <p>You told me posting has never brought a response and that there has never been a process behind it. I can fix that, and it is the easiest part of the plan. Everything below is built around one aim: more employers talking to you, because you said that is the new business you need to hit your £15k to £20k billing months.</p>
-    <p>A little about me. I am a social media strategist with 20 years in the job and seven of them in the compliance heavy medical sector, where one careless word gets a business in trouble. I have worked with over 300 clinics, and I built my own software, <span class="biz-c">The Cyber Suite</span>, so content gets written, approved and posted without anything slipping through the cracks. I write in a person's own voice, which for you means professional, warm and never false.</p>
+    <p>A little about me. I am a social media strategist with 20 years in the job and seven of them in the compliance heavy medical sector, where one careless word gets a business in trouble. I have worked with over 300 clinics, and I built my own software, <span class="cs">The Cyber Suite</span>, so content gets written, approved and posted without anything slipping through the cracks. I write in a person's own voice, which for you means professional, warm and never false.</p>
   </div>
 </section>
-<section class="alt">
+<section class="alt role">
   <div class="wrap">
     <div class="eyebrow">The collaboration at a glance</div>
     <h2>Three things we do <em>together</em></h2>
@@ -105,7 +110,7 @@ const HTML = `<header class="hero">
     </div>
   </div>
 </section>
-<section>
+<section class="role">
   <div class="wrap">
     <div class="eyebrow">Part one</div>
     <h2>The four content days</h2>
@@ -158,7 +163,7 @@ const HTML = `<header class="hero">
     </div>
   </div>
 </section>
-<section>
+<section class="role">
   <div class="wrap">
     <div class="eyebrow">Part three</div>
     <h2>Posting on <em>Facebook, Instagram and LinkedIn</em></h2>
@@ -171,7 +176,7 @@ const HTML = `<header class="hero">
     <p style="margin-top:22px">Every caption ends with a clear invitation to reply on the platform, so people talk to you where they are already scrolling. Approvals come to you by email or text and, as you can turn them round quickly, nothing waits long.</p>
   </div>
 </section>
-<section class="alt">
+<section class="alt role">
   <div class="wrap">
     <div class="eyebrow">Still to decide</div>
     <h2>Who looks after the <em>inbox</em></h2>
@@ -183,7 +188,7 @@ const HTML = `<header class="hero">
     </div>
   </div>
 </section>
-<section>
+<section class="role">
   <div class="wrap">
     <div class="eyebrow">Part four</div>
     <h2>Trusted <em>partner</em></h2>
@@ -191,7 +196,7 @@ const HTML = `<header class="hero">
     <p>Anyone you introduce gets the same care you give your candidates, and I will always send them back to you with a good word. Any commercial terms for client introductions are agreed separately in writing.</p>
   </div>
 </section>
-<section class="alt">
+<section class="alt role">
   <div class="wrap">
     <div class="eyebrow">Agreed together</div>
     <h2>KPIs, with <em>no penalties</em></h2>
@@ -214,7 +219,7 @@ const HTML = `<header class="hero">
     <p style="margin-top:18px">We review the numbers together once a month. One extra employer client a month moves you a long way towards your £15k to £20k target, so that is the result I am watching.</p>
   </div>
 </section>
-<section>
+<section class="role">
   <div class="wrap">
     <div class="eyebrow">Proposed timeline</div>
     <h2>Built around <em>your year</em></h2>
@@ -227,7 +232,7 @@ const HTML = `<header class="hero">
     </div>
   </div>
 </section>
-<section>
+<section class="role">
   <div class="wrap">
     <div class="eyebrow">Next steps</div>
     <h2>What happens <em>next</em></h2>
