@@ -1,63 +1,68 @@
-// cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRC), white with pink and turquoise bars.
+// cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRC), TRC branding to match /trpsuite: faint turquoise page, square tiles, Italiana and Poppins.
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@400;500;600&display=swap');
-.tc{--ink:#0b0b0b;--paper:#f3fbfa;--pink:#ff2d95;--teal:#59c3bd;--teal-deep:#1e5f5b;--yellow:#f5c746;--cream:#faf6ef;--muted:#444b4c;--line:#e6e0d3;--display:'Italiana',Georgia,serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3fbfa;color:#0b0b0b;font-family:'Poppins',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;min-height:100vh}
+@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@300;400;500;600&display=swap');
+.tc{--ink:#000;--paper:#f3fbfa;--teal:#59c3bd;--teal-deep:#1e6f69;--yellow:#f5c746;--tile:linear-gradient(160deg,#ffffff 55%,#e9f7f6 100%);--tileline:#bfe6e3;--muted:#3f4a49;--line:#d6eeec;--display:'Italiana','Marcellus',Georgia,serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;min-height:100vh}
 .tc, .tc *{box-sizing:border-box}
-.tc{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
-.tc h1,.tc h2,.tc h3{font-family:var(--display);color:var(--ink);line-height:1.05;margin:0;text-wrap:balance}
+.tc h1,.tc h2,.tc h3{font-family:var(--display);font-weight:400;color:var(--ink);line-height:1.02;margin:0;text-wrap:balance}
 .tc p{margin:0 0 1em;max-width:68ch}
 .tc a{color:var(--ink)}
-.tc :focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.tc :focus-visible{outline:3px solid var(--teal-deep);outline-offset:3px}
 .tc .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 @media (prefers-reduced-motion:reduce){.tc *,.tc *::before,.tc *::after{animation:none!important;transition:none!important}}
-.tc .hero{background:#f3fbfa;color:var(--ink);padding:0 0 48px}
-.tc .hero .tag{display:inline-block;border:2px solid var(--ink);color:var(--ink);font-family:var(--display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px;padding:6px 14px;border-radius:999px}
-.tc .hero h1{font-weight:800;font-size:clamp(40px,8vw,84px);margin:22px 0 10px}
-.tc .hero .names{font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,48px);line-height:1.1;margin:0 0 22px}
-.tc .hero p{color:var(--muted);font-size:18px}
-.tc .hero .by{color:var(--muted);font-size:14px;margin:22px 0 0}
-.tc .bar{height:16px;background:linear-gradient(90deg,var(--pink) 50%,var(--teal) 50%);margin-bottom:48px}
-.tc .biz-t{color:#1fa39b}
-.tc .biz-c{color:var(--pink)}
-.tc section{padding:0 0 56px;background:#f3fbfa}
-.tc section.alt{background:#f3fbfa}
-.tc section::before{content:"";display:block;height:16px;background:linear-gradient(90deg,var(--pink) 50%,var(--teal) 50%);margin-bottom:48px}
-.tc .eyebrow{font-family:var(--display);font-weight:700;color:var(--pink);letter-spacing:.1em;text-transform:uppercase;font-size:14px;margin-bottom:10px}
-.tc h2{font-size:clamp(30px,5vw,48px);font-weight:800;margin-bottom:20px}
-.tc h2 em{font-style:normal;background:linear-gradient(transparent 62%,var(--yellow) 62%)}
-.tc h3{font-size:24px;font-weight:700;margin-bottom:8px}
+.tc .rule{height:6px;background:var(--teal);border-radius:3px;width:min(88vw,900px);margin:0 auto}
+.tc .hero{background:var(--paper);color:var(--ink);padding:48px 0 56px;text-align:center}
+.tc .hero .mark{font-family:var(--display);font-weight:400;font-size:clamp(76px,19vw,200px);line-height:.95;letter-spacing:-.01em;margin:28px 0 6px}
+.tc .hero .sub{font-weight:500;letter-spacing:.42em;padding-left:.42em;font-size:clamp(13px,2.8vw,30px);color:var(--teal-deep);text-transform:uppercase;margin:0 0 30px;max-width:none}
+.tc .hero .tag{display:inline-block;background:var(--teal);color:#000;font-family:var(--display);letter-spacing:.08em;text-transform:uppercase;font-size:16px;padding:6px 22px;border-radius:999px;margin-top:36px}
+.tc .hero h1{font-size:clamp(40px,8vw,84px);margin:22px 0 10px}
+.tc .hero .names{font-family:var(--display);font-size:clamp(26px,5vw,48px);line-height:1.1;margin:0 auto 22px;max-width:none}
+.tc .hero p{color:var(--muted);font-size:18px;margin-left:auto;margin-right:auto}
+.tc .hero .by{color:var(--muted);font-size:14px;margin:22px auto 0}
+.tc .biz-t{color:var(--teal-deep)}
+.tc .biz-c{color:var(--ink);background:linear-gradient(transparent 62%,var(--yellow) 62%)}
+.tc section{padding:0 0 56px;background:var(--paper)}
+.tc section.alt{background:var(--paper)}
+.tc section::before{content:"";display:block;height:6px;background:var(--teal);border-radius:3px;margin:0 auto 48px;width:min(88vw,900px)}
+.tc .eyebrow{font-weight:500;color:var(--teal-deep);letter-spacing:.42em;text-transform:uppercase;font-size:13px;margin-bottom:12px}
+.tc h2{font-size:clamp(34px,5.5vw,60px);margin-bottom:20px}
+.tc h2 em{font-style:normal;background:linear-gradient(transparent 62%,var(--teal) 62%)}
+.tc h3{font-size:26px;margin-bottom:8px}
 .tc .grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:26px}
-.tc .card{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:24px;min-width:0}
-.tc .card .big{font-family:var(--display);font-weight:800;font-size:44px;line-height:1;color:var(--ink)}
+.tc .card{background:var(--tile);border:1.5px solid var(--tileline);border-radius:0;padding:24px;min-width:0;box-shadow:0 6px 14px -10px rgba(30,111,105,.4)}
+.tc .card::before{content:"";display:block;height:4px;width:28px;background:var(--teal);border-radius:2px;margin-bottom:14px}
+.tc .card .big{font-family:var(--display);font-size:52px;line-height:1;color:var(--ink)}
 .tc .card p{margin-bottom:.6em;font-size:15px}
-.tc .callout{background:linear-gradient(160deg,#fff 55%,#e9f7f6 100%);border:2px solid var(--ink);border-radius:14px;padding:26px 28px;margin-top:28px}
-.tc .callout p{margin:0}
+.tc .callout{background:var(--teal);border:3px solid var(--ink);border-radius:0;padding:26px 28px;margin-top:28px}
+.tc .callout p{margin:0;color:#000}
 .tc ul.tick{list-style:none;padding:0;margin:14px 0}
 .tc ul.tick li{padding:6px 0 6px 30px;position:relative;max-width:68ch}
-.tc ul.tick li::before{content:"";position:absolute;left:0;top:14px;width:14px;height:14px;border-radius:50%;background:var(--pink)}
-.tc .names{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:20px}
-.tc .name{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:linear-gradient(160deg,#fff 55%,#e9f7f6 100%)}
-.tc .name b{font-family:var(--display);font-size:21px;display:block;line-height:1.1}
+.tc ul.tick li::before{content:"";position:absolute;left:0;top:14px;width:14px;height:14px;background:var(--teal)}
+.tc .names{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:20px;text-align:left}
+.tc .name{border:1.5px solid var(--tileline);border-radius:0;padding:14px 16px;background:var(--tile)}
+.tc .name b{font-family:var(--display);font-weight:400;font-size:22px;display:block;line-height:1.1}
 .tc .name span{font-size:13px;color:var(--muted)}
-.tc .name.top{border-color:var(--pink);border-width:4px}
-.tc .tablewrap{overflow-x:auto;margin-top:22px;border:2px solid var(--ink);border-radius:14px}
+.tc .name.top{border-color:var(--ink);border-width:3px;background:var(--yellow)}
+.tc .tablewrap{overflow-x:auto;margin-top:22px;border:1.5px solid var(--tileline);border-radius:0;background:var(--tile)}
 .tc table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
-.tc th{background:#fff;color:var(--ink);border-bottom:4px solid var(--pink);font-family:var(--display);text-align:left;padding:12px 14px;font-size:16px;letter-spacing:.03em}
+.tc th{background:var(--teal);color:#000;border-bottom:3px solid var(--ink);font-family:var(--display);font-weight:400;text-align:left;padding:12px 14px;font-size:18px;letter-spacing:.03em}
 .tc td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:top}
 .tc .time{display:grid;gap:14px;margin-top:24px}
-.tc .step{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start;border-left:6px solid var(--pink);padding:4px 0 4px 18px}
-.tc .step .when{font-family:var(--display);font-weight:800;font-size:22px;color:var(--ink)}
+.tc .step{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:start;border-left:6px solid var(--teal);padding:4px 0 4px 18px}
+.tc .step .when{font-family:var(--display);font-size:26px;color:var(--ink)}
 .tc .step p{margin:0}
 @media (max-width:560px){.tc .step{grid-template-columns:1fr;gap:4px}}
-.tc footer{background:#f3fbfa;color:var(--muted);text-align:center;padding:0 20px 30px;font-size:14px}
-.tc footer .bar{margin-bottom:26px}
-.tc .closing{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,46px);line-height:1.1;margin:30px 0 14px}
+.tc footer{background:var(--paper);color:var(--muted);text-align:center;padding:0 20px 30px;font-size:13px}
+.tc footer .rule{margin-bottom:26px}
+.tc .closing{font-family:var(--display);font-size:clamp(30px,5vw,50px);line-height:1.1;margin:30px 0 14px}
 `;
 
 const HTML = `<header class="hero">
-  <div class="bar" aria-hidden="true"></div>
   <div class="wrap">
+    <div class="rule" aria-hidden="true"></div>
+    <div class="mark">Tailored</div>
+    <p class="sub">Recruitment Partners</p>
+    <div class="rule" aria-hidden="true"></div>
     <span class="tag">Collaboration</span>
     <h1>Proposal for Collaboration</h1>
     <p class="names"><span class="biz-c">The Cyber Suite</span> and <span class="biz-t">Tailored Recruitment Partners</span></p>
@@ -138,7 +143,7 @@ const HTML = `<header class="hero">
     <div class="eyebrow">Part two</div>
     <h2>A podcast and a <em>YouTube channel</em></h2>
     <p>The recordings go out in two ways. Full episodes live on a new YouTube channel I will set up for you, and the best moments are cut into reels for every other platform. One conversation then feeds a week of content. The format is two friends who have recruited for 26 years chatting about what employers and employees really need to know, with the occasional guest from HR, finance or one of your long standing clients.</p>
-    <p>Topics for employers include hiring mistakes, the real cost of a bad hire, salary benchmarking and how to make an offer people accept. Topics for employees cover CV tips, interview nerves, the salary conversation and how to change career at 40. Here are the names I would put on the shortlist. The pink one is my favourite.</p>
+    <p>Topics for employers include hiring mistakes, the real cost of a bad hire, salary benchmarking and how to make an offer people accept. Topics for employees cover CV tips, interview nerves, the salary conversation and how to change career at 40. Here are the names I would put on the shortlist. The yellow one is my favourite.</p>
     <div class="names">
       <div class="name top"><b>The Honest Hire</b><span>Says the brand out loud</span></div>
       <div class="name"><b>Straight Talking Recruitment</b><span>Plain speaking, like you</span></div>
@@ -237,7 +242,7 @@ const HTML = `<header class="hero">
   </div>
 </section>
 <footer>
-  <div class="bar" aria-hidden="true"></div>
+  <div class="rule" aria-hidden="true"></div>
   &copy; 2026 Very Vanessa Media Group Ltd. All rights reserved.
 </footer>`;
 
