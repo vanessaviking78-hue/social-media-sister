@@ -315,6 +315,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/oneelaproposal"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/trpfeed"
   function = "link-og"
 
