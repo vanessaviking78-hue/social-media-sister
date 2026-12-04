@@ -1,6 +1,6 @@
 // Tailored Recruitment Partners: the four post layouts, follow-on slides and Story frame.
 // Headline is always Italiana (the logo headline font). Subtitle and later slides are always Poppins (the second logo font).
-import { loadFonts, loadImage } from "./trp-render";
+import { loadFonts, loadImage, getTextAssets } from "./trp-render";
 import { getLogo } from "./trp-hub";
 
 export const LW = 1080;
@@ -90,15 +90,12 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
   };
 
   if (p.layout === 1) {
-    ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH);
-    ctx.fillStyle = TEAL; ctx.fillRect(0, 0, LW, 14);
-    logoDot(ctx, logo, LW / 2, 130, 50);
-    const f = fitText(ctx, p.h, HEAD, 400, 840, 640, 150, 64, 1.05);
+    const { bg, rect } = getTextAssets();
+    if (bg) cover(ctx, bg, 0, 0, LW, LH); else { ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH); }
+    const f = fitText(ctx, p.h.toUpperCase(), HEAD, 400, 860, 760, 130, 52, 1.1);
     const total = f.lines.length * f.size * f.lh;
-    ctx.fillStyle = INK; block(ctx, f, LW / 2, 250 + (640 - total) / 2, "center");
-    ctx.fillStyle = TEAL; ctx.fillRect(LW / 2 - 60, 960, 120, 4);
-    drawSub(LW / 2 + 3, 1030, DEEP, "center");
-    wordmark(ctx, DEEP, 1262);
+    ctx.fillStyle = INK; block(ctx, f, LW / 2, 190 + (760 - total) / 2, "center");
+    if (rect) { const lw = 300, lh = Math.round(lw * rect.height / rect.width); ctx.drawImage(rect, (LW - lw) / 2, LH - 70 - lh, lw, lh); }
   } else if (p.layout === 2) {
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, LW, LH);
     if (photo) cover(ctx, photo, 0, 0, 540, LH); else { ctx.fillStyle = TEAL; ctx.fillRect(0, 0, 540, LH); }
@@ -142,6 +139,8 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
 export function renderSlide(text: string, n: number, total: number, logo: HTMLImageElement | null, photo: HTMLImageElement | null = null): HTMLCanvasElement {
   const { cv, ctx } = newCanvas();
   ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH);
+  const tbg = getTextAssets().bg;
+  if (!photo && tbg) cover(ctx, tbg, 0, 0, LW, LH);
   if (photo) {
     cover(ctx, photo, 0, 0, LW, LH);
     ctx.fillStyle = `rgba(243,251,250,${Math.min(0.9, 0.4 + (n - 2) * 0.1)})`; ctx.fillRect(0, 0, LW, LH);

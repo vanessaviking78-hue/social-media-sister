@@ -34,8 +34,14 @@ export function loadFonts(): Promise<void> {
   }
   const wants = ['600 30px "Poppins"', '500 30px "Poppins"', '400 60px "Italiana"', '600 40px "Caveat"', '700 30px "Courier Prime"', '400 30px "Courier Prime"'];
   const all = Promise.all(wants.map((f) => document.fonts.load(f).catch(() => null))).then(() => undefined);
-  return Promise.race([all, new Promise<void>((r) => setTimeout(r, 4000))]);
+  const assets = Promise.all([loadImage(`${import.meta.env.BASE_URL}trp-text-bg.png`), loadImage(`${import.meta.env.BASE_URL}trp-logo-rect.png`)]).then(([b, r]) => { textBg = b; logoRect = r; });
+  return Promise.race([Promise.all([all, assets]).then(() => undefined), new Promise<void>((r) => setTimeout(r, 6000))]);
 }
+
+// Background and teal name rectangle used by every text only (bold type) post.
+let textBg: HTMLImageElement | null = null;
+let logoRect: HTMLImageElement | null = null;
+export function getTextAssets() { return { bg: textBg, rect: logoRect }; }
 
 export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
@@ -216,9 +222,12 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
       break;
     }
     case "type": {
-      ctx.fillStyle = th.accent; ctx.fillRect(PAD, 150, 140, 14);
-      headline(PAD, 210, W - PAD * 2, 900, 158, 56, th.fg, "left", "middle");
-      brand(ctx, th, logo);
+      // Text only post: soft circles background, the hook in capitals centred, the name rectangle small at the bottom centre.
+      if (textBg) cover(ctx, textBg, 0, 0, W, H); else { ctx.fillStyle = "#f3fbfa"; ctx.fillRect(0, 0, W, H); }
+      const f = fit(ctx, p.h.toUpperCase(), HEAD, 400, W - 200, 760, 130, 48, 1.12);
+      ctx.fillStyle = COL.ink;
+      drawBlock(ctx, f, W / 2, 190, 760, "center", "middle");
+      if (logoRect) { const lw = 300, lh = Math.round(lw * logoRect.height / logoRect.width); ctx.drawImage(logoRect, (W - lw) / 2, H - 70 - lh, lw, lh); }
       break;
     }
     case "receipt": {

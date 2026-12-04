@@ -103,6 +103,11 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
     } finally { setBusy(""); }
   };
 
+  const scheduleTextOnly = async () => {
+    const all = MONTHS.flatMap((m) => monthPosts(m)).map((p) => withState(p, hub.state)).filter((p) => p.t === "type");
+    await scheduleMany(all, "the text only posts");
+  };
+
   const scheduleYear = async () => {
     if (!window.confirm("Schedule all 192 posts for the year? This takes a few minutes.")) return;
     const all = MONTHS.flatMap((m) => monthPosts(m)).map((p) => withState(p, hub.state));
@@ -174,6 +179,7 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
         </div>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           <button disabled={!!busy} onClick={() => void scheduleMany(posts, month.name)} className="rounded-full text-black font-medium px-6 py-2 disabled:opacity-40" style={{ background: BRAND }}>Schedule {month.name}</button>
+          <button disabled={!!busy} onClick={() => void scheduleTextOnly()} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black disabled:opacity-40">Schedule text only posts</button>
           <button disabled={!!busy} onClick={() => void scheduleYear()} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black disabled:opacity-40">Schedule the year</button>
         </div>
         {busy && <div className="w-full font-bold" style={{ color: ACCENT }}>{busy}. Keep this page open.</div>}
