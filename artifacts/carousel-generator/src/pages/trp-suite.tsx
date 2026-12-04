@@ -23,8 +23,8 @@ const VIEWS: View[] = ["front", "suites", "create", "design", "hub", "reel", "ba
 const TILE_CSS = `
 .trp-tile{min-width:0;overflow:hidden;min-height:112px;aspect-ratio:1/1}
 .trp-tile-label{flex:1;display:flex;align-items:center;min-width:0;font-family:'Poppins',sans-serif;font-weight:700;text-transform:uppercase;line-height:1.12;letter-spacing:0;font-size:14px;overflow-wrap:anywhere;hyphens:auto;word-break:normal}
-@media (min-width:640px){.trp-tile-label{font-size:13px}}
-@media (min-width:1024px){.trp-tile-label{font-size:12px}}
+@media (min-width:640px){.trp-tile-label{font-size:15px}}
+@media (min-width:1024px){.trp-tile-label{font-size:13.5px}}
 `;
 const FOOT = "© 2026 Very Vanessa Media Group Ltd. All rights reserved.";
 
