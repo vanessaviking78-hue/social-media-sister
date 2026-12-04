@@ -71,7 +71,7 @@ const HTML = `<header class="hero">
     <span class="tag">Collaboration</span>
     <h1>Proposal for Collaboration</h1>
     <div class="logos"><img src="${import.meta.env.BASE_URL}tcs-logo-new.png" alt="The Cyber Suite"><span class="amp">&amp;</span><img src="${import.meta.env.BASE_URL}trp-logo.png" alt="Tailored Recruitment Partners"></div>
-    <p>Four content days, three posts a week, five stories a week and a podcast with your names on it. Written for Jill and Jane, so the people who need an honest recruiter can find one.</p>
+    <p>Four content days, four posts a week, five stories a week and a podcast with your names on it. Written for Jill and Jane, so the people who need an honest recruiter can find one.</p>
     <p class="by">Prepared by Vanessa Wormald, Very Vanessa Media Group &middot; 3 December 2026</p>
   </div>
 </header>
@@ -95,9 +95,9 @@ const HTML = `<header class="hero">
         <p>Professional photography, video for reels and podcast recordings. Each content day is worth £1,500.</p>
       </div>
       <div class="card">
-        <div class="big">3 + 5</div>
+        <div class="big">4 + 5</div>
         <h3>Posts and stories every week</h3>
-        <p>Three posts and five stories a week, written, designed and published by me on Facebook, Instagram and LinkedIn.</p>
+        <p>Four posts a week (Monday, Wednesday, Friday and Sunday) and five stories a week, written, designed and published by me on Facebook, Instagram and LinkedIn.</p>
       </div>
       <div class="card">
         <div class="big">1</div>
@@ -169,7 +169,7 @@ const HTML = `<header class="hero">
     <h2>Posting on <em>Facebook, Instagram and LinkedIn</em></h2>
     <p>I write, design and publish everything. Employers are your priority and LinkedIn is where most of them look, so LinkedIn gets the sharpest authority content, Facebook reaches local candidates and business owners, and Instagram carries the personality.</p>
     <div class="grid">
-      <div class="card"><div class="big">3</div><h3>Posts a week</h3><p>On Facebook, Instagram and LinkedIn, adapted to suit each platform.</p></div>
+      <div class="card"><div class="big">4</div><h3>Posts a week</h3><p>Monday, Wednesday, Friday and Sunday on Facebook, Instagram and LinkedIn, adapted to suit each platform.</p></div>
       <div class="card"><div class="big">5</div><h3>Stories a week</h3><p>On Facebook, Instagram and LinkedIn, from polls and Q&amp;As to life in the Morley office.</p></div>
       <div class="card"><div class="big">1</div><h3>Voice</h3><p>Professional, friendly and warm. You said you refuse to sound like the corporate agencies, so I will not write like them.</p></div>
     </div>
@@ -205,7 +205,7 @@ const HTML = `<header class="hero">
       <table>
         <thead><tr><th>What we measure</th><th>Where</th><th>Starting suggestion</th></tr></thead>
         <tbody>
-          <tr><td>Posts published every week</td><td>Facebook, Instagram, LinkedIn</td><td>3 a week, every week</td></tr>
+          <tr><td>Posts published every week</td><td>Facebook, Instagram, LinkedIn</td><td>4 a week (Mon, Wed, Fri, Sun), every week</td></tr>
           <tr><td>Stories published every week</td><td>Facebook, Instagram, LinkedIn</td><td>5 a week, every week</td></tr>
           <tr><td>Content days completed</td><td>Studio and office</td><td>4 days over the agreed period</td></tr>
           <tr><td>Podcast episodes released</td><td>YouTube and reels</td><td>To agree after day one</td></tr>
