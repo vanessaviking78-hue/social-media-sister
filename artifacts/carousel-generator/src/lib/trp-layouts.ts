@@ -171,7 +171,7 @@ export function renderCta(word: string, n: number, total: number, logo: HTMLImag
   ctx.font = `400 110px ${HEAD}`; ctx.fillText("Comment", LW / 2, 560);
   let size = 260; ctx.font = `400 ${size}px ${HEAD}`;
   while (ctx.measureText(word).width > 880 && size > 80) { size -= 8; ctx.font = `400 ${size}px ${HEAD}`; }
-  ctx.fillStyle = "#f5c746"; ctx.fillText(word, LW / 2, 560 + size * 0.95);
+  ctx.fillStyle = "#bfe6e3"; ctx.fillText(word, LW / 2, 560 + size * 0.95);
   ctx.fillStyle = "#ffffff"; ctx.font = `400 36px ${BODY}`; ctx.fillText("and we will message you.", LW / 2, 560 + size * 0.95 + 110);
   wordmark(ctx, "#d9f3f1", 1262);
   return cv;

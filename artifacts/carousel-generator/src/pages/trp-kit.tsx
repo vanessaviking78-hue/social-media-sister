@@ -5,7 +5,7 @@ export const BASE = import.meta.env.BASE_URL;
 // White boxes with a hint of turquoise on a very faint turquoise page. BRAND and YELLOW are fills, ACCENT is the deeper teal for text.
 export const BRAND = "#59c3bd";
 export const ACCENT = "#1e6f69";
-export const YELLOW = "#f5c746";
+export const YELLOW = "#bfe6e3";
 export const INK = "#000000";
 export const PAGE = "#f3fbfa";
 export const TILE = "linear-gradient(160deg,#ffffff 55%,#e9f7f6 100%)";

@@ -7,7 +7,7 @@ import { MONTH_SHORT, TYPE_LABELS, downloadBlob, getLogo, uploadPhoto, withState
 
 const BRAND = "#59c3bd";
 const ACCENT = "#1e6f69";
-const YELLOW = "#f5c746";
+const YELLOW = "#bfe6e3";
 
 type Hub = {
   state: HubState;
