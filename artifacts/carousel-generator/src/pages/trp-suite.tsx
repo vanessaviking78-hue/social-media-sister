@@ -20,6 +20,12 @@ type View = "front" | "suites" | "create" | "design" | "hub" | "reel" | "bank";
 const VIEWS: View[] = ["front", "suites", "create", "design", "hub", "reel", "bank"];
 
 
+const TILE_CSS = `
+.trp-tile{min-width:0;overflow:hidden;min-height:112px;aspect-ratio:1/1}
+.trp-tile-label{flex:1;display:flex;align-items:center;min-width:0;font-family:'Poppins',sans-serif;font-weight:700;text-transform:uppercase;line-height:1.12;letter-spacing:0;font-size:14px;overflow-wrap:anywhere;hyphens:auto;word-break:normal}
+@media (min-width:640px){.trp-tile-label{font-size:13px}}
+@media (min-width:1024px){.trp-tile-label{font-size:12px}}
+`;
 const FOOT = "© 2026 Very Vanessa Media Group Ltd. All rights reserved.";
 
 function readView(): View {
@@ -72,15 +78,16 @@ function TrpSuiteInner() {
   if (view === "suites") {
     return (
       <div className="min-h-screen text-black flex flex-col" style={{ fontFamily: "'Poppins', sans-serif", background: PAGE }}>
+        <style>{TILE_CSS}</style>
         <div className="px-5 py-4">{crumb}</div>
         <div className="flex-1 grid md:grid-cols-2">
           <div className="p-8 md:p-14 flex flex-col justify-center border-t-[6px] md:border-r-[6px] border-black" style={{ minHeight: "60vh" }}>
             <h2 style={{ fontFamily: HEAD, fontWeight: 400, fontSize: "clamp(44px, 7vw, 104px)", lineHeight: 0.95 }}>Marketing<br />Suite</h2>
-            <div className="mt-8 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 max-w-2xl">
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 max-w-2xl">
               {TABS.map((t) => (
-                <Link key={t.id} href={`/trpmarketingsuite#${t.id}`} className="aspect-square rounded-2xl p-2.5 flex flex-col justify-between text-black hover:-translate-y-0.5 transition-transform" style={{ background: TILE, border: `1.5px solid ${TILE_LINE}`, boxShadow: "0 6px 14px -10px rgba(30,111,105,.4)" }}>
+                <Link key={t.id} href={`/trpmarketingsuite#${t.id}`} className="trp-tile rounded-2xl p-3 flex flex-col justify-between text-black hover:-translate-y-0.5 transition-transform" style={{ background: TILE, border: `1.5px solid ${TILE_LINE}`, boxShadow: "0 6px 14px -10px rgba(30,111,105,.4)" }}>
                   <span className="block h-1 w-5 rounded" style={{ background: BRAND }} />
-                  <span className="flex-1 flex items-center font-bold leading-tight" style={{ fontFamily: "'Poppins', sans-serif", fontSize: "clamp(13px, 1.55vw, 19px)", letterSpacing: "-0.01em" }}>{t.label}</span>
+                  <span className="trp-tile-label">{t.label}</span>
                 </Link>
               ))}
             </div>

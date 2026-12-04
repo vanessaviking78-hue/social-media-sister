@@ -62,14 +62,15 @@ const CSS = `
 .tms .muted{color:#000;opacity:.65}
 .tms .err{border:2px solid #b00020;border-radius:10px;padding:10px 12px;font-weight:800;color:#b00020;margin:10px 0}
 @media print{.tms{background:#fff}.tms .noprint{display:none!important}.tms .printonly{display:block!important}}
-.tms .tiles{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));margin:0 0 30px}
-.tms .tile{aspect-ratio:1/1;background:${TILE};border:1.5px solid ${TILE_LINE};border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;color:${INK};box-shadow:0 1px 0 #fff inset,0 6px 16px -10px rgba(30,111,105,.35);transition:transform .15s,border-color .15s,box-shadow .15s}
+.tms .tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));margin:0 0 30px}
+.tms .tile{aspect-ratio:auto;min-height:170px;min-width:0;overflow:hidden;background:${TILE};border:1.5px solid ${TILE_LINE};border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;color:${INK};box-shadow:0 1px 0 #fff inset,0 6px 16px -10px rgba(30,111,105,.35);transition:transform .15s,border-color .15s,box-shadow .15s}
 .tms .tile:hover{transform:translateY(-3px);border-color:${BRAND};box-shadow:0 10px 22px -10px rgba(30,111,105,.45)}
-.tms .tile .t{font-family:'Poppins',sans-serif;font-weight:700;font-size:clamp(19px,1.9vw,24px);line-height:1.1;letter-spacing:-.01em}
+.tms .tile .t{font-family:'Poppins',sans-serif;font-weight:700;text-transform:uppercase;font-size:clamp(15px,4vw,19px);line-height:1.12;letter-spacing:0;overflow-wrap:anywhere;hyphens:auto}
 .tms .tile > span:last-child{flex:1;display:flex;flex-direction:column;justify-content:center}
-.tms .tile .b{font-weight:600;font-size:13px;line-height:1.3;opacity:.75}
+.tms .tile .b{font-weight:600;font-size:12.5px;line-height:1.3;opacity:.75;overflow-wrap:anywhere}
 .tms .tile.big{grid-column:span 2;grid-row:span 2;aspect-ratio:auto;padding:26px;background:#fff;border:2.5px solid ${BRAND};box-shadow:0 14px 30px -12px rgba(30,111,105,.55)}
-.tms .tile.big .t{font-size:clamp(34px,5vw,52px);line-height:1}
+.tms .tile.big .t{font-size:clamp(26px,6vw,44px);line-height:1.02}
+@media (max-width:520px){.tms .tile.big{grid-column:span 2;grid-row:auto;padding:20px}}
 .tms .tile.big .b{font-size:16px;opacity:.8}
 .tms .tile.big .dot{width:46px;height:9px;border-radius:5px}
 .tms .tile .dot{width:26px;height:6px;border-radius:3px;background:${BRAND}}
