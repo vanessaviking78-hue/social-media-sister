@@ -38,22 +38,22 @@ export const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const CSS = `
-.tms{font-family:'League Spartan',sans-serif;color:${INK};background:${PAGE}}
+.tms{font-family:'Poppins',sans-serif;color:${INK};background:${PAGE}}
 .tms *{box-sizing:border-box}
-.tms h1,.tms h2,.tms h3{font-weight:900;line-height:1.05}
+.tms h1,.tms h2,.tms h3{font-family:'Italiana',serif;font-weight:400;line-height:1.05}
 .tms .field{display:block;margin:0 0 12px}
 .tms .field span{display:block;font-weight:800;font-size:14px;letter-spacing:.03em;margin-bottom:4px}
-.tms input[type=text],.tms input[type=number],.tms textarea,.tms select{width:100%;border:2px solid ${INK};border-radius:10px;padding:10px 12px;font:600 16px 'League Spartan',sans-serif;color:${INK};background:#fff}
+.tms input[type=text],.tms input[type=number],.tms textarea,.tms select{width:100%;border:2px solid ${INK};border-radius:10px;padding:10px 12px;font:400 16px 'Poppins',sans-serif;color:${INK};background:#fff}
 .tms textarea{min-height:92px;resize:vertical}
 .tms input:focus,.tms textarea:focus,.tms select:focus,.tms button:focus-visible{outline:3px solid ${BRAND};outline-offset:2px}
-.tms .btn{border:2px solid ${INK};background:${BRAND};color:${INK};font:900 16px 'League Spartan',sans-serif;padding:10px 18px;border-radius:999px;cursor:pointer}
+.tms .btn{border:2px solid ${INK};background:${BRAND};color:${INK};font:500 15px 'Poppins',sans-serif;padding:10px 18px;border-radius:999px;cursor:pointer}
 .tms .btn:hover{background:${YELLOW}}
 .tms .btn.ghost{background:#fff}
 .tms .btn:disabled{opacity:.5;cursor:default}
 .tms .card{border:2px solid ${INK};border-radius:16px;padding:18px;background:${TILE}}
 .tms .out{border:2px solid ${INK};border-left:10px solid ${BRAND};border-radius:10px;padding:14px 16px;margin:0 0 14px;background:${TILE}}
-.tms .out pre{white-space:pre-wrap;font:600 16px/1.5 'League Spartan',sans-serif;margin:8px 0 0}
-.tms .pill{border:2px solid ${INK};border-radius:999px;padding:7px 14px;font:800 14px 'League Spartan',sans-serif;background:#fff;color:${INK};cursor:pointer;white-space:nowrap}
+.tms .out pre{white-space:pre-wrap;font:400 16px/1.5 'Poppins',sans-serif;margin:8px 0 0}
+.tms .pill{border:2px solid ${INK};border-radius:999px;padding:7px 14px;font:500 13px 'Poppins',sans-serif;background:#fff;color:${INK};cursor:pointer;white-space:nowrap}
 .tms .pill.on{background:${BRAND}}
 .tms .grid2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .tms .bar{height:14px;background:linear-gradient(90deg,${BRAND} 70%,${YELLOW} 70%)}
@@ -63,7 +63,7 @@ const CSS = `
 .tms .tiles{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));margin:0 0 30px}
 .tms .tile{aspect-ratio:1/1;background:${TILE};border:1.5px solid ${TILE_LINE};border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;color:${INK};box-shadow:0 1px 0 #fff inset,0 6px 16px -10px rgba(30,111,105,.35);transition:transform .15s,border-color .15s,box-shadow .15s}
 .tms .tile:hover{transform:translateY(-3px);border-color:${BRAND};box-shadow:0 10px 22px -10px rgba(30,111,105,.45)}
-.tms .tile .t{font-weight:900;font-size:19px;line-height:1.08}
+.tms .tile .t{font-family:'Italiana',serif;font-weight:400;font-size:19px;line-height:1.08}
 .tms .tile .b{font-weight:600;font-size:13px;line-height:1.3;opacity:.7}
 .tms .tile .dot{width:26px;height:6px;border-radius:3px;background:${BRAND}}
 .tms .grp{font-weight:900;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:${ACCENT};margin:6px 0 12px}
@@ -153,7 +153,7 @@ function TipsTool() {
     if (!pick) return;
     const ctx = await frame(c, pick.cat);
     ctx.fillStyle = INK;
-    ctx.font = "900 78px 'League Spartan', sans-serif";
+    ctx.font = "400 78px 'Italiana', serif";
     wrap(ctx, pick.hook, 72, 270, 936, 88, 9);
     ctx.fillStyle = BRAND; ctx.fillRect(72, 1050, 160, 14);
   };
@@ -201,12 +201,12 @@ function TestimonialTool() {
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const draw = async (c: HTMLCanvasElement) => {
     const ctx = await frame(c, "What clients say");
-    ctx.fillStyle = BRAND; ctx.font = "900 220px 'League Spartan', sans-serif"; ctx.fillText("“", 64, 330);
-    ctx.fillStyle = INK; ctx.font = "800 60px 'League Spartan', sans-serif";
+    ctx.fillStyle = BRAND; ctx.font = "400 220px 'Italiana', serif"; ctx.fillText("“", 64, 330);
+    ctx.fillStyle = INK; ctx.font = "400 60px 'Italiana', serif";
     const end = wrap(ctx, f.quote || "Your testimonial appears here.", 72, 420, 936, 74, 12);
-    ctx.fillStyle = ACCENT; ctx.font = "900 38px 'League Spartan', sans-serif";
+    ctx.fillStyle = ACCENT; ctx.font = "600 38px 'Poppins', sans-serif";
     ctx.fillText(f.who || "Name", 72, Math.min(end + 50, 1100));
-    ctx.fillStyle = INK; ctx.font = "700 30px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 30px 'Poppins', sans-serif";
     ctx.fillText(f.role, 72, Math.min(end + 96, 1146));
   };
   return (
@@ -238,14 +238,14 @@ function SalaryTool() {
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const draw = async (c: HTMLCanvasElement) => {
     const ctx = await frame(c, "Salary guide");
-    ctx.fillStyle = INK; ctx.font = "900 92px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "400 92px 'Italiana', serif";
     const y = wrap(ctx, f.role || "Role title", 72, 280, 936, 98, 3);
     ctx.fillStyle = BRAND; ctx.fillRect(72, y + 6, 200, 16);
-    ctx.fillStyle = ACCENT; ctx.font = "900 120px 'League Spartan', sans-serif";
+    ctx.fillStyle = ACCENT; ctx.font = "400 120px 'Italiana', serif";
     const y2 = wrap(ctx, f.range || "Salary range", 72, y + 170, 936, 130, 2);
-    ctx.fillStyle = INK; ctx.font = "800 40px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 40px 'Poppins', sans-serif";
     ctx.fillText(f.place, 72, y2 + 20);
-    ctx.font = "700 40px 'League Spartan', sans-serif";
+    ctx.font = "600 40px 'Poppins', sans-serif";
     wrap(ctx, f.note, 72, y2 + 100, 936, 54, 6);
   };
   return (
@@ -278,13 +278,13 @@ function TeamTool() {
       ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 3, sw, sh, x, y, w, h);
     }
     ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = INK; ctx.font = "900 84px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "400 84px 'Italiana', serif";
     ctx.fillText(f.name || "Name", 72, 910);
-    ctx.fillStyle = ACCENT; ctx.font = "800 44px 'League Spartan', sans-serif";
+    ctx.fillStyle = ACCENT; ctx.font = "600 44px 'Poppins', sans-serif";
     ctx.fillText(f.role, 72, 968);
-    ctx.fillStyle = INK; ctx.font = "800 40px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 40px 'Poppins', sans-serif";
     ctx.fillText(f.words, 72, 1030);
-    ctx.font = "700 36px 'League Spartan', sans-serif";
+    ctx.font = "600 36px 'Poppins', sans-serif";
     wrap(ctx, f.line, 72, 1086, 936, 46, 3);
   };
   return (
@@ -564,7 +564,7 @@ export default function TrpMarketingSuite() {
   useEffect(() => {
     const l = document.createElement("link");
     l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;600;700;800;900&display=swap";
+    l.href = "https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@300;400;500;600&display=swap";
     document.head.appendChild(l);
     const on = () => setTab(readTab());
     window.addEventListener("hashchange", on);

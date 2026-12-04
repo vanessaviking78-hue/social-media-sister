@@ -84,11 +84,11 @@ export function MatchTool() {
     const ctx = await frame(c, "Employer and employee match up");
     ctx.fillStyle = BRAND; ctx.beginPath(); ctx.arc(540, 520, 250, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = INK; ctx.textAlign = "center";
-    ctx.font = "900 220px 'League Spartan', sans-serif";
+    ctx.font = "400 220px 'Italiana', serif";
     ctx.fillText(done ? `${pct}%` : "?%", 540, 580);
-    ctx.font = "900 70px 'League Spartan', sans-serif";
+    ctx.font = "400 70px 'Italiana', serif";
     wrap(ctx, done ? b.head : "How well do you match?", 540, 900, 900, 78, 2);
-    ctx.font = "700 40px 'League Spartan', sans-serif";
+    ctx.font = "600 40px 'Poppins', sans-serif";
     if (done) { ctx.fillStyle = ACCENT; wrap(ctx, same.length ? `Matched on: ${same.slice(0, 3).join(", ")}` : `Biggest gap: ${diffs[0].q.topic}`, 540, 1040, 880, 52, 2); }
     ctx.textAlign = "left";
   };
@@ -223,13 +223,13 @@ export function EmployeeTool() {
     star(ctx, 830, 250, 92, YELLOW);
     ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = INK; ctx.textAlign = "center";
-    ctx.font = "900 86px 'League Spartan', sans-serif";
+    ctx.font = "400 86px 'Italiana', serif";
     ctx.fillText(f.name || "Their name", 540, 840);
-    ctx.fillStyle = ACCENT; ctx.font = "800 44px 'League Spartan', sans-serif";
+    ctx.fillStyle = ACCENT; ctx.font = "600 44px 'Poppins', sans-serif";
     ctx.fillText([f.role, f.business].filter(Boolean).join(", ") || "Role", 540, 900);
-    ctx.fillStyle = INK; ctx.font = "800 54px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 54px 'Poppins', sans-serif";
     ctx.fillText(`Employee of the month${f.month ? `, ${f.month}` : ""}`, 540, 990);
-    ctx.font = "700 36px 'League Spartan', sans-serif";
+    ctx.font = "600 36px 'Poppins', sans-serif";
     wrap(ctx, f.why, 540, 1050, 860, 46, 3);
     ctx.textAlign = "left";
   };
@@ -330,14 +330,14 @@ export function InterviewTool() {
   const draw = async (c: HTMLCanvasElement) => {
     const ctx = await frame(c, "Interview with a");
     ctx.fillStyle = BRAND; ctx.fillRect(72, 190, 936, 14);
-    ctx.fillStyle = INK; ctx.font = "900 150px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "400 150px 'Italiana', serif";
     wrap(ctx, "Interview with a", 72, 380, 936, 150, 2);
-    ctx.fillStyle = ACCENT; ctx.font = "900 130px 'League Spartan', sans-serif";
+    ctx.fillStyle = ACCENT; ctx.font = "400 130px 'Italiana', serif";
     const y = wrap(ctx, f.who || "role", 72, 690, 936, 140, 3);
-    ctx.fillStyle = INK; ctx.font = "700 44px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 44px 'Poppins', sans-serif";
     wrap(ctx, f.business, 72, y + 20, 936, 56, 2);
     ctx.fillStyle = YELLOW; ctx.fillRect(72, 1090, 300, 14);
-    ctx.fillStyle = INK; ctx.font = "800 40px 'League Spartan', sans-serif"; ctx.fillText("Swipe for the answers", 72, 1170);
+    ctx.fillStyle = INK; ctx.font = "600 40px 'Poppins', sans-serif"; ctx.fillText("Swipe for the answers", 72, 1170);
   };
   return (
     <div>
@@ -372,7 +372,7 @@ export function BoardroomTool() {
   const draw = async (c: HTMLCanvasElement) => {
     const ctx = await frame(c, "Funny stories from the boardroom");
     ctx.fillStyle = YELLOW; ctx.fillRect(72, 160, 936, 880);
-    ctx.fillStyle = INK; ctx.font = "800 44px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 44px 'Poppins', sans-serif";
     const text = story ? story.split(/\n\s*\n/).slice(0, 3).join("  ") : "Your story appears here.";
     wrap(ctx, text, 110, 240, 860, 58, 12);
   };

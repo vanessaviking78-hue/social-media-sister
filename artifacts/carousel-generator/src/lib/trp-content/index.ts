@@ -65,8 +65,21 @@ export function allPosts(): DatedPost[] {
   return MONTHS.flatMap(monthPosts);
 }
 
-export function buildCaption(p: { c: string; q: string; w: string; a: "e" | "c" | "b" }): string {
-  return `${p.c}\n\n${p.q}\n\nComment ${p.w} and we will message you.\n\n${TAGS[p.a]}`;
+export function buildCaption(p: { c: string; q: string; w: string; a: "e" | "c" | "b"; tags?: string }): string {
+  return `${p.c}\n\n${p.q}\n\nComment ${p.w} and we will message you.\n\n${p.tags || TAGS[p.a]}`;
+}
+
+// Bank of area hashtags. Every post gets exactly five, rotated so no two neighbouring posts match.
+const TAG_BANK: Record<"e" | "c" | "b", string[]> = {
+  e: ["#LeedsRecruitment", "#MorleyBusiness", "#LeedsHR", "#WestYorkshireBusiness", "#LeedsEmployers", "#YorkshireBusiness", "#LeedsSMEs", "#MorleyLeeds", "#YorkshireHiring", "#LeedsBusinessOwners", "#WestYorkshireRecruitment", "#LeedsHiring", "#YorkshireEmployers", "#LeedsWorkplace", "#MorleyYorkshire"],
+  c: ["#LeedsJobs", "#YorkshireJobs", "#LeedsCareers", "#MorleyLeeds", "#WestYorkshireJobs", "#LeedsJobSearch", "#YorkshireCareers", "#MorleyJobs", "#LeedsWork", "#NewJobLeeds", "#LeedsWomenInWork", "#YorkshireWorkingWomen", "#LeedsVacancies", "#CareerChangeLeeds", "#WestYorkshireCareers"],
+  b: ["#LeedsRecruitment", "#YorkshireJobs", "#LeedsHR", "#MorleyBusiness", "#WestYorkshireBusiness", "#LeedsCareers", "#YorkshireBusiness", "#MorleyLeeds", "#LeedsWork", "#LeedsHiring", "#YorkshireHiring", "#LeedsJobs", "#WestYorkshireJobs", "#LeedsWomenInWork", "#LeedsWorkplace"],
+};
+export function tagsFor(a: "e" | "c" | "b", seed: number): string {
+  const bank = TAG_BANK[a];
+  const out: string[] = [];
+  for (let k = 0; k < 5; k++) out.push(bank[(seed * 3 + k * 2 + (k > 2 ? 1 : 0)) % bank.length]);
+  return Array.from(new Set(out)).concat(bank.filter((x) => !out.includes(x))).slice(0, 5).join(" ");
 }
 
 export const WHO_NAMES: Record<string, string> = { jill: "Jill", jane: "Jane", both: "Jill and Jane" };

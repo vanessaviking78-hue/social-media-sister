@@ -112,18 +112,18 @@ export default function TrpForm() {
   };
 
   return (
-    <div className="min-h-screen text-black" style={{ fontFamily: "'League Spartan', sans-serif", background: "#f3fbfa" }}>
+    <div className="min-h-screen text-black" style={{ fontFamily: "'Poppins', sans-serif", background: "#f3fbfa" }}>
       <div className="max-w-3xl mx-auto px-4 py-8 pb-40 space-y-6">
         <div className="flex items-center gap-4">
           <img src={`${BASE}trp-logo.png`} alt="Tailored Recruitment Partners" className="w-28 h-28 rounded-full object-contain border-2 border-black" />
-          <h1 className="text-3xl sm:text-4xl font-black leading-tight">Tailored <span style={{ color: ACCENT }}>Recruitment</span> Partners</h1>
+          <h1 className="text-3xl sm:text-4xl font-medium leading-tight">Tailored <span style={{ color: ACCENT }}>Recruitment</span> Partners</h1>
         </div>
         <p className="text-black/70">Take your time with these. The more of you I can see in your answers, the more your posts will sound like you. Skip anything you do not fancy answering, and add your photos at the bottom.</p>
         {SECTIONS.map(([title, list], si) => {
           const offset = SECTIONS.slice(0, si).reduce((n, [, l]) => n + l.length, 0);
           return (
             <section key={title} className="space-y-5">
-              <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: ACCENT }}>{title}</h2>
+              <h2 className="text-lg font-medium uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: ACCENT }}>{title}</h2>
               {list.map((q, i) => (
                 <div key={q} className="space-y-2">
                   <label htmlFor={`q${offset + i}`} className="block font-bold">{offset + i + 1}. {q}</label>
@@ -134,13 +134,13 @@ export default function TrpForm() {
           );
         })}
         <section className="space-y-3">
-          <h2 className="text-lg font-black uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: ACCENT }}>Your photos and logo</h2>
+          <h2 className="text-lg font-medium uppercase tracking-widest pb-1 border-b-[3px] border-black" style={{ color: ACCENT }}>Your photos and logo</h2>
           <p className="text-black/70">Add photos of you, your team, your office and your logo. Up to {MAX_PHOTOS}, and you can pick several at once.</p>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {photos.map((p, i) => (
               <div key={p} className="relative aspect-square rounded-xl border-2 border-black overflow-hidden bg-neutral-100">
                 <img src={`${BASE}${p.replace(/^\//, "")}`} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
-                <button type="button" aria-label="Remove photo" className="absolute top-1 right-1 rounded-full bg-black text-white w-7 h-7 font-black" onClick={() => { const n = photos.filter((x) => x !== p); setPhotos(n); keep(answers, n); }}>x</button>
+                <button type="button" aria-label="Remove photo" className="absolute top-1 right-1 rounded-full bg-black text-white w-7 h-7 font-medium" onClick={() => { const n = photos.filter((x) => x !== p); setPhotos(n); keep(answers, n); }}>x</button>
               </div>
             ))}
             {photos.length < MAX_PHOTOS && (
@@ -155,7 +155,7 @@ export default function TrpForm() {
         <footer className="text-center text-xs text-black/50 pt-6">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
       </div>
       <div className="fixed bottom-0 inset-x-0 bg-white border-t-[3px] border-black p-3 flex justify-center">
-        <button disabled={saving || uploading} onClick={() => void send()} className="rounded-full text-black font-black px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: BRAND }}>
+        <button disabled={saving || uploading} onClick={() => void send()} className="rounded-full text-black font-medium px-10 py-3 text-lg disabled:opacity-40 flex items-center gap-2" style={{ background: BRAND }}>
           {saving && <Loader2 className="w-5 h-5 animate-spin" />} Send my answers
         </button>
       </div>

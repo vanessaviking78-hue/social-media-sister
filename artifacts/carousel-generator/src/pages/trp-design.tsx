@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { MONTHS, WHO_NAMES, buildCaption, monthPosts, type DatedPost, type PostType } from "@/lib/trp-content";
 import { H, THEME_NAMES, W, canvasToBlob, loadFonts, loadImage, renderPost } from "@/lib/trp-render";
+import { SECTIONS } from "./trp-month";
 import { MONTH_SHORT, TYPE_LABELS, downloadBlob, getLogo, uploadPhoto, withState, type BankItem, type HubState } from "@/lib/trp-hub";
 
 const BRAND = "#59c3bd";
@@ -133,7 +134,7 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
       const added: BankItem[] = [];
       for (const f of Array.from(files).slice(0, 30)) {
         const url = await uploadPhoto(f, f.name);
-        added.push({ id: Math.random().toString(36).slice(2, 10), url, who: "other", month: 0, note: "", src: "shoot" });
+        added.push({ id: Math.random().toString(36).slice(2, 10), url, who: "other", month: 0, note: "", src: "shoot", section: filter !== "all" && SECTIONS.some((x) => x.id === filter) ? filter : "jj" });
       }
       hub.setBank((b) => [...added, ...b]);
       toast.success(`${added.length} photo${added.length === 1 ? "" : "s"} added to the bank`);
@@ -145,16 +146,16 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
   const updateBank = (id: string, patch: Partial<BankItem>) => hub.setBank((b) => b.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   const shoot = useMemo(() => shootList(hub), [hub.state, hub.bank]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shownBank = hub.bank.filter((b) => filter === "all" || b.who === filter);
+  const shownBank = hub.bank.filter((b) => filter === "all" || (b.section ?? "jj") === filter);
 
   const inp = "w-full rounded-lg border-2 border-black px-3 py-2 bg-white text-black";
-  const label = "block text-xs font-black uppercase tracking-widest mb-1";
+  const label = "block text-xs font-medium uppercase tracking-widest mb-1";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
-        {([["create", "Post creator"], ["bank", `Image bank (${hub.bank.length})`], ["shoot", `Shoot list (${shoot.length})`]] as const).map(([id, name]) => (
-          <button key={id} onClick={() => setTab(id)} className="rounded-full border-2 px-5 py-2 font-black" style={tab === id ? { background: BRAND, borderColor: BRAND, color: "#000" } : { borderColor: "#000", background: "#fff", color: "#000" }}>{name}</button>
+        {([["create", "Post creator"], ["bank", `Photo bank (${hub.bank.length})`], ["shoot", `Shoot list (${shoot.length})`]] as const).map(([id, name]) => (
+          <button key={id} onClick={() => setTab(id)} className="rounded-full border-2 px-5 py-2 font-medium" style={tab === id ? { background: BRAND, borderColor: BRAND, color: "#000" } : { borderColor: "#000", background: "#fff", color: "#000" }}>{name}</button>
         ))}
       </div>
 
@@ -162,7 +163,7 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
         <div className="grid lg:grid-cols-[1fr_420px] gap-8">
           <div className="space-y-4">
             <div className="rounded-xl border-[3px] border-black p-4 space-y-3">
-              <div className="font-black text-lg" style={{ color: ACCENT }}>Start from the year</div>
+              <div className="font-medium text-lg" style={{ color: ACCENT }}>Start from the year</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label className={label}>Month</label>
@@ -251,7 +252,7 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
             </div>
 
             <div className="rounded-xl border-[3px] border-black p-4 space-y-3">
-              <div className="font-black text-lg" style={{ color: ACCENT }}>Caption</div>
+              <div className="font-medium text-lg" style={{ color: ACCENT }}>Caption</div>
               <div>
                 <label className={label}>Caption body</label>
                 <textarea className={inp} rows={4} value={d.c} onChange={(e) => setField("c", e.target.value)} />
@@ -279,9 +280,9 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
           <div className="space-y-3 lg:sticky lg:top-4 self-start">
             <PostCanvas post={render} photo={d.photo} />
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => void download()} className="rounded-full text-black font-black px-6 py-2" style={{ background: BRAND }}>Download PNG</button>
-              <button onClick={() => { if (caption) { void navigator.clipboard.writeText(caption); toast.success("Caption copied"); } }} className="rounded-full border-2 border-black font-black px-6 py-2 bg-white text-black">Copy caption</button>
-              <button onClick={saveToPost} className="rounded-full font-black px-6 py-2 text-black" style={{ background: YELLOW }}>Save to this post</button>
+              <button onClick={() => void download()} className="rounded-full text-black font-medium px-6 py-2" style={{ background: BRAND }}>Download PNG</button>
+              <button onClick={() => { if (caption) { void navigator.clipboard.writeText(caption); toast.success("Caption copied"); } }} className="rounded-full border-2 border-black font-medium px-6 py-2 bg-white text-black">Copy caption</button>
+              <button onClick={saveToPost} className="rounded-full font-medium px-6 py-2 text-black" style={{ background: YELLOW }}>Save to this post</button>
             </div>
             <p className="text-xs text-black/60">Saving updates the post in the Content Hub. Scheduled posts need scheduling again after a change.</p>
           </div>
@@ -291,13 +292,13 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
       {tab === "bank" && (
         <div className="space-y-4">
           <div className="rounded-xl border-[3px] border-black p-4 flex flex-wrap items-center gap-3">
-            <label className="rounded-full text-black font-black px-6 py-2 cursor-pointer" style={{ background: BRAND }}>
+            <label className="rounded-full text-black font-medium px-6 py-2 cursor-pointer" style={{ background: BRAND }}>
               {uploading ? "Uploading..." : "Add photos"}
               <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading} onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
             </label>
-            <span className="text-sm text-black/70">Photos of Jill and Jane, Leeds and Morley, objects for flat lays. JPG, PNG or WebP, up to 12MB each.</span>
+            <span className="text-sm text-black/70">Your approved photos. New photos land in the section chosen in the box on the right (All sections adds to Jill & Jane). JPG, PNG or WebP, up to 12MB each.</span>
             <select className="rounded-lg border-2 border-black px-3 py-2 bg-white text-black ml-auto" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="all">Show all</option><option value="jill">Jill</option><option value="jane">Jane</option><option value="both">Jill and Jane</option><option value="place">Places</option><option value="object">Objects</option><option value="other">Not tagged</option>
+              <option value="all">All sections</option>{SECTIONS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </div>
           {shownBank.length === 0 && <p className="text-black/70">The bank is empty. Add the first photos and tag who or what is in them.</p>}
@@ -306,6 +307,9 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
               <div key={b.id} className="rounded-xl border-[3px] border-black overflow-hidden bg-white">
                 <img src={b.url} alt={b.note} className="w-full h-56 object-cover" />
                 <div className="p-3 space-y-2">
+                  <select className="w-full rounded-lg border-2 border-black px-2 py-1 bg-white text-black" value={b.section ?? "jj"} onChange={(e) => updateBank(b.id, { section: e.target.value })}>
+                    {SECTIONS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
                   <select className="w-full rounded-lg border-2 border-black px-2 py-1 bg-white text-black" value={b.who} onChange={(e) => updateBank(b.id, { who: e.target.value })}>
                     <option value="other">Not tagged</option><option value="jill">Jill</option><option value="jane">Jane</option><option value="both">Jill and Jane</option><option value="place">Place</option><option value="object">Object</option>
                   </select>
@@ -327,8 +331,8 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
       {tab === "shoot" && (
         <div className="space-y-4">
           <div className="rounded-xl border-[3px] border-black p-4 flex flex-wrap items-center gap-3">
-            <div className="font-black text-xl" style={{ color: ACCENT }}>{shoot.length} photos still needed across the year</div>
-            <button className="rounded-full text-black font-black px-6 py-2 ml-auto" style={{ background: YELLOW }} onClick={() => { void navigator.clipboard.writeText(shoot.map((s) => `${s.label} | ${s.who} | ${s.brief}`).join("\n")); toast.success("Shoot list copied"); }}>Copy shoot list</button>
+            <div className="font-medium text-xl" style={{ color: ACCENT }}>{shoot.length} photos still needed across the year</div>
+            <button className="rounded-full text-black font-medium px-6 py-2 ml-auto" style={{ background: YELLOW }} onClick={() => { void navigator.clipboard.writeText(shoot.map((s) => `${s.label} | ${s.who} | ${s.brief}`).join("\n")); toast.success("Shoot list copied"); }}>Copy shoot list</button>
           </div>
           <p className="text-black/70">Every post with a photo slot appears here until a photo is picked for it. Use this as the plan for the four content days.</p>
           {MONTHS.map((m) => {
@@ -336,9 +340,9 @@ export default function DesignSuite({ hub, startId }: { hub: Hub; startId?: stri
             if (rows.length === 0) return null;
             return (
               <div key={m.n} className="rounded-xl border-[3px] border-black p-4">
-                <div className="font-black text-lg mb-2">{m.name}</div>
+                <div className="font-medium text-lg mb-2">{m.name}</div>
                 <ul className="space-y-1">
-                  {rows.map((r) => (<li key={r.id} className="text-black"><span className="font-black" style={{ color: ACCENT }}>{r.label}</span> <span className="font-bold">{r.who}</span> <span className="text-black/80">{r.brief}</span></li>))}
+                  {rows.map((r) => (<li key={r.id} className="text-black"><span className="font-medium" style={{ color: ACCENT }}>{r.label}</span> <span className="font-bold">{r.who}</span> <span className="text-black/80">{r.brief}</span></li>))}
                 </ul>
               </div>
             );

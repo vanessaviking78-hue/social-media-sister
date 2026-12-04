@@ -107,14 +107,14 @@ export function loadImg(src: string): Promise<HTMLImageElement | null> {
 }
 
 export async function frame(canvas: HTMLCanvasElement, kicker: string) {
-  try { await document.fonts.load("900 40px 'League Spartan'"); await document.fonts.load("700 40px 'League Spartan'"); } catch { /* font stays fallback */ }
+  try { await document.fonts.load("400 40px 'Italiana'"); await document.fonts.load("500 40px 'Poppins'"); } catch { /* font stays fallback */ }
   const ctx = canvas.getContext("2d")!;
   canvas.width = 1080; canvas.height = 1350;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 1080, 1350);
   ctx.fillStyle = BRAND; ctx.fillRect(0, 0, 756, 26);
   ctx.fillStyle = YELLOW; ctx.fillRect(756, 0, 324, 26);
   ctx.fillStyle = INK; ctx.textBaseline = "alphabetic";
-  ctx.font = "900 30px 'League Spartan', sans-serif";
+  ctx.font = "600 30px 'Poppins', sans-serif";
   ctx.fillStyle = ACCENT;
   ctx.fillText(kicker.toUpperCase(), 72, 110);
   const logo = await loadImg(`${BASE}trp-logo.png`);
@@ -123,7 +123,7 @@ export async function frame(canvas: HTMLCanvasElement, kicker: string) {
     ctx.drawImage(logo, 1080 - 72 - w, 1350 - 72 - h, w, h);
   }
   ctx.fillStyle = INK;
-  ctx.font = "800 26px 'League Spartan', sans-serif";
+  ctx.font = "600 26px 'Poppins', sans-serif";
   ctx.fillText("Tailored Recruitment Partners", 72, 1350 - 100);
   ctx.fillStyle = BRAND; ctx.fillRect(72, 1350 - 80, 220, 10);
   ctx.fillStyle = YELLOW; ctx.fillRect(292, 1350 - 80, 70, 10);

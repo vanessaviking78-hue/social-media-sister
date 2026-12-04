@@ -1,8 +1,8 @@
 // cybersuite.com/trpcollab: Vanessa's goodwill collaboration proposal for Tailored Recruitment Partners (TRC), white with pink and turquoise bars.
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Poppins:wght@400;500;600&display=swap');
-.tc{--ink:#0b0b0b;--paper:#f3fbfa;--pink:#ff2d95;--teal:#59c3bd;--teal-deep:#1e5f5b;--yellow:#f5c746;--cream:#faf6ef;--muted:#444b4c;--line:#e6e0d3;--display:'League Spartan','Arial Black',sans-serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3fbfa;color:#0b0b0b;font-family:'Poppins',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;min-height:100vh}
+@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@400;500;600&display=swap');
+.tc{--ink:#0b0b0b;--paper:#f3fbfa;--pink:#ff2d95;--teal:#59c3bd;--teal-deep:#1e5f5b;--yellow:#f5c746;--cream:#faf6ef;--muted:#444b4c;--line:#e6e0d3;--display:'Italiana',Georgia,serif;--body:'Poppins',-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3fbfa;color:#0b0b0b;font-family:'Poppins',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;min-height:100vh}
 .tc, .tc *{box-sizing:border-box}
 .tc{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
 .tc h1,.tc h2,.tc h3{font-family:var(--display);color:var(--ink);line-height:1.05;margin:0;text-wrap:balance}

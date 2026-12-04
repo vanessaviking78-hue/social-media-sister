@@ -8,7 +8,7 @@ export const COL = { teal: "#59c3bd", deep: "#1e5f5b", yellow: "#f5c746", ink: "
 
 // The wordmark font. Swap this one line to change every place the business name is shown in her logo style.
 export const WORDMARK = '"Italiana", "Marcellus", Georgia, serif';
-const HEAD = '"League Spartan", "Poppins", sans-serif';
+const HEAD = '"Italiana", "Marcellus", Georgia, serif';
 const BODY = '"Poppins", sans-serif';
 const HAND = '"Caveat", "Comic Sans MS", cursive';
 const MONO = '"Courier Prime", "Courier New", monospace';
@@ -29,10 +29,10 @@ export function loadFonts(): Promise<void> {
     fontsAsked = true;
     const l = document.createElement("link");
     l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;700;800;900&family=Poppins:wght@400;500;600&family=Italiana&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&display=swap";
+    l.href = "https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Italiana&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&display=swap";
     document.head.appendChild(l);
   }
-  const wants = ['800 60px "League Spartan"', '900 60px "League Spartan"', '600 30px "Poppins"', '500 30px "Poppins"', '400 60px "Italiana"', '600 40px "Caveat"', '700 30px "Courier Prime"', '400 30px "Courier Prime"'];
+  const wants = ['600 30px "Poppins"', '500 30px "Poppins"', '400 60px "Italiana"', '600 40px "Caveat"', '700 30px "Courier Prime"', '400 30px "Courier Prime"'];
   const all = Promise.all(wants.map((f) => document.fonts.load(f).catch(() => null))).then(() => undefined);
   return Promise.race([all, new Promise<void>((r) => setTimeout(r, 4000))]);
 }
@@ -159,7 +159,7 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
   const PAD = 72;
 
   const headline = (x: number, y: number, w: number, h: number, max: number, min: number, color = th.fg, align: CanvasTextAlign = "left", valign: "top" | "middle" = "top") => {
-    const f = fit(ctx, p.h, HEAD, 800, w, h, max, min, 1.08);
+    const f = fit(ctx, p.h, HEAD, 400, w, h, max, min, 1.08);
     ctx.fillStyle = color;
     drawBlock(ctx, f, align === "center" ? x + w / 2 : x, y, h, align, valign);
     return f;
@@ -173,7 +173,7 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
         rr(ctx, 0, 800, W, H - 800, 56); ctx.fill();
         ctx.fillStyle = th.accent;
         const label = WHO_LABEL[p.who ?? "jill"] ?? "Jill";
-        ctx.font = `700 38px ${HEAD}`;
+        ctx.font = `400 38px ${HEAD}`;
         const tw = ctx.measureText(label).width + 64;
         rr(ctx, PAD, 748, tw, 72, 36); ctx.fill();
         ctx.fillStyle = COL.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -186,7 +186,7 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(WHO_INITIAL[p.who ?? "jill"] ?? "J", W / 2, 410);
         const label = WHO_LABEL[p.who ?? "jill"] ?? "Jill";
-        ctx.font = `700 38px ${HEAD}`;
+        ctx.font = `400 38px ${HEAD}`;
         const tw = ctx.measureText(label).width + 64;
         ctx.fillStyle = COL.ink; rr(ctx, (W - tw) / 2, 612, tw, 72, 36); ctx.fill();
         ctx.fillStyle = COL.white; ctx.textAlign = "center"; ctx.fillText(label, W / 2, 649);
@@ -285,16 +285,16 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
       ctx.fillStyle = "#777"; ctx.font = `600 22px ${BODY}`;
       ctx.fillText("FROM", x + 48, y + 180); ctx.fillText("TO", x + 48, y + 340);
       const it = p.i ?? [];
-      ctx.fillStyle = COL.ink; ctx.font = `800 54px ${HEAD}`;
-      const ft = fit(ctx, it[0] ?? "", HEAD, 800, split - 96, 70, 54, 30, 1.1); ctx.fillStyle = COL.ink; drawBlock(ctx, ft, x + 48, y + 196, 70, "left", "top");
-      const tt = fit(ctx, it[1] ?? "", HEAD, 800, split - 96, 70, 54, 30, 1.1); ctx.fillStyle = COL.ink; drawBlock(ctx, tt, x + 48, y + 356, 70, "left", "top");
-      ctx.fillStyle = COL.teal; ctx.font = `800 44px ${HEAD}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = COL.ink; ctx.font = `400 54px ${HEAD}`;
+      const ft = fit(ctx, it[0] ?? "", HEAD, 400, split - 96, 70, 54, 30, 1.1); ctx.fillStyle = COL.ink; drawBlock(ctx, ft, x + 48, y + 196, 70, "left", "top");
+      const tt = fit(ctx, it[1] ?? "", HEAD, 400, split - 96, 70, 54, 30, 1.1); ctx.fillStyle = COL.ink; drawBlock(ctx, tt, x + 48, y + 356, 70, "left", "top");
+      ctx.fillStyle = COL.teal; ctx.font = `400 44px ${HEAD}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       ctx.fillText("↓", x + 48, y + 300);
       ctx.fillStyle = COL.ink; ctx.font = `500 30px ${BODY}`; ctx.fillText(it[2] ?? "", x + 48, y + 500);
       ctx.fillStyle = "#777"; ctx.font = `600 22px ${BODY}`; ctx.textAlign = "center";
       ctx.fillText("BOARDING PASS", x + split + (w - split) / 2, y + 90);
-      ctx.fillStyle = COL.ink; ctx.font = `800 40px ${HEAD}`;
-      const gf = fit(ctx, it[3] ?? "", HEAD, 800, w - split - 50, 120, 40, 24, 1.1); drawBlock(ctx, gf, x + split + (w - split) / 2, y + 150, 120, "center", "top");
+      ctx.fillStyle = COL.ink; ctx.font = `400 40px ${HEAD}`;
+      const gf = fit(ctx, it[3] ?? "", HEAD, 400, w - split - 50, 120, 40, 24, 1.1); drawBlock(ctx, gf, x + split + (w - split) / 2, y + 150, 120, "center", "top");
       barcode(ctx, x + split + 40, y + 330, w - split - 80, 150, p.h, COL.ink);
       brand(ctx, th, logo);
       break;
@@ -364,7 +364,7 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
       const gap = 24;
       const rh = (bottom - top - gap * (rows.length - 1)) / Math.max(1, rows.length);
       const cw = 440;
-      ctx.fillStyle = th.fg; ctx.font = `700 24px ${HEAD}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = th.fg; ctx.font = `400 24px ${HEAD}`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       ctx.fillText("THE ADVERT SAYS", PAD, top - 22); ctx.fillText("WHAT IT MEANS", W - PAD - cw, top - 22);
       rows.forEach((raw, k) => {
         const [a, b = ""] = raw.split("|");
@@ -372,9 +372,9 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
         ctx.fillStyle = COL.white; rr(ctx, PAD, y, cw, rh, 26); ctx.fill();
         ctx.fillStyle = th.accent === COL.cream ? COL.yellow : th.accent; rr(ctx, W - PAD - cw, y, cw, rh, 26); ctx.fill();
         ctx.fillStyle = COL.ink;
-        const fa = fit(ctx, a, HEAD, 700, cw - 56, rh - 40, 40, 22, 1.1); drawBlock(ctx, fa, PAD + cw / 2, y + 20, rh - 40, "center", "middle");
-        const fb = fit(ctx, b, HEAD, 700, cw - 56, rh - 40, 40, 22, 1.1); drawBlock(ctx, fb, W - PAD - cw / 2, y + 20, rh - 40, "center", "middle");
-        ctx.fillStyle = th.fg; ctx.font = `800 44px ${HEAD}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        const fa = fit(ctx, a, HEAD, 400, cw - 56, rh - 40, 40, 22, 1.1); drawBlock(ctx, fa, PAD + cw / 2, y + 20, rh - 40, "center", "middle");
+        const fb = fit(ctx, b, HEAD, 400, cw - 56, rh - 40, 40, 22, 1.1); drawBlock(ctx, fb, W - PAD - cw / 2, y + 20, rh - 40, "center", "middle");
+        ctx.fillStyle = th.fg; ctx.font = `400 44px ${HEAD}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText("→", W / 2, y + rh / 2);
       });
       brand(ctx, th, logo);
@@ -389,10 +389,10 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
         const y = top + k * rh;
         ctx.fillStyle = th.accent === COL.cream ? COL.yellow : th.accent;
         ctx.beginPath(); ctx.arc(PAD + 34, y + rh / 2 - 6, 34, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = COL.ink; ctx.font = `800 36px ${HEAD}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = COL.ink; ctx.font = `400 36px ${HEAD}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(String(k + 1), PAD + 34, y + rh / 2 - 4);
         ctx.fillStyle = th.fg;
-        const f = fit(ctx, txt, HEAD, 700, W - PAD * 2 - 110, rh - 14, 44, 24, 1.1);
+        const f = fit(ctx, txt, HEAD, 400, W - PAD * 2 - 110, rh - 14, 44, 24, 1.1);
         drawBlock(ctx, f, PAD + 100, y, rh - 12, "left", "middle");
       });
       brand(ctx, th, logo);
@@ -410,7 +410,7 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
         const cy = py + 30 + k * rh + rh / 2;
         if (k > 0) { ctx.strokeStyle = "#e5e5e5"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px + 40, cy - rh / 2); ctx.lineTo(px + pw - 40, cy - rh / 2); ctx.stroke(); }
         ctx.fillStyle = COL.ink;
-        const fl = fit(ctx, lab, HEAD, 700, 330, rh - 20, 42, 24, 1.05); drawBlock(ctx, fl, px + 50, cy - rh / 2 + 10, rh - 20, "left", "middle");
+        const fl = fit(ctx, lab, HEAD, 400, 330, rh - 20, 42, 24, 1.05); drawBlock(ctx, fl, px + 50, cy - rh / 2 + 10, rh - 20, "left", "middle");
         icon(ctx, fc, px + 450, cy, 40);
         ctx.fillStyle = "#355"; const ff = fit(ctx, fc, BODY, 600, 300, rh - 20, 34, 20, 1.1); drawBlock(ctx, ff, px + pw - 50, cy - rh / 2 + 10, rh - 20, "right", "middle");
       });
@@ -425,11 +425,11 @@ export function renderPost(p: RenderInput, photo: HTMLImageElement | null, logo:
       ctx.fillStyle = "rgba(0,0,0,0.16)"; rr(ctx, x + 10, y + 14, w, h, 36); ctx.fill();
       ctx.fillStyle = COL.white; rr(ctx, x, y, w, h, 36); ctx.fill();
       ctx.fillStyle = COL.deep; ctx.beginPath(); ctx.moveTo(x, y + 170); ctx.lineTo(x, y + 36); ctx.arcTo(x, y, x + 36, y, 36); ctx.lineTo(x + w - 36, y); ctx.arcTo(x + w, y, x + w, y + 36, 36); ctx.lineTo(x + w, y + 170); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = COL.white; ctx.font = `800 70px ${HEAD}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = COL.white; ctx.font = `400 70px ${HEAD}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(`${months[d.getMonth()]} ${d.getFullYear()}`, W / 2, y + 100);
       for (const cx of [x + 200, x + w - 200]) { ctx.fillStyle = th.bg; ctx.beginPath(); ctx.arc(cx, y, 24, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#999"; ctx.fillRect(cx - 6, y - 30, 12, 50); }
-      ctx.fillStyle = COL.ink; ctx.font = `900 340px ${HEAD}`; ctx.fillText(String(d.getDate()), W / 2, y + 450);
-      ctx.fillStyle = COL.teal; ctx.font = `800 62px ${HEAD}`; ctx.fillText(days[d.getDay()], W / 2, y + 625);
+      ctx.fillStyle = COL.ink; ctx.font = `400 340px ${HEAD}`; ctx.fillText(String(d.getDate()), W / 2, y + 450);
+      ctx.fillStyle = COL.teal; ctx.font = `400 62px ${HEAD}`; ctx.fillText(days[d.getDay()], W / 2, y + 625);
       headline(PAD, 870, W - PAD * 2, 330, 80, 40, th.fg, "center", "middle");
       brand(ctx, th, logo);
       break;

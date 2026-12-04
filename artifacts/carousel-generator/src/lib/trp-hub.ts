@@ -5,9 +5,9 @@ import { canvasToBlob, loadFonts, loadImage, renderPost } from "./trp-render";
 const BASE = import.meta.env.BASE_URL;
 const LS = "trp-hub-v1";
 
-export type Sched = { date: string; time: string; platforms: string[]; status: "planned" | "scheduled"; img: string; at: string };
+export type Sched = { date: string; time: string; platforms: string[]; status: "planned" | "scheduled"; img: string; imgs?: string[]; story?: string; at: string };
 export type HubState = { edits: Record<string, Partial<Post>>; sched: Record<string, Sched>; photos: Record<string, string> };
-export type BankItem = { id: string; url: string; who: string; month: number; note: string; src: string };
+export type BankItem = { id: string; url: string; who: string; month: number; note: string; src: string; section?: string };
 
 const EMPTY: HubState = { edits: {}, sched: {}, photos: {} };
 

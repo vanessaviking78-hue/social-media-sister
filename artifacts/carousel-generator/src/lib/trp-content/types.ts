@@ -19,6 +19,9 @@ export type Post = {
   p?: string;
   pin?: string;
   theme?: number;
+  layout?: 1 | 2 | 3 | 4;
+  slides?: string[];
+  tags?: string;
 };
 
 export type Month = { n: number; name: string; theme: string; posts: Post[] };

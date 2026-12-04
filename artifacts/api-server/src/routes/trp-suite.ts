@@ -102,7 +102,7 @@ router.post("/trp-suite/generate", async (req: Request, res: Response) => {
   }
 });
 
-const KEYS = new Set(["downloads", "whatsapp", "magnets", "websites", "drafts"]);
+const KEYS = new Set(["downloads", "whatsapp", "magnets", "websites", "drafts", "postbank", "reels"]);
 let kvReady: Promise<unknown> | null = null;
 function ensureKv(): Promise<unknown> {
   if (!kvReady) {
@@ -226,6 +226,9 @@ function cleanState(raw: unknown) {
     if (typeof e.who === "string") out.who = str(e.who, 10);
     if (typeof e.theme === "number" && e.theme >= 0 && e.theme <= 3) out.theme = Math.floor(e.theme);
     if (typeof e.a === "string" && ["e", "c", "b"].includes(e.a)) out.a = e.a;
+    if (typeof e.layout === "number" && e.layout >= 1 && e.layout <= 4) out.layout = Math.floor(e.layout);
+    if (Array.isArray(e.slides)) out.slides = e.slides.slice(0, 4).map((x) => clean(x, 600));
+    if (typeof e.tags === "string") out.tags = clean(e.tags, 300);
     edits[id] = out;
   }
   const sched: Record<string, Record<string, unknown>> = {};
@@ -241,6 +244,8 @@ function cleanState(raw: unknown) {
       platforms: platforms.length ? platforms : PLATFORMS,
       status: e.status === "scheduled" ? "scheduled" : "planned",
       img: str(e.img, 400),
+      imgs: (Array.isArray(e.imgs) ? e.imgs : []).slice(0, 6).map((x) => str(x, 400)).filter((x) => x.startsWith("/api/")),
+      story: str(e.story, 400).startsWith("/api/") ? str(e.story, 400) : "",
       at: str(e.at, 40),
     };
   }
@@ -261,6 +266,7 @@ function cleanBank(raw: unknown) {
       who: ["jill", "jane", "both", "place", "object", "other"].includes(str(o.who, 10)) ? str(o.who, 10) : "other",
       month: Number(o.month) >= 1 && Number(o.month) <= 12 ? Number(o.month) : 0,
       note: str(o.note, 200),
+      section: ["jj", "employers", "employees", "documents"].includes(str(o.section, 12)) ? str(o.section, 12) : "jj",
       src: ["shoot", "tcs", "stock", "client"].includes(str(o.src, 10)) ? str(o.src, 10) : "shoot",
     };
   }).filter((x) => x.url.startsWith("/api/"));

@@ -15,6 +15,18 @@ const PLAIN = `RULES (non-negotiable)
 export function buildMore(tool: string, f: Record<string, unknown>, word: string, voice: string): Job | null {
   const mode = str(f.mode, 20);
 
+  if (tool === "trpmonth") {
+    let list: { n?: number; hook?: string; audience?: string; word?: string }[] = [];
+    try { list = JSON.parse(str(f.posts, 6000)); } catch { list = []; }
+    list = list.slice(0, 8);
+    const lines = list.map((x) => `${Number(x.n) || 0}. Hook: ${str(x.hook, 200)} | Audience: ${x.audience === "e" ? "employers" : x.audience === "c" ? "job seekers" : "employers and job seekers"} | Reply word: ${str(x.word, 20)}`).join("\n");
+    return {
+      titles: list.map((x) => String(x.n)),
+      system: `${PLAIN}\n\nYou write social posts for Tailored Recruitment Partners, a Leeds and Morley recruitment business run by Jill and Jane, for Facebook, Instagram and LinkedIn. Readers are mostly women over 35, in work or hiring. Warm, funny in a gentle way, human, never corporate. First person plural ("we"). No emojis, no hashtags, no website, never name a competitor.\n\nFor each numbered hook write four parts: (1) a caption of 55 to 80 words that opens by building on the hook, tells one small true to life moment and gives one useful thought; (2) one closing question about the post, ending in a question mark; (3) slide two: exactly three friendly, informative sentences; (4) slide three: exactly three friendly, informative sentences. Do not write the words "Comment" or the reply word in the caption (it is added later). Never use negative parallelism such as "not just X but Y". Join the four parts with the single character § and nothing else between them. Return JSON only: {"sections":[{"title":"<the number>","text":"caption§question§slide two§slide three"}]} with one section per hook, in order.`,
+      user: `Month theme: ${str(f.theme, 160)}\nHooks:\n${lines}`,
+    };
+  }
+
   if (tool === "cv") {
     const common = `${PLAIN}\n\nYou write CVs for UK candidates. Keep every job, date, employer, qualification and figure exactly as supplied. Use plain headings: Profile, Experience, Skills, Education, Interests (only the headings that have content). Bullet points start with a verb and are one line each. Put each role as Job title, Employer, Dates, then bullets. Never add a skill or duty the person did not mention.`;
     if (mode === "rewrite") {

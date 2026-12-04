@@ -14,11 +14,11 @@ function siteHtml(s: Section[], f: Record<string, string>): string {
   const contact = [f.phone && `<a href="tel:${esc(f.phone.replace(/\s/g, ""))}">${esc(f.phone)}</a>`, f.email && `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`, f.address && `<span>${esc(f.address)}</span>`].filter(Boolean).join("<br>");
   const btnHref = f.email ? `mailto:${esc(f.email)}` : f.phone ? `tel:${esc(f.phone.replace(/\s/g, ""))}` : "#contact";
   return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(f.name)}</title><meta name="description" content="${esc(g("Search description"))}">
-<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;700;900&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box}body{margin:0;font-family:'Poppins',Arial,sans-serif;color:#111;line-height:1.6;background:#fff}h1,h2,h3{font-family:'League Spartan',Arial,sans-serif;line-height:1.05;margin:0 0 12px}
-.w{max-width:1040px;margin:0 auto;padding:0 22px}header{padding:18px 0;border-bottom:1px solid #e3eeee}header .w{display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-family:'League Spartan';font-weight:900;font-size:22px}
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;font-family:'Poppins',Arial,sans-serif;color:#111;line-height:1.6;background:#fff}h1,h2,h3{font-family:'Italiana',Georgia,serif;line-height:1.05;margin:0 0 12px}
+.w{max-width:1040px;margin:0 auto;padding:0 22px}header{padding:18px 0;border-bottom:1px solid #e3eeee}header .w{display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-family:'Poppins';font-weight:500;font-size:22px}
 .hero{padding:72px 0;background:linear-gradient(160deg,#fff 50%,${col}33 100%)}.hero h1{font-size:clamp(40px,7vw,72px);font-weight:900;max-width:14ch}.hero p{font-size:19px;max-width:52ch}
-.btn{display:inline-block;background:${col};color:#000;text-decoration:none;font-family:'League Spartan';font-weight:900;font-size:18px;padding:14px 28px;border-radius:999px;margin-top:14px}
+.btn{display:inline-block;background:${col};color:#000;text-decoration:none;font-family:'Poppins';font-weight:500;font-size:18px;padding:14px 28px;border-radius:999px;margin-top:14px}
 section{padding:56px 0}h2{font-size:clamp(30px,4vw,44px);font-weight:900}.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .box{border:1px solid #cfe9e7;background:linear-gradient(160deg,#fff 55%,${col}22 100%);border-radius:14px;padding:20px}.box h3{font-size:22px}.alt{background:#f6fbfb}details{border-bottom:1px solid #d8e9e8;padding:12px 0}summary{font-weight:500;cursor:pointer}
 footer{padding:30px 0;border-top:1px solid #e3eeee;font-size:14px;color:#444}</style></head><body>
@@ -112,7 +112,7 @@ export function SocialTipsTool() {
   const draw = async (c: HTMLCanvasElement) => {
     if (!pick) return;
     const ctx = await frame(c, `Social media tip, ${pick.cat}`);
-    ctx.fillStyle = INK; ctx.font = "900 80px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "400 80px 'Italiana', serif";
     wrap(ctx, pick.hook, 72, 270, 936, 90, 9);
     ctx.fillStyle = BRAND; ctx.fillRect(72, 1050, 160, 14);
   };
@@ -210,11 +210,11 @@ export function WhatsAppConnectTool() {
   const draw = async (c: HTMLCanvasElement) => {
     const ctx = await frame(c, "Message us");
     ctx.fillStyle = BRAND; ctx.beginPath(); ctx.roundRect(72, 300, 936, 420, 40); ctx.fill();
-    ctx.fillStyle = INK; ctx.font = "900 110px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "400 110px 'Italiana', serif";
     wrap(ctx, "Message us on WhatsApp", 120, 440, 840, 118, 2);
-    ctx.font = "800 64px 'League Spartan', sans-serif";
+    ctx.font = "400 64px 'Italiana', serif";
     ctx.fillText(w.number || "Your number", 120, 650);
-    ctx.fillStyle = INK; ctx.font = "700 44px 'League Spartan', sans-serif";
+    ctx.fillStyle = INK; ctx.font = "600 44px 'Poppins', sans-serif";
     wrap(ctx, "Quick questions, a CV, or a vacancy. Jill or Jane will reply.", 72, 840, 936, 58, 3);
   };
   const greeting = `Hello and thank you for getting in touch with ${w.name}. Tell us what you are looking for and Jill or Jane will reply as soon as they can.`;
