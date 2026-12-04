@@ -138,9 +138,14 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
   return cv;
 }
 
-export function renderSlide(text: string, n: number, total: number, logo: HTMLImageElement | null): HTMLCanvasElement {
+// Slides 2 to 6 reuse the cover photo, a little more faded each time (n = 2 is the lightest fade).
+export function renderSlide(text: string, n: number, total: number, logo: HTMLImageElement | null, photo: HTMLImageElement | null = null): HTMLCanvasElement {
   const { cv, ctx } = newCanvas();
   ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH);
+  if (photo) {
+    cover(ctx, photo, 0, 0, LW, LH);
+    ctx.fillStyle = `rgba(243,251,250,${Math.min(0.9, 0.4 + (n - 2) * 0.1)})`; ctx.fillRect(0, 0, LW, LH);
+  }
   ctx.fillStyle = TEAL; ctx.fillRect(0, 0, LW, 14);
   logoDot(ctx, logo, 130, 120, 40);
   ctx.save(); ctx.fillStyle = DEEP; ctx.font = `500 24px ${BODY}`; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; spaced(ctx, 6);
@@ -190,8 +195,8 @@ export function renderStory(card: HTMLCanvasElement): HTMLCanvasElement {
 export async function renderSet(p: LayoutInput, photoUrl: string): Promise<{ cards: HTMLCanvasElement[]; story: HTMLCanvasElement }> {
   await loadFonts();
   const [logo, photo] = await Promise.all([getLogo(), loadImage(photoUrl)]);
-  const mid = (p.slides ?? []).filter((x) => x.trim()).slice(0, 2);
+  const mid = (p.slides ?? []).filter((x) => x.trim()).slice(0, 5);
   const total = 2 + mid.length;
-  const cards = [renderCover(p, photo, logo), ...mid.map((t, k) => renderSlide(t, k + 2, total, logo)), renderCta(p.w || "WORD", total, total, logo)];
+  const cards = [renderCover(p, photo, logo), ...mid.map((t, k) => renderSlide(t, k + 2, total, logo, p.layout > 1 ? photo : null)), renderCta(p.w || "WORD", total, total, logo)];
   return { cards, story: renderStory(cards[0]) };
 }

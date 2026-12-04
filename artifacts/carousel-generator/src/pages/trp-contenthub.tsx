@@ -78,7 +78,7 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
 
   const scheduleOne = async (p: View, quiet = false) => {
     const cur = defaults(p);
-    if (p.layout && p.slides && p.slides.length >= 2) {
+    if (p.layout && p.slides && p.slides.length >= 5) {
       const a = await scheduleAssets(p);
       patchSched(p.id, p, { date: p.date, time: cur.time, platforms: cur.platforms, status: "scheduled", img: a.imgs[0], imgs: a.imgs, story: a.story, at: new Date().toISOString() });
     } else {

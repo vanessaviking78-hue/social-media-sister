@@ -93,7 +93,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
   const month = MONTHS[mi];
   const posts: View[] = useMemo(() => monthPosts(month).map((p) => withState(p, hub.state)), [mi, hub.state]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = posts.filter((p) => p.sched?.status === "scheduled").length;
-  const written = posts.filter((p) => p.slides && p.slides.length >= 2).length;
+  const written = posts.filter((p) => p.slides && p.slides.length >= 5).length;
   const needImg = posts.filter((p) => (p.layout ?? 1) > 1 && !p.photo).length;
 
   const patch = (id: string, e: Partial<DatedPost>, photo?: string | null) => {
@@ -127,9 +127,9 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
 
   const writeAll = async () => {
     try {
-      const chunks = [posts.slice(0, 8), posts.slice(8, 16)];
+      const chunks = [posts.slice(0, 4), posts.slice(4, 8), posts.slice(8, 12), posts.slice(12, 16)];
       for (let c = 0; c < chunks.length; c++) {
-        setBusy(`Writing captions ${c + 1} of 2`);
+        setBusy(`Writing captions ${c + 1} of 4`);
         const list = chunks[c].map((p) => ({ n: p.idx + 1, hook: p.h, audience: p.a, word: p.w }));
         const rows = await generate("trpmonth", { theme: month.theme, posts: JSON.stringify(list) });
         hub.setState((s) => {
@@ -139,8 +139,8 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
             const n = Number(sec.title);
             const p = chunks[c].find((x) => x.idx + 1 === n);
             const parts = sec.text.split("§").map((x) => x.trim());
-            if (!p || parts.length < 4) continue;
-            edits[p.id] = { ...(edits[p.id] ?? {}), c: parts[0], q: parts[1], slides: [parts[2], parts[3]], tags: tagsFor(p.a, month.n * 16 + p.idx) };
+            if (!p || parts.length < 7) continue;
+            edits[p.id] = { ...(edits[p.id] ?? {}), c: parts[0], q: parts[1], slides: parts.slice(2, 7), tags: tagsFor(p.a, month.n * 16 + p.idx) };
             const sc = sched[p.id];
             if (sc && sc.status === "scheduled") sched[p.id] = { ...sc, status: "planned", img: "", imgs: [], story: "" };
           }
@@ -155,7 +155,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
 
   const scheduleMonth = async () => {
     const todo = posts.filter((p) => p.sched?.status !== "scheduled");
-    if (todo.some((p) => !p.slides || p.slides.length < 2)) { toast.error("Write the captions first"); return; }
+    if (todo.some((p) => !p.slides || p.slides.length < 5)) { toast.error("Write the captions first"); return; }
     if (needImg > 0 && !window.confirm(`${needImg} post${needImg === 1 ? " has" : "s have"} no photo and will show a plain colour. Schedule anyway?`)) return;
     try {
       for (let k = 0; k < todo.length; k++) {
@@ -175,7 +175,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
 
   const parked = useStore<BankPost[]>("postbank", []);
   const park = async (p: View) => {
-    if (!p.slides || p.slides.length < 2) { toast.error("Write the captions first"); return; }
+    if (!p.slides || p.slides.length < 5) { toast.error("Write the captions first"); return; }
     try {
       setBusy("Adding to the Post Bank");
       const a = await scheduleAssets(p);
@@ -213,7 +213,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
         {busy && <div className="w-full text-sm" style={{ color: ACCENT }}>{busy}. Keep this page open.</div>}
       </div>
 
-      <p className="text-sm text-black/60">Pick a layout and a photo for each hook, press Write all captions, check them, then Schedule. Every scheduled post also gets a Story frame (1080 x 1920) ready for Facebook and Instagram.</p>
+      <p className="text-sm text-black/60">Pick a layout and a photo for each hook, press Write all captions, check them, then Schedule. Every post is a 7 slide carousel (the photo fades a little more on each slide, the last slide is text only with the reply word), and every scheduled post also gets a Story frame (1080 x 1920) ready for Facebook and Instagram.</p>
 
       <div className="space-y-4">
         {posts.map((p) => {
@@ -243,15 +243,15 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
                   {p.photo && <button className="text-sm underline text-black/60" onClick={() => patch(p.id, {}, null)}>Remove</button>}
                   <button className="text-sm underline text-black/60 ml-auto" disabled={!!busy} onClick={() => void park(p)}>Add to Post Bank</button>
                 </div>
-                {p.slides && p.slides.length >= 2 ? (
+                {p.slides && p.slides.length >= 5 ? (
                   <details>
                     <summary className="text-sm cursor-pointer" style={{ color: ACCENT }}>Caption and slides</summary>
                     <div className="space-y-2 mt-2">
                       <textarea className={inp} style={line} rows={4} value={p.c} onChange={(e) => patch(p.id, { c: e.target.value })} />
                       <input className={inp} style={line} value={p.q} onChange={(e) => patch(p.id, { q: e.target.value })} />
-                      <div className="grid sm:grid-cols-2 gap-2">
-                        {[0, 1].map((k) => (
-                          <textarea key={k} className={inp} style={line} rows={4} value={p.slides?.[k] ?? ""} onChange={(e) => { const s2 = [...(p.slides ?? ["", ""])]; s2[k] = e.target.value; patch(p.id, { slides: s2 }); }} />
+                      <div className="grid sm:grid-cols-3 gap-2">
+                        {[0, 1, 2, 3, 4].map((k) => (
+                          <textarea key={k} className={inp} style={line} rows={5} value={p.slides?.[k] ?? ""} onChange={(e) => { const s2 = [...(p.slides ?? ["", "", "", "", ""])]; s2[k] = e.target.value; patch(p.id, { slides: s2 }); }} />
                         ))}
                       </div>
                       <input className={inp} style={line} value={p.tags ?? ""} onChange={(e) => patch(p.id, { tags: e.target.value })} />

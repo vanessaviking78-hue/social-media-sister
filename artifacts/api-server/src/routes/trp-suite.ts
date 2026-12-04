@@ -227,7 +227,7 @@ function cleanState(raw: unknown) {
     if (typeof e.theme === "number" && e.theme >= 0 && e.theme <= 3) out.theme = Math.floor(e.theme);
     if (typeof e.a === "string" && ["e", "c", "b"].includes(e.a)) out.a = e.a;
     if (typeof e.layout === "number" && e.layout >= 1 && e.layout <= 4) out.layout = Math.floor(e.layout);
-    if (Array.isArray(e.slides)) out.slides = e.slides.slice(0, 4).map((x) => clean(x, 600));
+    if (Array.isArray(e.slides)) out.slides = e.slides.slice(0, 5).map((x) => clean(x, 600));
     if (typeof e.tags === "string") out.tags = clean(e.tags, 300);
     edits[id] = out;
   }
