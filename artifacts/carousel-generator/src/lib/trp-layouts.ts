@@ -14,7 +14,7 @@ const PAGE = "#f3fbfa";
 
 export const LAYOUT_NAMES: Record<number, string> = { 1: "Text only", 2: "Split screen", 3: "Full bleed", 4: "Floating box" };
 
-export type LayoutInput = { layout: 1 | 2 | 3 | 4; h: string; sub: string; slides: string[]; w: string };
+export type LayoutInput = { layout: 1 | 2 | 3 | 4; h: string; sub: string; slides: string[]; w: string; tone?: "dark" | "light" };
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const out: string[] = [];
@@ -111,9 +111,9 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
     wordmark(ctx, DEEP, 1262, 814 - 12);
   } else if (p.layout === 3) {
     if (photo) cover(ctx, photo, 0, 0, LW, LH); else { ctx.fillStyle = DEEP; ctx.fillRect(0, 0, LW, LH); }
-    const g = ctx.createLinearGradient(0, 360, 0, LH);
-    g.addColorStop(0, "rgba(6,24,25,0)"); g.addColorStop(1, "rgba(6,24,25,0.82)");
-    ctx.fillStyle = g; ctx.fillRect(0, 360, LW, LH - 360);
+    const g = ctx.createLinearGradient(0, 300, 0, LH);
+    g.addColorStop(0, "rgba(30,160,152,0)"); g.addColorStop(0.55, "rgba(30,160,152,0.72)"); g.addColorStop(1, "rgba(22,122,116,0.96)");
+    ctx.fillStyle = g; ctx.fillRect(0, 300, LW, LH - 300);
     const f = fitText(ctx, p.h, HEAD, 400, 900, 560, 140, 60, 1.05);
     const total = f.lines.length * f.size * f.lh;
     ctx.fillStyle = "#ffffff"; block(ctx, f, 90, 1070 - total, "left");
@@ -135,27 +135,43 @@ export function renderCover(p: LayoutInput, photo: HTMLImageElement | null, logo
   return cv;
 }
 
-// Slides 2 to 6 reuse the cover photo, a little more faded each time (n = 2 is the lightest fade).
-export function renderSlide(text: string, n: number, total: number, logo: HTMLImageElement | null, photo: HTMLImageElement | null = null): HTMLCanvasElement {
+// Slides 2 to 6 reuse the cover photo, a little more faded each time (n = 2 is the lightest fade) into black or white.
+// Text sits bottom left: white on black pages, black on white pages.
+export function renderSlide(text: string, n: number, total: number, logo: HTMLImageElement | null, photo: HTMLImageElement | null = null, tone: "dark" | "light" = "light", photoPost = false): HTMLCanvasElement {
   const { cv, ctx } = newCanvas();
-  ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH);
-  const tbg = getTextAssets().bg;
-  if (!photo && tbg) cover(ctx, tbg, 0, 0, LW, LH);
+  if (!photoPost) {
+    ctx.fillStyle = PAGE; ctx.fillRect(0, 0, LW, LH);
+    const tbg = getTextAssets().bg;
+    if (tbg) cover(ctx, tbg, 0, 0, LW, LH);
+    ctx.fillStyle = TEAL; ctx.fillRect(0, 0, LW, 14);
+    logoDot(ctx, logo, 130, 120, 40);
+    ctx.save(); ctx.fillStyle = DEEP; ctx.font = `500 24px ${BODY}`; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; spaced(ctx, 6);
+    ctx.fillText(`${n} / ${total}`, LW - 96, 132); ctx.restore();
+    const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [text];
+    const f = fitText(ctx, sentences.join("\n\n"), BODY, 400, 860, 800, 50, 32, 1.5);
+    const th = f.lines.length * f.size * f.lh;
+    ctx.fillStyle = INK; block(ctx, f, 110, 230 + (800 - th) / 2, "left");
+    ctx.fillStyle = TEAL; ctx.fillRect(110, 1140, 70, 4);
+    wordmark(ctx, DEEP, 1262);
+    return cv;
+  }
+  const dark = tone === "dark";
+  ctx.fillStyle = dark ? "#000000" : "#ffffff"; ctx.fillRect(0, 0, LW, LH);
   if (photo) {
     cover(ctx, photo, 0, 0, LW, LH);
-    ctx.fillStyle = `rgba(243,251,250,${Math.min(0.9, 0.4 + (n - 2) * 0.1)})`; ctx.fillRect(0, 0, LW, LH);
+    const a = Math.min(0.92, 0.45 + (n - 2) * 0.12);
+    ctx.fillStyle = dark ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, LW, LH);
   }
-  ctx.fillStyle = TEAL; ctx.fillRect(0, 0, LW, 14);
+  const fg = dark ? "#ffffff" : "#000000";
   logoDot(ctx, logo, 130, 120, 40);
-  ctx.save(); ctx.fillStyle = DEEP; ctx.font = `500 24px ${BODY}`; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; spaced(ctx, 6);
+  ctx.save(); ctx.fillStyle = fg; ctx.font = `500 24px ${BODY}`; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic"; spaced(ctx, 6);
   ctx.fillText(`${n} / ${total}`, LW - 96, 132); ctx.restore();
   const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [text];
-  const body = sentences.join("\n\n");
-  const f = fitText(ctx, body, BODY, 400, 860, 800, 50, 32, 1.5);
+  const f = fitText(ctx, sentences.join("\n\n"), BODY, 400, 860, 760, 48, 30, 1.5);
   const th = f.lines.length * f.size * f.lh;
-  ctx.fillStyle = INK; block(ctx, f, 110, 230 + (800 - th) / 2, "left");
-  ctx.fillStyle = TEAL; ctx.fillRect(110, 1140, 70, 4);
-  wordmark(ctx, DEEP, 1262);
+  ctx.fillStyle = fg; block(ctx, f, 110, 1180 - th, "left");
+  ctx.fillStyle = TEAL; ctx.fillRect(110, 1216, 70, 4);
+  wordmark(ctx, fg, 1290);
   return cv;
 }
 
@@ -196,6 +212,6 @@ export async function renderSet(p: LayoutInput, photoUrl: string): Promise<{ car
   const [logo, photo] = await Promise.all([getLogo(), loadImage(photoUrl)]);
   const mid = (p.slides ?? []).filter((x) => x.trim()).slice(0, 5);
   const total = 2 + mid.length;
-  const cards = [renderCover(p, photo, logo), ...mid.map((t, k) => renderSlide(t, k + 2, total, logo, p.layout > 1 ? photo : null)), renderCta(p.w || "WORD", total, total, logo)];
+  const cards = [renderCover(p, photo, logo), ...mid.map((t, k) => renderSlide(t, k + 2, total, logo, p.layout > 1 ? photo : null, p.tone ?? "light", p.layout > 1)), renderCta(p.w || "WORD", total, total, logo)];
   return { cards, story: renderStory(cards[0]) };
 }

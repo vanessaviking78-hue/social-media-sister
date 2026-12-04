@@ -20,6 +20,7 @@ export type Post = {
   pin?: string;
   theme?: number;
   layout?: 1 | 2 | 3 | 4;
+  tone?: "dark" | "light";
   slides?: string[];
   tags?: string;
 };

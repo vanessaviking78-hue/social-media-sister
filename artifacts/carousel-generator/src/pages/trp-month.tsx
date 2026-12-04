@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { MONTHS, YEAR, buildCaption, monthPosts, tagsFor, type DatedPost } from "@/lib/trp-content";
 import { MONTH_SHORT, uploadPhoto, withState, type BankItem, type HubState, type Sched } from "@/lib/trp-hub";
 import { LAYOUT_NAMES, LH, LW, renderSet, renderCover, type LayoutInput } from "@/lib/trp-layouts";
-import { canvasToBlob, loadFonts, loadImage, postHasPhoto } from "@/lib/trp-render";
+import { canvasToBlob, loadFonts, loadImage } from "@/lib/trp-render";
 import { getLogo } from "@/lib/trp-hub";
 import { generate, useStore } from "./trp-kit";
 import type { BankPost } from "./trp-postbank";
@@ -29,7 +29,7 @@ type View = DatedPost & { sched?: Sched; photo?: string };
 const SUBS: Record<string, string> = { e: "For employers", c: "For job seekers", b: "For people at work" };
 
 export function layoutInput(p: View): LayoutInput {
-  return { layout: (p.layout ?? 1) as 1 | 2 | 3 | 4, h: p.h, sub: SUBS[p.a] ?? SUBS.b, slides: p.slides ?? [], w: p.w };
+  return { layout: (p.layout ?? 1) as 1 | 2 | 3 | 4, h: p.h, sub: SUBS[p.a] ?? SUBS.b, slides: p.slides ?? [], w: p.w, tone: p.tone };
 }
 
 // Renders a post's cards and Story frame, uploads them and returns their addresses.
@@ -174,12 +174,13 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
   };
 
   const textOnlyYear = async () => {
-    if (!window.confirm("Make every text only post for the whole year (all months, face and photo posts left blank)? This takes a while. Keep this page open.")) return;
+    if (!window.confirm("Make every post that is ready for the whole year (text only posts, plus photo posts that have their image; Jill and Jane posts stay blank)? This takes a while. Keep this page open.")) return;
     try {
       for (const m of MONTHS) {
         const all: View[] = monthPosts(m).map((p) => withState(p, hub.state));
-        const mine = all.filter((p) => !postHasPhoto(p.t) && !(p.sched?.status === "scheduled" && (p.sched.imgs?.length ?? 0) >= 6));
-        let work = mine.map((p) => ({ ...p, layout: 1 as const, photo: undefined as string | undefined }));
+        // Jill and Jane posts stay blank until her photos arrive; photo posts wait for their image.
+        const mine = all.filter((p) => p.t !== "face" && ((p.layout ?? 1) === 1 || !!p.photo) && !(p.sched?.status === "scheduled" && (p.sched.imgs?.length ?? 0) >= 6));
+        let work = mine;
         const need = work.filter((p) => !p.slides || p.slides.length < 5);
         for (let c = 0; c < need.length; c += 4) {
           const chunk = need.slice(c, c + 4);
@@ -203,7 +204,7 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
             const cur = st.sched[p.id] ?? { date: p.date, time: "08:30", platforms: ["facebook", "instagram", "linkedin"], status: "planned" as const, img: "", at: "" };
             return {
               ...st,
-              edits: { ...st.edits, [p.id]: { ...(st.edits[p.id] ?? {}), layout: 1, c: p.c, q: p.q, slides: p.slides, tags: p.tags } },
+              edits: { ...st.edits, [p.id]: { ...(st.edits[p.id] ?? {}), c: p.c, q: p.q, slides: p.slides, tags: p.tags } },
               sched: { ...st.sched, [p.id]: { ...cur, date: p.date, status: "scheduled", img: a.imgs[0], imgs: a.imgs, story: a.story, at: new Date().toISOString() } },
             };
           });
