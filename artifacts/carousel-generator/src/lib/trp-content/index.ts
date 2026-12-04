@@ -1,4 +1,4 @@
-import type { Month } from "./types";
+import type { Month, Post } from "./types";
 import { JAN, FEB, MAR } from "./jan-mar";
 import { APR, MAY, JUN } from "./apr-jun";
 import { JUL, AUG, SEP } from "./jul-sep";
