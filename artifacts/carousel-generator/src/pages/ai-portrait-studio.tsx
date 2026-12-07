@@ -1034,14 +1034,17 @@ const SELFIES_PRESETS: PhotoStudioPreset[] = [
   { id: "sf-12", name: "Casual Sunday Mirror", hasColour: false },
 ];
 
-const DSLR_PRESETS: (PhotoStudioPreset & { detailLabel: string; defaultDetail: string })[] = [
-  { id: "dl-01", name: "DSLR Photographer Mode", hasColour: false, detailLabel: "location", defaultDetail: "a sunlit city street" },
-  { id: "dl-02", name: "Cinematic Photoshoot", hasColour: false, detailLabel: "scene", defaultDetail: "a rain slicked street at night with warm shop lights" },
-  { id: "dl-03", name: "Luxury Instagram Photoshoot", hasColour: false, detailLabel: "outfit", defaultDetail: "a tailored cream blazer and silk camisole" },
-  { id: "dl-04", name: "Travel Influencer Look", hasColour: false, detailLabel: "destination", defaultDetail: "the Amalfi Coast" },
-  { id: "dl-05", name: "Professional Headshot", hasColour: false, detailLabel: "background", defaultDetail: "a soft neutral grey studio backdrop" },
-  { id: "dl-06", name: "Golden Hour Photoshoot", hasColour: false, detailLabel: "location", defaultDetail: "an open field with long grass" },
-  { id: "dl-07", name: "Restore Old Photos", hasColour: false, detailLabel: "note", defaultDetail: "keep the original clothing and background" },
+const DSLR_PRESETS: PhotoStudioPreset[] = [
+  { id: "dl-01", name: "Medium Format Close Up, Eyes", hasColour: false },
+  { id: "dl-02", name: "Medium Format Close Up, Three Quarter", hasColour: false },
+  { id: "dl-03", name: "Medium Format Head and Shoulders", hasColour: false },
+  { id: "dl-04", name: "Medium Format Looking Away", hasColour: false },
+  { id: "dl-05", name: "Medium Format Half Smile", hasColour: false },
+  { id: "dl-06", name: "Medium Format Waist Up", hasColour: false },
+  { id: "dl-07", name: "Large Format Portrait", hasColour: false },
+  { id: "dl-08", name: "Large Format Full Presence", hasColour: false },
+  { id: "dl-09", name: "35mm Candid Close", hasColour: false },
+  { id: "dl-10", name: "35mm Wide In The Room", hasColour: false },
 ];
 
 const TEXTBLAZE_GROUPS = ["LUXURY XMAS", "CLIENT SHOTS", "DAVID BAILEY-ESQUE", "LIFESTYLE", "AI PHOTOSHOOTS", "CLINICAL JAN"];
@@ -1084,7 +1087,6 @@ export default function AiPortraitStudio() {
   const [selectedPresets, setSelectedPresets] = useState<Set<string>>(new Set());
   const [presetColours, setPresetColours]     = useState<Record<string, string>>({});
   const [casualOutfit, setCasualOutfit]       = useState(CASUAL_OUTFITS[0].value);
-  const [dslrDetails, setDslrDetails] = useState<Record<string, string>>({});
   const [presetOutfits, setPresetOutfits]     = useState<Record<string, string>>({});
   const [presetScrubColours, setPresetScrubColours] = useState<Record<string, string>>({});
   const [bulkBackdropColour, setBulkBackdropColour] = useState("");
@@ -1375,7 +1377,6 @@ export default function AiPortraitStudio() {
                   ...(preset?.hasName || preset?.hasHairColour ? { promptVars: { name: presetNames[id], hairColour: presetHairColours[id] } } : {}),
         ...(MIX_SEASONAL_IDS.includes(id) ? { promptVars: { month: mixMonth, mixStyle } } : {}),
         ...(preset?.hasOutfit ? { outfitStyle: presetOutfits[id] || casualOutfit, promptVars: { outfit: presetOutfits[id] || casualOutfit } } : {}),
-        ...(id.startsWith("dl-") ? { promptVars: { detail: dslrDetails[id]?.trim() || "" } } : {}),
         ...(id.startsWith("nx-") ? { promptVars: { xmasColour: newXmasColour.trim() || "red" } } : {}),
         ...(id.startsWith("rx-") ? { promptVars: { xmasColour: realXmasColour.trim() || "red" } } : {}),
         ...(id.startsWith("dc-") ? { promptVars: { xmasColour: presetColours[id]?.trim() || DECNEW_PRESETS.find((p) => p.id === id)?.defaultColour || "navy blue" } } : {}),
@@ -3325,7 +3326,7 @@ export default function AiPortraitStudio() {
 {activeSection === "dslr" && (
 <>
 <p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">DSLR</p>
-<p className="text-xs text-muted-foreground mb-3">Seven photo styles. Type your own location, scene, outfit or destination in the box on each card, or leave it blank for the default. Face lock and hyper realism are on.</p>
+<p className="text-xs text-muted-foreground mb-3">Upload one selfie and select the cards. Ten real looking photographs in medium format, large format and 35mm. Same clothes and room as the selfie, no beautifying, flaws kept.</p>
 <div className="mb-4" onClick={(e) => e.stopPropagation()}>
   <button
     type="button"
@@ -3354,16 +3355,7 @@ export default function AiPortraitStudio() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium leading-snug">{preset.name}</p>
-            <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-              <input
-                type="text"
-                value={dslrDetails[preset.id] ?? ""}
-                onChange={(e) => setDslrDetails((prev) => ({ ...prev, [preset.id]: e.target.value }))}
-                placeholder={`${preset.detailLabel} (default: ${preset.defaultDetail})`}
-                className="w-full h-7 rounded border border-border/40 bg-background px-2 text-xs"
-              />
-            </div>
-            {preset.defaultColour && (
+                        {preset.defaultColour && (
               <Badge variant="outline" className="mt-1 text-[10px] px-1.5 py-0 border-violet-500/30 text-violet-400">
                 colour
               </Badge>
