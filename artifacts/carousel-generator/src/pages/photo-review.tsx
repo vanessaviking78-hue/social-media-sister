@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Loader2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { authHeaders } from "@/lib/use-approval";
+import { uploadPngs } from "@/lib/month-engine";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -20,6 +21,8 @@ export default function PhotoReview() {
   const [loading, setLoading] = useState(true);
   const [client, setClient] = useState("");
   const [big, setBig] = useState<Row | null>(null);
+  const [adding, setAdding] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (t: Tab) => {
     setLoading(true);
@@ -47,6 +50,33 @@ export default function PhotoReview() {
     }
   };
 
+  // Files photos straight into the chosen client's approved bank, already approved.
+  const addPhotos = async (files: File[]) => {
+    if (!client || !files.length) return;
+    setAdding(true);
+    try {
+      const dataUrls: string[] = [];
+      for (const f of files) {
+        const bmp = await createImageBitmap(f);
+        const sc = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+        c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+        bmp.close();
+        dataUrls.push(c.toDataURL("image/jpeg", 0.92));
+      }
+      const urls = await uploadPngs(dataUrls, files.map((_, i) => `approved-add-${Date.now()}-${i + 1}.jpg`));
+      const r = await fetch(`${BASE}api/approval/batches`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ name: `Added photos ${new Date().toLocaleDateString("en-GB")}`, clientName: client, imageUrls: urls, alreadyApproved: true }) });
+      if (!r.ok) throw new Error();
+      toast.success(`Added ${files.length} photo${files.length !== 1 ? "s" : ""} to ${client}`);
+      await load(tab);
+    } catch {
+      toast.error("Could not add the photos, try again");
+    }
+    setAdding(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
   const clients = useMemo(() => Array.from(new Set(rows.map((r) => r.clientName || "No client"))).sort((a, b) => a.localeCompare(b)), [rows]);
   const shown = rows.filter((r) => !client || (r.clientName || "No client") === client);
   const groups = useMemo(() => {
@@ -70,6 +100,12 @@ export default function PhotoReview() {
             <option value="">All clients ({rows.length})</option>
             {clients.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
+          {tab === "approved" && client && (
+            <>
+              <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: "none" }} onChange={(e) => void addPhotos(Array.from(e.target.files || []))} />
+              <button onClick={() => fileRef.current?.click()} disabled={adding} style={{ padding: "8px 16px", borderRadius: 999, border: "2px solid #000", background: "#000", color: "#fff", fontWeight: 800, cursor: "pointer" }}>{adding ? "Adding..." : `Add photos to ${client}`}</button>
+            </>
+          )}
         </div>
 
         {loading ? <div style={{ padding: 40, textAlign: "center" }}><Loader2 className="animate-spin" style={{ display: "inline" }} /></div> : groups.length === 0 ? <p style={{ padding: 30 }}>Nothing here.</p> : groups.map(([name, list]) => (
