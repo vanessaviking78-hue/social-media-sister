@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthGate } from "@/components/auth-gate";
+import { QuickLinks } from "@/components/quick-links";
 import NotFound from "@/pages/not-found";
 import NinetyNineClub from "@/pages/ninety-nine-club";
 import PublicRants from "@/pages/rants-feed";
@@ -918,7 +919,7 @@ function AppContent() {
   return (
     <>
       <ScrollToTop />
-      <AuthGate><ProtectedRouter /></AuthGate>
+      <AuthGate><QuickLinks /><ProtectedRouter /></AuthGate>
     </>
   );
 }
