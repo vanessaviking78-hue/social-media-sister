@@ -7,6 +7,7 @@ import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-m
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { MONTHS, YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
+import { MAX_DECO, NO_DECO, STICKERS, drawDeco, stickerUrl, toggleSticker, type Deco, type StickerId } from "@/lib/annual-stickers";
 import { useStore } from "./trp-kit";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -14,8 +15,8 @@ const W = 1080;
 const H = 1350;
 
 type Layout = "gradient" | "box" | "column" | "mix";
-type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string };
-const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "" };
+type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; deco: Record<string, Deco> };
+const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "", deco: {} };
 const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "gradient", label: "Gradient" },
   { id: "box", label: "Floating box" },
@@ -52,6 +53,7 @@ function startingBrand(p: ClientPreset): Brand {
     layout: "gradient",
     photos: [],
     photoClient: "",
+    deco: {},
   };
 }
 
@@ -85,6 +87,16 @@ function drawLines(ctx: CanvasRenderingContext2D, m: ReturnType<typeof measure>,
   ctx.textBaseline = "alphabetic";
   let y = top + m.size * 0.9;
   for (const l of m.lines) { ctx.fillText(l, x, y); y += m.size * m.lh; }
+}
+
+type Item = { text: string; family: string; colour: string; max: number; min: number; lh: number; maxH: number };
+function stackMeasure(ctx: CanvasRenderingContext2D, items: Item[], w: number, gap: number) {
+  const parts = items.map((it) => ({ it, m: measure(ctx, it.text, it.family, w, it.maxH, it.max, it.min, it.lh) }));
+  return { parts, gap, total: parts.reduce((t, x) => t + x.m.total, 0) + gap * (parts.length - 1) };
+}
+function stackDraw(ctx: CanvasRenderingContext2D, st: ReturnType<typeof stackMeasure>, x: number, top: number) {
+  let y = top;
+  for (const x2 of st.parts) { drawLines(ctx, x2.m, x2.it.family, x, y, x2.it.colour, "left"); y += x2.m.total + st.gap; }
 }
 
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -133,7 +145,7 @@ function layoutFor(b: Brand, post: DatedPost): Lay {
 }
 
 // One slide: a full bleed photo with the words in a gradient, a floating box or a column.
-async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null) {
+async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco) {
   const hf = fontById(b.head).family;
   const bf = fontById(b.body).family;
   try { await Promise.all([document.fonts.load(`60px "${hf}"`), document.fonts.load(`40px "${bf}"`)]); } catch { /* fonts fall back */ }
@@ -152,7 +164,14 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   const lay = layoutFor(b, post);
   const { text, body } = slideText(post, kind);
   const family = body ? bf : hf;
-  const [max, min, lh] = kind === 0 ? [104, 56, 1.18] : body ? [68, 40, 1.45] : [92, 52, 1.2];
+  const nov = !!post.nov && kind === 0;
+  const [max, min, lh] = nov ? [128, 64, 1.1] : kind === 0 ? [104, 56, 1.18] : body ? [68, 40, 1.45] : [92, 52, 1.2];
+  // A novelty post has a big line and a smaller line under it. Everything else is one block of words.
+  const items = (cap: number, maxH: number): Item[] => {
+    const main: Item = { text, family, colour: b.text, max: Math.min(max, cap), min, lh, maxH: nov && post.s ? maxH * 0.7 : maxH };
+    return nov && post.s ? [main, { text: post.s, family: bf, colour: b.text, max: 56, min: 34, lh: 1.3, maxH: maxH * 0.3 }] : [main];
+  };
+  const gap = 30;
   const bar = (x: number, y: number) => { ctx.fillStyle = b.accent; ctx.fillRect(x, y, 110, 10); };
   const name = (x: number, y: number) => {
     if (!b.clinic) return;
@@ -160,20 +179,21 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   };
 
   if (lay === "gradient") {
-    const m = measure(ctx, text, family, W - 180, 640, max, min, lh);
+    const bowOn = !!deco?.ids.includes("bow") && (kind === 0 || !!deco.all);
+    const st = stackMeasure(ctx, items(999, 640), W - 180 - (bowOn ? 190 : 0), gap); // leave the ribbon its own space
     const grad = ctx.createLinearGradient(0, H * 0.3, 0, H * 0.78);
     grad.addColorStop(0, rgba(b.page, 0));
     grad.addColorStop(1, rgba(b.page, 0.97));
     ctx.fillStyle = grad;
     ctx.fillRect(0, H * 0.3, W, H * 0.7);
     const bottom = H - 150;
-    const top = bottom - m.total;
+    const top = bottom - st.total;
     bar(90, top - 50);
-    drawLines(ctx, m, family, 90, top, b.text, "left");
+    stackDraw(ctx, st, 90, top);
     name(90, H - 90);
   } else if (lay === "box") {
-    const m = measure(ctx, text, family, W - 300, 600, max, min, lh);
-    const bh = m.total + 220;
+    const st = stackMeasure(ctx, items(999, 600), W - 300, gap);
+    const bh = st.total + 220;
     const by = (H - bh) / 2;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
@@ -182,31 +202,33 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     ctx.fill();
     ctx.restore();
     bar(150, by + 60);
-    drawLines(ctx, m, family, 150, by + 110, b.text, "left");
+    stackDraw(ctx, st, 150, by + 110);
     name(150, by + bh - 50);
   } else {
     const pw = Math.round(W * 0.58);
     ctx.fillStyle = rgba(b.page, 0.96);
     ctx.fillRect(0, 0, pw, H);
-    const m = measure(ctx, text, family, pw - 150, 800, Math.min(max, 92), min, lh);
-    const top = (H - m.total) / 2;
+    const st = stackMeasure(ctx, items(92, 800), pw - 150, gap);
+    const top = (H - st.total) / 2;
     bar(80, top - 50);
-    drawLines(ctx, m, family, 80, top, b.text, "left");
+    stackDraw(ctx, st, 80, top);
     name(80, H - 90);
   }
+  await drawDeco(ctx, W, H, lay, b.accent, deco, kind);
 }
 
 function Thumb({ post, brand, photoUrl, kind = 0, width = 360 }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind; width?: number }) {
+  const deco = brand.deco[post.id];
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current) return;
     let live = true;
     const t = window.setTimeout(async () => {
       const im = await loadPhoto(photoUrl);
-      if (live && ref.current) void drawSlide(ref.current, kind, post, brand, width, im);
+      if (live && ref.current) void drawSlide(ref.current, kind, post, brand, width, im, deco);
     }, 120);
     return () => { live = false; window.clearTimeout(t); };
-  }, [post, brand, kind, photoUrl, width]);
+  }, [post, brand, kind, photoUrl, width, deco]);
   return <canvas ref={ref} className="w-full h-auto rounded-md border border-border/40" style={{ aspectRatio: `${W} / ${H}` }} />;
 }
 
@@ -225,9 +247,9 @@ async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]
 async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, photoUrl: string): Promise<string[]> {
   const im = await loadPhoto(photoUrl);
   const shots: string[] = [];
-  for (const kind of KINDS) {
+  for (const kind of post.nov ? [0 as Kind] : KINDS) {
     const c = document.createElement("canvas");
-    await drawSlide(c, kind, post, brand, W, im);
+    await drawSlide(c, kind, post, brand, W, im, brand.deco[post.id]);
     try { shots.push(c.toDataURL("image/png")); } catch { throw new Error("A photo would not export. Pick a different approved photo."); }
   }
   return uploadPngs(shots, shots.map((_, n) => `annual-${slug}-${post.id}-${n + 1}-${Date.now()}.png`));
@@ -278,6 +300,18 @@ export default function Annual() {
   const slug = (preset?.name ?? "client").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const captionOf = (x: DatedPost) => buildCaption(x, brand.area);
 
+  const decoOf = (id: string): Deco => brand.deco[id] ?? NO_DECO;
+  const setDeco = (id: string, d: Deco) => setBrand({ deco: { ...brand.deco, [id]: d } });
+  const allBow = posts.every((x) => decoOf(x.id).ids.includes("bow"));
+  const bowAll = () => {
+    const next = { ...brand.deco };
+    for (const x of posts) {
+      const cur = decoOf(x.id);
+      next[x.id] = allBow ? { ...cur, ids: cur.ids.filter((i) => i !== "bow") } : cur.ids.includes("bow") ? cur : toggleSticker(cur, "bow");
+    }
+    setBrand({ deco: next });
+  };
+
   const needsClient = () => { if (!preset) { toast.error("Choose a client first"); return true; } return false; };
   const needsTicks = () => { if (chosen.length === 0) { toast.error("Tick the posts you want first"); return true; } return false; };
 
@@ -290,7 +324,7 @@ export default function Annual() {
         toast.loading(`Post ${k + 1} of ${chosen.length}`, { id });
         const imageUrls = await renderAndUpload(x, brand, slug, photoFor(x));
         const content = { imageUrls, caption: captionOf(x), title: x.h, platforms: ["instagram", "facebook"], sourceTool: "annual" };
-        const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: "carousel", content, status: "draft", presetId: preset.id }) });
+        const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: x.nov ? "single-image" : "carousel", content, status: "draft", presetId: preset.id }) });
         if (!r.ok) { const d = await r.json().catch(() => ({ error: "Failed" })); throw new Error(d.error || "Could not save to the Client Bank"); }
       }
       toast.success(`${chosen.length} post${chosen.length === 1 ? "" : "s"} added to the Client Bank`, { id });
@@ -309,7 +343,7 @@ export default function Annual() {
       for (const [k, x] of chosen.entries()) {
         toast.loading(`Post ${k + 1} of ${chosen.length}`, { id });
         const imageUrls = await renderAndUpload(x, brand, slug, photoFor(x));
-        items.push({ title: x.h, caption: captionOf(x), imageUrls, platforms: ["instagram", "facebook"], sourceTool: "annual" });
+        items.push({ title: x.h, caption: captionOf(x), imageUrls, platforms: ["instagram", "facebook"], sourceTool: "annual", postType: x.nov ? "single-image" : "carousel" });
       }
       toast.dismiss(id);
       const first = [...chosen].sort((a, b) => a.date.localeCompare(b.date))[0].date;
@@ -382,7 +416,7 @@ export default function Annual() {
                   {photoNames.map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Every post is 7 slides on the same full bleed photo, a little more faded each time.`}</p>
+              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Most posts are 7 slides on the same full bleed photo, a little more faded each time. Three a month are single image novelty posts.`}</p>
             </div>
             {bank.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
@@ -408,6 +442,7 @@ export default function Annual() {
             <div className="font-semibold">{m.name} {YEAR}</div>
             <div className="text-sm text-muted-foreground">{m.theme}</div>
           </div>
+          <button disabled={!preset} className="text-sm underline text-pink-400" onClick={bowAll}>{allBow ? "Take the bows off" : "Bow on all 16"}</button>
           <button className="text-sm underline" onClick={() => setTicked(chosen.length === posts.length ? [] : posts.map((x) => x.id))}>{chosen.length === posts.length ? "Untick all" : "Tick all 16"}</button>
           <button disabled={!!busy} onClick={toSchedule} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule ticked
@@ -427,13 +462,37 @@ export default function Annual() {
                 <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{pretty(x.date)}</span>
               </label>
-              <div className="grid grid-cols-6 gap-1">
-                {KINDS.slice(1).map((kd) => <Thumb key={kd} post={x} brand={brand} photoUrl={photoFor(x)} kind={kd} width={160} />)}
-              </div>
+              {x.nov ? (
+                <div className="text-xs rounded-full bg-pink-500/15 text-pink-300 px-3 py-1 w-fit">Novelty post, one image</div>
+              ) : (
+                <div className="grid grid-cols-6 gap-1">
+                  {KINDS.slice(1).map((kd) => <Thumb key={kd} post={x} brand={brand} photoUrl={photoFor(x)} kind={kd} width={160} />)}
+                </div>
+              )}
               <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
               <div className="flex flex-wrap gap-3">
                 <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
                 {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Stickers (up to {MAX_DECO})</div>
+                <div className="flex flex-wrap gap-1">
+                  {STICKERS.map((st) => {
+                    const on = decoOf(x.id).ids.includes(st.id);
+                    return (
+                      <button key={st.id} disabled={!preset} title={st.label} onClick={() => setDeco(x.id, toggleSticker(decoOf(x.id), st.id as StickerId))} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${on ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>
+                        {st.id !== "bow" && <img src={stickerUrl(st.id)} alt="" className="h-3.5 w-3.5 object-contain" loading="lazy" />}{st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {decoOf(x.id).ids.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <button className="underline text-pink-400" onClick={() => setDeco(x.id, { ...decoOf(x.id), shuffle: decoOf(x.id).shuffle + 1 })}>Shuffle</button>
+                    {!x.nov && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={!!decoOf(x.id).all} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), all: e.target.checked })} /> All slides</label>}
+                    <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, NO_DECO)}>Clear</button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
