@@ -113,7 +113,18 @@ function drawCover(ctx: CanvasRenderingContext2D, im: HTMLImageElement) {
   ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
 }
 
-type Kind = 0 | 1 | 2;
+type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6];
+// Same photo on every slide, a little more faded each time, and the last slide is the call to action.
+const FADE = [0, 0.1, 0.2, 0.3, 0.42, 0.55, 0.85];
+const sentences = (c: string) => c.split(/(?<=[.!?])\s+/).filter(Boolean);
+function slideText(post: DatedPost, kind: Kind): { text: string; body: boolean } {
+  if (kind === 0) return { text: post.h, body: false };
+  if (kind <= 3) return { text: sentences(post.c)[kind - 1] ?? post.q, body: true };
+  if (kind === 4) return { text: post.q, body: false };
+  if (kind === 5) return { text: "Save this one for later", body: false };
+  return { text: ctaLine(post), body: false };
+}
 type Lay = "gradient" | "box" | "column";
 
 function layoutFor(b: Brand, post: DatedPost): Lay {
@@ -133,12 +144,15 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = b.page;
   ctx.fillRect(0, 0, W, H);
-  if (photo) drawCover(ctx, photo);
+  if (photo) {
+    drawCover(ctx, photo);
+    if (FADE[kind] > 0) { ctx.fillStyle = rgba(b.page, FADE[kind]); ctx.fillRect(0, 0, W, H); }
+  }
 
   const lay = layoutFor(b, post);
-  const text = kind === 0 ? post.h : kind === 1 ? post.c : ctaLine(post);
-  const family = kind === 1 ? bf : hf;
-  const [max, min, lh] = kind === 0 ? [104, 56, 1.18] : kind === 1 ? [56, 36, 1.5] : [96, 52, 1.2];
+  const { text, body } = slideText(post, kind);
+  const family = body ? bf : hf;
+  const [max, min, lh] = kind === 0 ? [104, 56, 1.18] : body ? [68, 40, 1.45] : [92, 52, 1.2];
   const bar = (x: number, y: number) => { ctx.fillStyle = b.accent; ctx.fillRect(x, y, 110, 10); };
   const name = (x: number, y: number) => {
     if (!b.clinic) return;
@@ -182,17 +196,17 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   }
 }
 
-function Thumb({ post, brand, photoUrl, kind = 0 }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind }) {
+function Thumb({ post, brand, photoUrl, kind = 0, width = 360 }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind; width?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current) return;
     let live = true;
     const t = window.setTimeout(async () => {
       const im = await loadPhoto(photoUrl);
-      if (live && ref.current) void drawSlide(ref.current, kind, post, brand, 360, im);
+      if (live && ref.current) void drawSlide(ref.current, kind, post, brand, width, im);
     }, 120);
     return () => { live = false; window.clearTimeout(t); };
-  }, [post, brand, kind, photoUrl]);
+  }, [post, brand, kind, photoUrl, width]);
   return <canvas ref={ref} className="w-full h-auto rounded-md border border-border/40" style={{ aspectRatio: `${W} / ${H}` }} />;
 }
 
@@ -211,7 +225,7 @@ async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]
 async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, photoUrl: string): Promise<string[]> {
   const im = await loadPhoto(photoUrl);
   const shots: string[] = [];
-  for (const kind of [0, 1, 2] as Kind[]) {
+  for (const kind of KINDS) {
     const c = document.createElement("canvas");
     await drawSlide(c, kind, post, brand, W, im);
     try { shots.push(c.toDataURL("image/png")); } catch { throw new Error("A photo would not export. Pick a different approved photo."); }
@@ -368,7 +382,7 @@ export default function Annual() {
                   {photoNames.map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Every slide is a full bleed photo.`}</p>
+              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Every post is 7 slides on the same full bleed photo, a little more faded each time.`}</p>
             </div>
             {bank.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
@@ -413,9 +427,8 @@ export default function Annual() {
                 <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{pretty(x.date)}</span>
               </label>
-              <div className="grid grid-cols-2 gap-2">
-                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} kind={1} />
-                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} kind={2} />
+              <div className="grid grid-cols-6 gap-1">
+                {KINDS.slice(1).map((kd) => <Thumb key={kd} post={x} brand={brand} photoUrl={photoFor(x)} kind={kd} width={160} />)}
               </div>
               <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
               <div className="flex flex-wrap gap-3">
