@@ -136,6 +136,7 @@ import LtbhMembers from "@/pages/ltbh-members";
 import LtbhHome from "@/pages/ltbh-home";
 import Ratm from "@/pages/ratm";
 import TailoredHome from "@/pages/trp-home";
+import VeryVanessaHome from "@/pages/vv-home";
 import TrpForm from "@/pages/trp-form";
 import LtbhPerson from "@/pages/ltbh-person";
 import ClientTreatments from "@/pages/client-treatments";
@@ -573,6 +574,7 @@ function AppContent() {
   const isRatm = location.toLowerCase() === "/warwithinabreath";
   const isTailored = location.toLowerCase() === "/tailored";
   const isTailoredForm = location.toLowerCase() === "/tailoredform";
+  const isVeryVanessa = location.toLowerCase() === "/veryvanessa";
   const isLtbhPerson = location.startsWith("/ltbh_") && location.length > 6;
 
   if (isMetaOAuth) {
@@ -664,6 +666,9 @@ function AppContent() {
   }
   if (isTailored) {
     return <TailoredHome />;
+  }
+  if (isVeryVanessa) {
+    return <VeryVanessaHome />;
   }
   if (isTailoredForm) {
     return <TrpForm />;
