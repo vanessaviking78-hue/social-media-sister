@@ -1,0 +1,318 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "wouter";
+import { ArrowLeft, CalendarClock, CalendarRange, Copy, Loader2, Package } from "lucide-react";
+import { toast } from "sonner";
+import { usePresets, type ClientPreset } from "@/lib/use-presets";
+import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
+import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
+import { MONTHS, YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
+import { useStore } from "./trp-kit";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const W = 1080;
+const H = 1350;
+
+type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string };
+const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "" };
+
+const hexOk = (s: string | null | undefined) => (s && /^#[0-9a-f]{6}$/i.test(s) ? s : null);
+function lum(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const onColour = (bg: string) => (lum(bg) > 0.45 ? "#1a1a1a" : "#ffffff");
+
+function guessFont(raw: string | null | undefined, fallback: string): string {
+  const r = (raw ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!r) return fallback;
+  const hit = SUITE_FONTS.find((f) => f.id.replace(/[^a-z0-9]/g, "") === r || f.name.toLowerCase().replace(/[^a-z0-9]/g, "") === r || f.family.toLowerCase().replace(/[^a-z0-9]/g, "") === r);
+  return hit ? hit.id : fallback;
+}
+
+function startingBrand(p: ClientPreset): Brand {
+  return {
+    head: guessFont(p.fontFamily, FALLBACK.head),
+    body: guessFont(p.subheadingFont, FALLBACK.body),
+    page: hexOk(p.pageColor) ?? FALLBACK.page,
+    text: hexOk(p.textColor) ?? FALLBACK.text,
+    accent: hexOk(p.accentColor) ?? hexOk(p.overlayColor) ?? FALLBACK.accent,
+    area: p.seoArea ?? "",
+    clinic: p.name,
+  };
+}
+
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// Draws the biggest text that still fits the box, centred vertically in it.
+function fitText(ctx: CanvasRenderingContext2D, text: string, family: string, x: number, top: number, w: number, h: number, colour: string, max: number, min: number, lh: number, align: CanvasTextAlign) {
+  let size = max;
+  let lines: string[] = [];
+  for (; size >= min; size -= 4) {
+    ctx.font = `${size}px "${family}", sans-serif`;
+    lines = wrapLines(ctx, text, w);
+    if (lines.length * size * lh <= h) break;
+  }
+  ctx.fillStyle = colour;
+  ctx.textAlign = align;
+  ctx.textBaseline = "alphabetic";
+  const total = lines.length * size * lh;
+  let y = top + (h - total) / 2 + size * 0.9;
+  for (const l of lines) { ctx.fillText(l, x, y); y += size * lh; }
+}
+
+type Kind = 0 | 1 | 2;
+async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number) {
+  const hf = fontById(b.head).family;
+  const bf = fontById(b.body).family;
+  try { await Promise.all([document.fonts.load(`60px "${hf}"`), document.fonts.load(`40px "${bf}"`)]); } catch { /* fonts fall back */ }
+  const k = width / W;
+  canvas.width = Math.round(W * k);
+  canvas.height = Math.round(H * k);
+  const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const cta = kind === 2;
+  ctx.fillStyle = cta ? b.accent : b.page;
+  ctx.fillRect(0, 0, W, H);
+  const ink = cta ? onColour(b.accent) : b.text;
+  // small accent bar and slide count
+  ctx.fillStyle = cta ? ink : b.accent;
+  ctx.fillRect(90, 100, 120, 10);
+  ctx.font = `34px "${bf}", sans-serif`;
+  ctx.textAlign = "right";
+  ctx.fillStyle = cta ? ink : b.text;
+  ctx.globalAlpha = 0.6;
+  ctx.fillText(`${kind + 1} / 3`, W - 90, 118);
+  ctx.globalAlpha = 1;
+  if (kind === 0) fitText(ctx, post.h, hf, 90, 220, W - 180, 800, ink, 112, 60, 1.18, "left");
+  if (kind === 1) fitText(ctx, post.c, bf, 90, 220, W - 180, 800, ink, 60, 38, 1.5, "left");
+  if (kind === 2) fitText(ctx, ctaLine(post), hf, W / 2, 220, W - 220, 800, ink, 104, 56, 1.2, "center");
+  if (b.clinic) {
+    ctx.font = `32px "${bf}", sans-serif`;
+    ctx.textAlign = "left";
+    ctx.fillStyle = cta ? ink : b.accent;
+    ctx.fillText(b.clinic.toUpperCase(), 90, H - 100);
+  }
+}
+
+function Thumb({ post, brand, kind = 0 }: { post: DatedPost; brand: Brand; kind?: Kind }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    const t = window.setTimeout(() => { if (ref.current) void drawSlide(ref.current, kind, post, brand, 360); }, 120);
+    return () => window.clearTimeout(t);
+  }, [post, brand, kind]);
+  return <canvas ref={ref} className="w-full h-auto rounded-md border border-border/40" style={{ aspectRatio: `${W} / ${H}` }} />;
+}
+
+async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]> {
+  const urls: string[] = [];
+  for (let i = 0; i < dataUrls.length; i += 3) {
+    const images = dataUrls.slice(i, i + 3).map((base64, j) => ({ name: names[i + j], base64 }));
+    const res = await fetch(`${BASE}/api/content/upload-image`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ images }) });
+    if (!res.ok) { const d = await res.json().catch(() => ({ error: `Upload failed (${res.status})` })); throw new Error(d.error || "Upload failed"); }
+    const d = await res.json();
+    urls.push(...(d.results ?? []).map((r: { url: string }) => r.url));
+  }
+  return urls;
+}
+
+async function renderAndUpload(post: DatedPost, brand: Brand, slug: string): Promise<string[]> {
+  const shots: string[] = [];
+  for (const kind of [0, 1, 2] as Kind[]) {
+    const c = document.createElement("canvas");
+    await drawSlide(c, kind, post, brand, W);
+    shots.push(c.toDataURL("image/png"));
+  }
+  return uploadPngs(shots, shots.map((_, n) => `annual-${slug}-${post.id}-${n + 1}-${Date.now()}.png`));
+}
+
+const pretty = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const inputCls = "rounded-md border border-border/50 bg-background px-3 py-2 text-sm w-full";
+
+export default function Annual() {
+  const { presets, loading } = usePresets();
+  const [clientId, setClientId] = useState<number | null>(null);
+  const [month, setMonth] = useState(1);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"" | "bank" | "schedule">("");
+  const [scheduleItems, setScheduleItems] = useState<SchedulePostPayload[] | null>(null);
+  const [scheduleIds, setScheduleIds] = useState<string[]>([]);
+  const [scheduleStart, setScheduleStart] = useState("");
+  const store = useStore<Record<string, Brand>>("annual-brand", {});
+
+  useEffect(() => { injectSuiteFontCss(); }, []);
+
+  const preset = presets.find((p) => p.id === clientId) ?? null;
+  const brand: Brand = useMemo(() => (preset ? { ...startingBrand(preset), ...(store.value[String(preset.id)] ?? {}) } : FALLBACK), [preset, store.value]);
+  const setBrand = (patch: Partial<Brand>) => { if (preset) store.set({ ...store.value, [String(preset.id)]: { ...brand, ...patch } }); };
+
+  const m = MONTHS[month - 1];
+  const posts = useMemo(() => monthPosts(m), [m]);
+  const chosen = posts.filter((x) => ticked.includes(x.id));
+  const toggle = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  const slug = (preset?.name ?? "client").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const captionOf = (x: DatedPost) => buildCaption(x, brand.area);
+
+  const needsClient = () => { if (!preset) { toast.error("Choose a client first"); return true; } return false; };
+  const needsTicks = () => { if (chosen.length === 0) { toast.error("Tick the posts you want first"); return true; } return false; };
+
+  async function toBank() {
+    if (needsClient() || needsTicks() || !preset) return;
+    setBusy("bank");
+    const id = toast.loading("Making your carousels");
+    try {
+      for (const [k, x] of chosen.entries()) {
+        toast.loading(`Post ${k + 1} of ${chosen.length}`, { id });
+        const imageUrls = await renderAndUpload(x, brand, slug);
+        const content = { imageUrls, caption: captionOf(x), title: x.h, platforms: ["instagram", "facebook"], sourceTool: "annual" };
+        const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: "carousel", content, status: "draft", presetId: preset.id }) });
+        if (!r.ok) { const d = await r.json().catch(() => ({ error: "Failed" })); throw new Error(d.error || "Could not save to the Client Bank"); }
+      }
+      toast.success(`${chosen.length} post${chosen.length === 1 ? "" : "s"} added to the Client Bank`, { id });
+      setTicked([]);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not add to the Client Bank", { id });
+    } finally { setBusy(""); }
+  }
+
+  async function toSchedule() {
+    if (needsClient() || needsTicks() || !preset) return;
+    setBusy("schedule");
+    const id = toast.loading("Making your carousels");
+    try {
+      const items: SchedulePostPayload[] = [];
+      for (const [k, x] of chosen.entries()) {
+        toast.loading(`Post ${k + 1} of ${chosen.length}`, { id });
+        const imageUrls = await renderAndUpload(x, brand, slug);
+        items.push({ title: x.h, caption: captionOf(x), imageUrls, platforms: ["instagram", "facebook"], sourceTool: "annual" });
+      }
+      toast.dismiss(id);
+      const first = [...chosen].sort((a, b) => a.date.localeCompare(b.date))[0].date;
+      setScheduleItems(items);
+      setScheduleIds(chosen.map((x) => x.id));
+      setScheduleStart(`${first}T${preset.defaultPostTime || "18:00"}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not get the posts ready", { id });
+    } finally { setBusy(""); }
+  }
+
+  return (
+    <div className="min-h-[100dvh] w-full bg-background text-foreground">
+      <header className="border-b border-border/30 py-4 px-6 flex items-center gap-3">
+        <Link href="/hub" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="w-5 h-5" /></Link>
+        <CalendarRange className="w-5 h-5 text-pink-400" />
+        <h1 className="text-lg font-semibold">Annual</h1>
+        <span className="text-sm text-muted-foreground hidden sm:inline">A full year of aesthetics posts, 4 a week, in your client's font and colours</span>
+      </header>
+
+      <main className="max-w-7xl mx-auto p-6 space-y-6">
+        <section className="rounded-xl border border-border/40 p-4 space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Client
+              <select className={inputCls} value={clientId ?? ""} onChange={(e) => { setClientId(e.target.value ? Number(e.target.value) : null); setTicked([]); }}>
+                <option value="">{loading ? "Loading clients" : "Choose a client"}</option>
+                {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Name on the posts
+              <input className={inputCls} value={brand.clinic} disabled={!preset} onChange={(e) => setBrand({ clinic: e.target.value })} />
+            </label>
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Area for the 5 hashtags
+              <input className={inputCls} value={brand.area} disabled={!preset} placeholder="Leeds" onChange={(e) => setBrand({ area: e.target.value })} />
+            </label>
+          </div>
+          <div className="grid gap-4 md:grid-cols-5">
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Headline font
+              <select className={inputCls} value={brand.head} disabled={!preset} onChange={(e) => setBrand({ head: e.target.value })}>
+                {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Body font
+              <select className={inputCls} value={brand.body} disabled={!preset} onChange={(e) => setBrand({ body: e.target.value })}>
+                {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+            {([["page", "Page colour"], ["text", "Writing colour"], ["accent", "Accent colour"]] as const).map(([key, label]) => (
+              <label key={key} className="text-xs uppercase tracking-widest space-y-1 block">{label}
+                <div className="flex gap-2 items-center">
+                  <input type="color" className="h-10 w-12 rounded border border-border/50 bg-background" value={brand[key]} disabled={!preset} onChange={(e) => setBrand({ [key]: e.target.value } as Partial<Brand>)} />
+                  <input className={inputCls} value={brand[key]} disabled={!preset} onChange={(e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setBrand({ [key]: e.target.value } as Partial<Brand>); }} />
+                </div>
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">Fonts and colours start from the client's saved style, change any of them here and it is remembered for that client. {store.note}</p>
+        </section>
+
+        <section className="flex flex-wrap gap-2">
+          {MONTHS.map((mm) => (
+            <button key={mm.n} onClick={() => setMonth(mm.n)} className={`rounded-full px-4 py-1.5 text-sm border ${month === mm.n ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{mm.name.slice(0, 3)}</button>
+          ))}
+        </section>
+
+        <section className="rounded-xl border border-border/40 p-4 flex flex-wrap items-center gap-3">
+          <div className="mr-auto">
+            <div className="font-semibold">{m.name} {YEAR}</div>
+            <div className="text-sm text-muted-foreground">{m.theme}</div>
+          </div>
+          <button className="text-sm underline" onClick={() => setTicked(chosen.length === posts.length ? [] : posts.map((x) => x.id))}>{chosen.length === posts.length ? "Untick all" : "Tick all 16"}</button>
+          <button disabled={!!busy} onClick={toSchedule} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
+            {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule ticked
+          </button>
+          <button disabled={!!busy} onClick={toBank} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">
+            {busy === "bank" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Package className="w-4 h-4" />} Add ticked to Client Bank
+          </button>
+        </section>
+
+        {!preset && <p className="text-muted-foreground">Choose a client and the whole year restyles to their font and colours.</p>}
+
+        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {posts.map((x) => (
+            <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) ? "border-pink-500" : "border-border/40"}`}>
+              <label className="block relative cursor-pointer">
+                <Thumb post={x} brand={brand} />
+                <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
+                <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{pretty(x.date)}</span>
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <Thumb post={x} brand={brand} kind={1} />
+                <Thumb post={x} brand={brand} kind={2} />
+              </div>
+              <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
+              <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
+            </div>
+          ))}
+        </section>
+      </main>
+
+      <footer className="text-center text-xs text-muted-foreground py-8">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
+
+      {scheduleItems && preset && (
+        <ScheduleModal
+          presetId={preset.id}
+          presetName={preset.name}
+          postType="carousel"
+          posts={scheduleItems}
+          perPostCaptions
+          postingDays
+          initialScheduledAt={scheduleStart}
+          sourceTool="annual"
+          presets={presets.map((p) => ({ id: p.id, name: p.name }))}
+          onClose={() => setScheduleItems(null)}
+          onSaved={() => { setTicked((t) => t.filter((id) => !scheduleIds.includes(id))); setScheduleItems(null); toast.success("Scheduled on Monday, Wednesday, Friday and Sunday"); }}
+        />
+      )}
+    </div>
+  );
+}

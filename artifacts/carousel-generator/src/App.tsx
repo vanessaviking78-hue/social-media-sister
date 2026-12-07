@@ -176,6 +176,7 @@ import EngagingReels from "@/pages/engaging-reels";
 import ReelsChallengeAdmin from "@/pages/reels-challenge-admin";
 import BonusContent from "@/pages/bonus-content";
 import ClientBank from "@/pages/client-bank";
+import Annual from "@/pages/annual";
 import DailyFive from "@/pages/daily-five";
 import InjectorReels from "@/pages/injector-reels";
 import TenFreePosts from "@/pages/ten-free-posts";
@@ -444,6 +445,7 @@ function ProtectedRouter() {
       <Route path="/reels-challenge-admin" component={ReelsChallengeAdmin} />
       <Route path="/bonus-content" component={BonusContent} />
 <Route path="/client-bank" component={ClientBank} />
+      <Route path="/annual" component={Annual} />
       <Route component={NotFound} />
     </Switch>
       );

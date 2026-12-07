@@ -102,7 +102,7 @@ router.post("/trp-suite/generate", async (req: Request, res: Response) => {
   }
 });
 
-const KEYS = new Set(["downloads", "whatsapp", "magnets", "websites", "drafts", "postbank", "reels"]);
+const KEYS = new Set(["downloads", "whatsapp", "magnets", "websites", "drafts", "postbank", "reels", "annual-brand"]);
 let kvReady: Promise<unknown> | null = null;
 function ensureKv(): Promise<unknown> {
   if (!kvReady) {

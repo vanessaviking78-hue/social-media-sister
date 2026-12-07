@@ -1,0 +1,64 @@
+import type { Month, Post } from "./types";
+import { JAN, FEB, MAR } from "./jan-mar";
+import { APR, MAY, JUN } from "./apr-jun";
+import { JUL, AUG, SEP } from "./jul-sep";
+import { OCT, NOV, DEC } from "./oct-dec";
+
+export type { Post, Month } from "./types";
+
+// The aesthetics content year. Change YEAR to roll the whole calendar forward (seasonal dates such as Easter will need a look).
+export const YEAR = 2027;
+
+export const MONTHS: Month[] = [
+  { n: 1, name: "January", theme: "New year, winter skin and a fresh start", posts: JAN },
+  { n: 2, name: "February", theme: "Self love, Valentine's and Galentine's", posts: FEB },
+  { n: 3, name: "March", theme: "Mothering Sunday, Women's Day and the spring reset", posts: MAR },
+  { n: 4, name: "April", theme: "Spring skin, Easter and occasions", posts: APR },
+  { n: 5, name: "May", theme: "Skin Cancer Awareness, SPF and wedding season", posts: MAY },
+  { n: 6, name: "June", theme: "Summer skin, weddings and Father's Day", posts: JUN },
+  { n: 7, name: "July", theme: "School holidays, sun care and summer skin", posts: JUL },
+  { n: 8, name: "August", theme: "Post holiday recovery and back to school", posts: AUG },
+  { n: 9, name: "September", theme: "The new January: autumn skin reset", posts: SEP },
+  { n: 10, name: "October", theme: "Autumn treatments, menopause and Halloween", posts: OCT },
+  { n: 11, name: "November", theme: "Party prep, gifting and winter skin", posts: NOV },
+  { n: 12, name: "December", theme: "Christmas, thank yous and a new year plan", posts: DEC },
+];
+
+export type DatedPost = Post & { id: string; month: number; idx: number; date: string };
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const POST_DAYS = [1, 3, 5, 0]; // Monday, Wednesday, Friday, Sunday
+
+/** Gives every post in a month a date. Pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
+export function monthPosts(m: Month): DatedPost[] {
+  const days = new Date(YEAR, m.n, 0).getDate();
+  const taken = new Set<string>();
+  m.posts.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
+  const free: string[] = [];
+  for (let d = 1; d <= days; d++) {
+    const date = `${YEAR}-${pad(m.n)}-${pad(d)}`;
+    if (POST_DAYS.includes(new Date(YEAR, m.n - 1, d).getDay()) && !taken.has(date)) free.push(date);
+  }
+  let f = 0;
+  return m.posts.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free[f++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
+}
+
+export function allPosts(): DatedPost[] {
+  return MONTHS.flatMap((m) => monthPosts(m)).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Exactly five hashtags built from the client's area, with beauty and mums themes. */
+export function hashtags(area: string): string {
+  const a = area.replace(/[^A-Za-z0-9]/g, "");
+  if (!a) return "";
+  return [`#${a}Aesthetics`, `#${a}Skincare`, `#${a}Beauty`, `#${a}Mums`, `#${a}Glow`].join(" ");
+}
+
+export function ctaLine(x: Post): string {
+  return x.x ?? `Comment ${x.w} for more info`;
+}
+
+export function buildCaption(x: Post, area: string): string {
+  const tags = hashtags(area);
+  return [x.h, "", x.c, "", x.q, "", ctaLine(x), tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
+}
