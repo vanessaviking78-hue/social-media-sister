@@ -9,6 +9,8 @@ const BASE = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 export type SuiteFont = { id: string; name: string; family: string; italic?: boolean; weight?: number; note?: string };
 
 export const SUITE_FONTS: SuiteFont[] = [
+  { id: "instrument-serif", name: "Instrument Serif", family: "SuiteInstrumentSerif" },
+  { id: "instrument-serif-italic", name: "Instrument Serif Italic", family: "SuiteInstrumentSerifItalic", italic: true },
   { id: "hatcher", name: "Hatcher", family: "SuiteHatcher" },
   { id: "hatcher-italic", name: "Hatcher Italic", family: "SuiteHatcherItalic", italic: true },
   { id: "mofllig", name: "Mofllig", family: "SuiteMofllig", note: "Ligatures join by themselves" },
