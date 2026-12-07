@@ -36,14 +36,28 @@ const DEF = Object.fromEntries(STICKERS.map((d) => [d.id, d])) as Record<Sticker
 export const stickerUrl = (id: StickerId) => `${BASE}/stickers/${id}.png`;
 export const MAX_DECO = 2;
 
-export type Deco = { ids: StickerId[]; shuffle: number; all?: boolean };
+/** pos is where the person dragged a sticker to, as a share of the slide width and height (its centre). */
+export type Deco = { ids: StickerId[]; shuffle: number; all?: boolean; pos?: Partial<Record<StickerId, { x: number; y: number }>> };
+/** A sticker's place on the slide, in 1080 x 1350 space, so the page can pick it up with the pointer. */
+export type Hit = { id: StickerId; x: number; y: number; r: number };
+/** Torn paper, pearls and photo corners are edge pieces and stay put. */
+export const MOVABLE = (id: StickerId) => id !== "torn" && id !== "pearls" && id !== "corners";
 export const NO_DECO: Deco = { ids: [], shuffle: 0 };
 
 /** Ticks or unticks one sticker. Two at most, so the post never gets crowded: a third pushes the oldest out. */
 export function toggleSticker(d: Deco | undefined, id: StickerId): Deco {
   const cur = d ?? NO_DECO;
-  if (cur.ids.includes(id)) return { ...cur, ids: cur.ids.filter((x) => x !== id) };
-  return { ...cur, ids: [...cur.ids, id].slice(-MAX_DECO) };
+  if (cur.ids.includes(id)) return { ...cur, ids: cur.ids.filter((x) => x !== id), pos: dropPos(cur.pos, id) };
+  const ids = [...cur.ids, id].slice(-MAX_DECO);
+  let pos = cur.pos;
+  for (const gone of cur.ids) if (!ids.includes(gone)) pos = dropPos(pos, gone);
+  return { ...cur, ids, pos };
+}
+
+function dropPos(pos: Deco["pos"], id: StickerId): Deco["pos"] {
+  if (!pos || !pos[id]) return pos;
+  const { [id]: _gone, ...rest } = pos;
+  return rest;
 }
 
 const imgs = new Map<StickerId, Promise<HTMLImageElement | null>>();
@@ -101,15 +115,20 @@ const hash = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.ch
  * Lays the ticked stickers over a finished slide. The cover only, unless "all slides" is ticked.
  * Everything is drawn in the 1080 x 1350 slide space. Shuffle moves each sticker to a different spot and tilt.
  */
-export async function drawDeco(ctx: CanvasRenderingContext2D, W: number, H: number, lay: Lay, accent: string, d: Deco | undefined, n: number) {
-  if (!d || d.ids.length === 0 || (n > 0 && !d.all)) return;
+export async function drawDeco(ctx: CanvasRenderingContext2D, W: number, H: number, lay: Lay, accent: string, d: Deco | undefined, n: number): Promise<Hit[]> {
+  const hits: Hit[] = [];
+  if (!d || d.ids.length === 0 || (n > 0 && !d.all)) return hits;
   const used = new Set<number>();
   const slots = SLOTS[lay];
   for (const [i, id] of d.ids.entries()) {
     if (id === "bow") {
       const b = BOW[lay];
-      const rb = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon: b.ribbon, color: accent, size: 0.9, dx: b.dx, dy: b.dy, all: true });
+      const p = d.pos?.bow; // a dragged bow is a vertical ribbon whose knot sits at the pointer
+      const ribbon = p ? "vertical" : b.ribbon;
+      const dx = p ? p.x - 0.5 : b.dx, dy = p ? p.y - 0.35 : b.dy;
+      const rb = await prepareBow({ ...DEFAULT_BOW, on: true, ribbon, color: accent, size: 0.9, dx, dy, all: true });
       if (rb) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawBow(ctx, rb, 0); ctx.restore(); } // the bow works in real pixels
+      hits.push(ribbon === "vertical" ? { id, x: W * (0.5 + dx), y: H * (0.35 + dy), r: W * 0.13 } : { id, x: W * 0.8, y: H * 0.86, r: W * 0.16 });
       continue;
     }
     const def = DEF[id];
@@ -120,6 +139,7 @@ export async function drawDeco(ctx: CanvasRenderingContext2D, W: number, H: numb
     const h = w / def.ar;
     const seed = hash(`${id}:${d.shuffle}`);
     const draw = (cx: number, cy: number, rot: number, flip = false) => {
+      if (MOVABLE(id)) hits.push({ id, x: cx, y: cy, r: Math.max(w, h) * 0.42 });
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rot);
@@ -146,6 +166,13 @@ export async function drawDeco(ctx: CanvasRenderingContext2D, W: number, H: numb
       ctx.shadowColor = "rgba(0,0,0,0.38)"; ctx.shadowBlur = s * 0.05; ctx.shadowOffsetY = s * 0.02; ctx.drawImage(src, -s / 2, -s / 2, s, s); ctx.restore();
       continue;
     }
+    const dragged = d.pos?.[id];
+    if (dragged) {
+      let rot = ((((seed >> 5) % 37) - 18) * Math.PI) / 180;
+      if (id === "washi") rot = (dragged.x < 0.5 ? -1 : 1) * (Math.PI / 5.2);
+      draw(W * dragged.x, H * dragged.y, rot);
+      continue;
+    }
     let k = (seed + d.shuffle + i) % slots.length;
     for (let t = 0; t < slots.length && used.has(k); t++) k = (k + 1) % slots.length;
     used.add(k);
@@ -156,4 +183,5 @@ export async function drawDeco(ctx: CanvasRenderingContext2D, W: number, H: numb
     if (id === "arrow") rot = (-12 + ((seed >> 5) % 25)) * (Math.PI / 180) + (s.x > 0.5 ? Math.PI * 0.1 : 0);
     draw(W * (s.x + jx), H * (s.y + jy), rot);
   }
+  return hits;
 }

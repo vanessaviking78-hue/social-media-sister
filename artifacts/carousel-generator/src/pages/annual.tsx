@@ -7,7 +7,7 @@ import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-m
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { MONTHS, YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
-import { MAX_DECO, NO_DECO, STICKERS, drawDeco, stickerUrl, toggleSticker, type Deco, type StickerId } from "@/lib/annual-stickers";
+import { MAX_DECO, NO_DECO, STICKERS, drawDeco, stickerUrl, toggleSticker, type Deco, type Hit, type StickerId } from "@/lib/annual-stickers";
 import { useStore } from "./trp-kit";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -145,7 +145,7 @@ function layoutFor(b: Brand, post: DatedPost): Lay {
 }
 
 // One slide: a full bleed photo with the words in a gradient, a floating box or a column.
-async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco) {
+async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco): Promise<Hit[]> {
   const hf = fontById(b.head).family;
   const bf = fontById(b.body).family;
   try { await Promise.all([document.fonts.load(`60px "${hf}"`), document.fonts.load(`40px "${bf}"`)]); } catch { /* fonts fall back */ }
@@ -172,7 +172,6 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     return nov && post.s ? [main, { text: post.s, family: bf, colour: b.text, max: 56, min: 34, lh: 1.3, maxH: maxH * 0.3 }] : [main];
   };
   const gap = 30;
-  const bar = (x: number, y: number) => { ctx.fillStyle = b.accent; ctx.fillRect(x, y, 110, 10); };
   const name = (x: number, y: number) => {
     if (!b.clinic) return;
     ctx.font = `30px "${bf}", sans-serif`; ctx.textAlign = "left"; ctx.fillStyle = b.accent; ctx.fillText(b.clinic.toUpperCase(), x, y);
@@ -188,7 +187,6 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     ctx.fillRect(0, H * 0.3, W, H * 0.7);
     const bottom = H - 150;
     const top = bottom - st.total;
-    bar(90, top - 50);
     stackDraw(ctx, st, 90, top);
     name(90, H - 90);
   } else if (lay === "box") {
@@ -201,7 +199,6 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     roundRect(ctx, 90, by, W - 180, bh, 28);
     ctx.fill();
     ctx.restore();
-    bar(150, by + 60);
     stackDraw(ctx, st, 150, by + 110);
     name(150, by + bh - 50);
   } else {
@@ -210,26 +207,79 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     ctx.fillRect(0, 0, pw, H);
     const st = stackMeasure(ctx, items(92, 800), pw - 150, gap);
     const top = (H - st.total) / 2;
-    bar(80, top - 50);
     stackDraw(ctx, st, 80, top);
     name(80, H - 90);
   }
-  await drawDeco(ctx, W, H, lay, b.accent, deco, kind);
+  return drawDeco(ctx, W, H, lay, b.accent, deco, kind);
 }
 
-function Thumb({ post, brand, photoUrl, kind = 0, width = 360 }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind; width?: number }) {
-  const deco = brand.deco[post.id];
+function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind; width?: number; onDeco?: (d: Deco) => void }) {
+  const base = brand.deco[post.id];
   const ref = useRef<HTMLCanvasElement>(null);
+  const hits = useRef<Hit[]>([]);
+  const grab = useRef<{ id: StickerId; dx: number; dy: number; moved: boolean } | null>(null);
+  const [live, setLive] = useState<Deco | null>(null); // the deco while a sticker is being dragged
+  const deco = live ?? base;
+  const run = useRef(0);
   useEffect(() => {
     if (!ref.current) return;
-    let live = true;
+    const mine = ++run.current;
     const t = window.setTimeout(async () => {
       const im = await loadPhoto(photoUrl);
-      if (live && ref.current) void drawSlide(ref.current, kind, post, brand, width, im, deco);
-    }, 120);
-    return () => { live = false; window.clearTimeout(t); };
-  }, [post, brand, kind, photoUrl, width, deco]);
-  return <canvas ref={ref} className="w-full h-auto rounded-md border border-border/40" style={{ aspectRatio: `${W} / ${H}` }} />;
+      if (ref.current && mine === run.current) {
+        const h = await drawSlide(ref.current, kind, post, brand, width, im, deco);
+        if (mine === run.current) hits.current = h;
+      }
+    }, live ? 0 : 120);
+    return () => window.clearTimeout(t);
+  }, [post, brand, kind, photoUrl, width, deco, live]);
+
+  const at = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  const down = (e: React.PointerEvent) => {
+    if (!onDeco) return;
+    const p = at(e);
+    let best: Hit | null = null, bd = Infinity;
+    for (const h of hits.current) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d <= h.r && d <= bd) { best = h; bd = d; } } // the one on top wins a tie
+    if (!best) return;
+    grab.current = { id: best.id, dx: best.x - p.x, dy: best.y - p.y, moved: false };
+    ref.current!.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const move = (e: React.PointerEvent) => {
+    const g = grab.current;
+    if (!g) return;
+    const p = at(e);
+    g.moved = true;
+    const x = Math.min(0.97, Math.max(0.03, (p.x + g.dx) / W)), y = Math.min(0.97, Math.max(0.03, (p.y + g.dy) / H));
+    setLive({ ...(base ?? NO_DECO), pos: { ...(base?.pos ?? {}), [g.id]: { x, y } } });
+  };
+  const up = () => {
+    const g = grab.current;
+    if (!g) return;
+    if (g.moved && live && onDeco) onDeco(live);
+    setLive(null);
+    window.setTimeout(() => { grab.current = null; }, 0); // lets the click that follows a drag be ignored
+  };
+  const hover = (e: React.PointerEvent) => {
+    if (!onDeco || grab.current || !ref.current) return;
+    const p = at(e);
+    ref.current.style.cursor = hits.current.some((h) => Math.hypot(p.x - h.x, p.y - h.y) <= h.r) ? "grab" : "";
+  };
+  return (
+    <canvas
+      ref={ref}
+      className="w-full h-auto rounded-md border border-border/40"
+      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && base?.ids.length ? "none" : undefined }}
+      onPointerDown={down}
+      onPointerMove={(e) => { move(e); hover(e); }}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onClickCapture={(e) => { if (grab.current) { e.preventDefault(); e.stopPropagation(); } }}
+    />
+  );
 }
 
 async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]> {
@@ -458,7 +508,7 @@ export default function Annual() {
           {posts.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) ? "border-pink-500" : "border-border/40"}`}>
               <label className="block relative cursor-pointer">
-                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} />
+                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} onDeco={(d) => setDeco(x.id, d)} />
                 <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{pretty(x.date)}</span>
               </label>
@@ -475,7 +525,7 @@ export default function Annual() {
                 {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
               </div>
               <div className="space-y-1.5">
-                <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Stickers (up to {MAX_DECO})</div>
+                <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Stickers (up to {MAX_DECO}). Drag them on the post to move them</div>
                 <div className="flex flex-wrap gap-1">
                   {STICKERS.map((st) => {
                     const on = decoOf(x.id).ids.includes(st.id);
@@ -488,7 +538,7 @@ export default function Annual() {
                 </div>
                 {decoOf(x.id).ids.length > 0 && (
                   <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <button className="underline text-pink-400" onClick={() => setDeco(x.id, { ...decoOf(x.id), shuffle: decoOf(x.id).shuffle + 1 })}>Shuffle</button>
+                    <button className="underline text-pink-400" onClick={() => setDeco(x.id, { ...decoOf(x.id), shuffle: decoOf(x.id).shuffle + 1, pos: undefined })}>Shuffle</button>
                     {!x.nov && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={!!decoOf(x.id).all} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), all: e.target.checked })} /> All slides</label>}
                     <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, NO_DECO)}>Clear</button>
                   </div>
