@@ -15,6 +15,7 @@ import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
 import { XMASDECS_PRESETS, buildXmasDecPrompt } from "./xmasdecsPresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
 import { DSLR_PRESETS } from "./dslrPresets";
+import { VV_SHOOT_PRESETS, VV_DRUM_NOTE } from "./vvShootPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
 // "Add approved photos" next to their name with no review step. One batch per client, repeats are skipped.
@@ -234,7 +235,7 @@ export async function processPortraitJob(
     let backgroundImageUrl = cfg.backgroundImageUrl;
     // Same Room shots remember their room photo in outfitStyle ("room:<url>") so a regenerate keeps the same room
     // Injector Collection shots (ic-) can also carry an optional clinic room photo the same way
-    const usesRoomPhoto = cfg.id.startsWith("sr-") || cfg.id.startsWith("ic-");
+    const usesRoomPhoto = cfg.id.startsWith("sr-") || cfg.id.startsWith("ic-") || cfg.id === "vv-01" || cfg.id === "vv-02";
     if (usesRoomPhoto && !backgroundImageUrl && cfg.outfitStyle?.startsWith("room:")) {
       backgroundImageUrl = cfg.outfitStyle.slice(5);
     }
@@ -276,6 +277,7 @@ export async function processPortraitJob(
         HOMEOFFICE_PRESETS.find((p) => p.id === cfg.id) ??
         SELFIES_PRESETS.find((p) => p.id === cfg.id) ??
         DSLR_PRESETS.find((p) => p.id === cfg.id) ??
+        VV_SHOOT_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -340,6 +342,11 @@ export async function processPortraitJob(
     // Injector Collection shots with an uploaded clinic room photo: keep her outfit and pose from the preset but set her in that room.
     if (cfg.id.startsWith("ic-") && backgroundImageUrl && !cfg.textOnly) {
       prompt = `You are given two reference photos. The FIRST photo is the clinician. The SECOND photo is her own clinic room. Create one new photograph of the clinician from the first photo inside the room from the second photo. Keep the second photo's room, walls, floor, furniture, objects, window light, colours and atmosphere exactly as they are, with nothing added to or removed from the room, and match its camera angle, perspective, scale and lighting so she looks genuinely photographed there, with correct shadows and grounding. Wherever the description below mentions a location, corridor, treatment room, set or background, use the room from the second photo instead and ignore the first photo's background completely. Keep the outfit, pose, expression, props and mood described below, and keep her face, skin tone, freckles, eye colour, hairstyle and body shape exactly the same as the first photo.\n\n${prompt}`;
+    }
+
+    // VV- SHOOT drum shots: the second photo is her drum kit, used exactly as shown.
+    if ((cfg.id === "vv-01" || cfg.id === "vv-02") && backgroundImageUrl && !cfg.textOnly) {
+      prompt = `${VV_DRUM_NOTE}${prompt}`;
     }
 
     // Detect actual MIME type from buffer bytes so non-JPEG uploads work correctly.
