@@ -22,6 +22,8 @@ export type SchedulePostPayload = {
   firstComment?: string;
   platforms?: string[];
   sourceTool?: string;
+  /** Lets one batch mix post types, for example single images among carousels. */
+  postType?: string;
 };
 
 type Preset = { id: number; name: string };
@@ -299,7 +301,7 @@ const staggeredAt = (() => {
           if (post.musicTrack) content.musicTrack = post.musicTrack;
           if (post.firstComment) content.firstComment = post.firstComment;
           if (sourceTool || post.sourceTool) content.sourceTool = sourceTool || post.sourceTool;
-          const body: Record<string, unknown> = { postType, content, scheduledAt: staggeredAt, isTrial, notes, presetId: targetPresetId };
+          const body: Record<string, unknown> = { postType: post.postType ?? postType, content, scheduledAt: staggeredAt, isTrial, notes, presetId: targetPresetId };
           const r = await fetch(`${BASE}/api/scheduler/posts`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

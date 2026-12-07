@@ -3,6 +3,7 @@ import { JAN, FEB, MAR } from "./jan-mar";
 import { APR, MAY, JUN } from "./apr-jun";
 import { JUL, AUG, SEP } from "./jul-sep";
 import { OCT, NOV, DEC } from "./oct-dec";
+import { NOVELTY } from "./novelty";
 
 export type { Post, Month } from "./types";
 
@@ -29,18 +30,27 @@ export type DatedPost = Post & { id: string; month: number; idx: number; date: s
 const pad = (n: number) => String(n).padStart(2, "0");
 const POST_DAYS = [1, 3, 5, 0]; // Monday, Wednesday, Friday, Sunday
 
+/** Three novelty posts a month take the place of three regular ones (never a pinned post), spread across the month. */
+function withNovelty(m: Month): Post[] {
+  const nov = NOVELTY[m.n - 1] ?? [];
+  const free = m.posts.map((x, i) => (x.pin ? -1 : i)).filter((i) => i >= 0);
+  const spots = nov.map((_, k) => free[Math.min(free.length - 1, Math.floor(free.length * [0.2, 0.55, 0.88][k]))]);
+  return m.posts.map((x, i) => { const k = spots.indexOf(i); return k >= 0 ? nov[k] : x; });
+}
+
 /** Gives every post in a month a date. Pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
 export function monthPosts(m: Month): DatedPost[] {
+  const list = withNovelty(m);
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
-  m.posts.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
+  list.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
   const free: string[] = [];
   for (let d = 1; d <= days; d++) {
     const date = `${YEAR}-${pad(m.n)}-${pad(d)}`;
     if (POST_DAYS.includes(new Date(YEAR, m.n - 1, d).getDay()) && !taken.has(date)) free.push(date);
   }
   let f = 0;
-  return m.posts.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free[f++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
+  return list.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free[f++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
 }
 
 export function allPosts(): DatedPost[] {

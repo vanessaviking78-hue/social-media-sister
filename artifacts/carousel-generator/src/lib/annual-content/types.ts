@@ -2,6 +2,8 @@
 // h = hook on slide 1, c = three friendly sentences for slide 2, q = closing question in the caption,
 // w = reply word, x = closing line for slide 3 on posts that are not about a treatment (treatment posts say "Comment WORD for more info"),
 // pin = fixed date (MM-DD).
-export type Post = { h: string; c: string; q: string; w: string; x?: string; pin?: string };
+// nov = a novelty post: one image (h headline, s small line under it) instead of a 7 slide carousel. x is always set on those.
+export type Post = { h: string; c: string; q: string; w: string; x?: string; pin?: string; nov?: boolean; s?: string };
 export type Month = { n: number; name: string; theme: string; posts: Post[] };
 export const p = (h: string, c: string, q: string, w: string, x?: string, pin?: string): Post => ({ h, c, q, w, x, pin });
+export const nv = (h: string, s: string, c: string, q: string, w: string, x: string): Post => ({ h, s, c, q, w, x, nov: true });
