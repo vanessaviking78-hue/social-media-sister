@@ -457,7 +457,7 @@ export default function Scheduler() {
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
   const [rescheduling, setRescheduling] = useState(false);
   // The Client Bank panel beside the Preview Feed: parked posts with no date, dragged onto a day to schedule them.
-  const [bankOpen, setBankOpen] = useState(!!arrivedFor);
+  const [bankOpen, setBankOpen] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);

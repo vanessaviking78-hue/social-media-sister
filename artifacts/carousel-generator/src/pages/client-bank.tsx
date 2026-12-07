@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback } from "react";
-import { Archive, CalendarClock, CalendarCheck, Send, Trash2, Loader2, RefreshCcw, Copy, Check } from "lucide-react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { Archive, CalendarDays, CalendarClock, CalendarCheck, Send, Trash2, Loader2, RefreshCcw, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { usePresets } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SendForApprovalModal } from "@/components/send-for-approval-modal";
+import { BankScheduleCalendar } from "@/components/bank-schedule-calendar";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -55,6 +56,11 @@ export default function ClientBank() {
   const [postTime, setPostTime] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
+  // The Schedule sits beside the Bank so a parked post can be dragged straight onto a day.
+  const [showSchedule, setShowSchedule] = useState(true);
+  const [calKey, setCalKey] = useState(0);
+  const [dropBusy, setDropBusy] = useState(false);
+  const dragIdRef = useRef<number | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -146,6 +152,31 @@ export default function ClientBank() {
     if (done) toast.success(`${done} scheduled, ${fmtDay(plan[0])} to ${fmtDay(plan[done - 1])}. They are in the scheduler now.`);
   }
 
+  // Dropping a parked post on a day schedules it there, at the chosen time (or the client's usual time).
+  async function dropOnDay(date: string) {
+    const id = dragIdRef.current;
+    dragIdRef.current = null;
+    const post = posts.find((p) => p.id === id);
+    if (!post) return;
+    const [y, m, d] = date.split("-").map(Number);
+    const preset = presets.find((p) => p.id === post.presetId);
+    const when = sameDayAt(new Date(y, m - 1, d), postTime || preset?.defaultPostTime || "09:00");
+    if (when.getTime() < Date.now()) when.setTime(Date.now() + 15 * 60 * 1000);
+    setDropBusy(true);
+    try {
+      const r = await fetch(`${BASE}/api/scheduler/posts/${post.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "pending", scheduledAt: when.toISOString() }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not schedule it");
+      setPosts((prev) => prev.filter((x) => x.id !== post.id));
+      setPicked((s) => { const x = new Set(s); x.delete(post.id); return x; });
+      setCalKey((k) => k + 1);
+      toast.success(`Scheduled for ${fmtDay(when)}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not schedule it");
+    } finally {
+      setDropBusy(false);
+    }
+  }
+
   function copyBankLink() {
     if (!bankLink) return;
     navigator.clipboard.writeText(bankLink);
@@ -165,7 +196,9 @@ export default function ClientBank() {
         </p>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+      <main className={`${showSchedule ? "max-w-[1600px]" : "max-w-5xl"} mx-auto px-6 py-8`}>
+        <div className={showSchedule ? "grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start" : ""}>
+        <div className="space-y-6 min-w-0">
         <div className="flex items-center gap-3 flex-wrap">
           <select
             value={clientFilter === "all" ? "all" : String(clientFilter)}
@@ -188,6 +221,12 @@ export default function ClientBank() {
               {linkCopied ? "Copied!" : "Copy Bank link"}
             </button>
           )}
+          <button
+            onClick={() => setShowSchedule((v) => !v)}
+            className={`px-3 py-2 rounded-lg border text-sm flex items-center gap-1.5 ${showSchedule ? "bg-pink-500 border-pink-500 text-white" : "border-border/50 hover:border-pink-500/60"}`}
+          >
+            <CalendarDays className="w-3.5 h-3.5" /> Schedule
+          </button>
           <span className="text-sm text-muted-foreground ml-auto">{filtered.length} item{filtered.length !== 1 ? "s" : ""} in the Bank</span>
         </div>
 
@@ -233,7 +272,14 @@ export default function ClientBank() {
             const c = post.content || {};
             const thumb = c.imageUrls?.[0];
             return (
-              <div key={post.id} className="flex items-center gap-4 rounded-xl border border-border/40 p-3">
+              <div
+                key={post.id}
+                draggable
+                onDragStart={(e) => { dragIdRef.current = post.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(post.id)); }}
+                onDragEnd={() => { dragIdRef.current = null; }}
+                title="Drag onto a day in the Schedule"
+                className="flex items-center gap-4 rounded-xl border border-border/40 p-3 cursor-grab active:cursor-grabbing"
+              >
                 {selectedPreset && <input type="checkbox" checked={picked.has(post.id)} onChange={() => togglePick(post.id)} className="w-4 h-4 shrink-0 accent-pink-500" aria-label="Select this post" />}
                 {thumb ? (
                   <img src={thumb} alt="" className="w-14 h-14 rounded-lg object-cover bg-black/30 shrink-0" />
@@ -275,6 +321,14 @@ export default function ClientBank() {
               </div>
             );
           })}
+        </div>
+        </div>
+        {showSchedule && (
+          <div className="lg:sticky lg:top-4 space-y-2 min-w-0">
+            <p className="text-xs text-muted-foreground">Drag a post from the Bank onto a day to schedule it. It goes out at {postTime || selectedPreset?.defaultPostTime || "09:00"} unless you change the time above.</p>
+            <BankScheduleCalendar clientName={selectedPreset?.name ?? null} refreshKey={calKey} onDropDay={(d) => void dropOnDay(d)} busy={dropBusy} />
+          </div>
+        )}
         </div>
       </main>
 
