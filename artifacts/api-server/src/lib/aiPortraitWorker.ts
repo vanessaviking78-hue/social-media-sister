@@ -14,6 +14,7 @@ import { DECNEW_PRESETS } from "./decnewPresets";
 import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
 import { XMASDECS_PRESETS, buildXmasDecPrompt } from "./xmasdecsPresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
+import { DSLR_PRESETS } from "./dslrPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
 // "Add approved photos" next to their name with no review step. One batch per client, repeats are skipped.
@@ -185,7 +186,7 @@ interface ScenarioConfig {
   textOnly?: boolean;
   cartoon?: boolean;
   cartoonRedraw?: boolean;
-  promptVars?: { xmasColour?: string; outfit?: string; colour?: string; name?: string; skills?: string; knownAs?: string; customText?: string; month?: string; mixStyle?: string; scrubs?: string };
+  promptVars?: { xmasColour?: string; outfit?: string; detail?: string; colour?: string; name?: string; skills?: string; knownAs?: string; customText?: string; month?: string; mixStyle?: string; scrubs?: string };
 }
 
 export async function processPortraitJob(
@@ -274,6 +275,7 @@ export async function processPortraitJob(
         DECNEW_PRESETS.find((p) => p.id === cfg.id) ??
         HOMEOFFICE_PRESETS.find((p) => p.id === cfg.id) ??
         SELFIES_PRESETS.find((p) => p.id === cfg.id) ??
+        DSLR_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

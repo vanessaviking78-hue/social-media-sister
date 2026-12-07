@@ -212,6 +212,8 @@ export interface PhotoStudioPreset {
     hasName?: boolean;
   hasCustomText?: boolean;
   hasOutfit?: boolean;
+  detailLabel?: string;
+  defaultDetail?: string;
 }
 
 export const NEW_PORTRAITS_PRESETS: PhotoStudioPreset[] = [
@@ -2764,8 +2766,9 @@ const DEFAULT_CASUAL_OUTFIT = "a fitted black t-shirt";
 // Added to every prompt that works from a reference photo so the face always matches the person.
 export const FACE_LOCK = "Hyper-realistic, true to life photograph with natural unretouched skin texture and visible pores, no airbrushing or beauty filter. Strict face lock: the face, features and expression must match the uploaded reference photo exactly.";
 
-export function buildPhotoStudioPrompt(preset: PhotoStudioPreset, colour?: string, aspectRatio = "3:4", vars?: { xmasColour?: string; colour?: string; name?: string; skills?: string; knownAs?: string; hairColour?: string; number?: string; numberColour?: string; word?: string; wordColour?: string; outfit?: string; studioColour?: string; scrubColour?: string; customText?: string; monochrome?: boolean; month?: string; mixStyle?: string; scrubs?: string }): string {
+export function buildPhotoStudioPrompt(preset: PhotoStudioPreset, colour?: string, aspectRatio = "3:4", vars?: { xmasColour?: string; colour?: string; name?: string; skills?: string; knownAs?: string; hairColour?: string; number?: string; numberColour?: string; word?: string; wordColour?: string; outfit?: string; detail?: string; detail?: string; studioColour?: string; scrubColour?: string; customText?: string; monochrome?: boolean; month?: string; mixStyle?: string; scrubs?: string }): string {
   let prompt = preset.promptTemplate;
+  if (preset.defaultDetail) prompt = prompt.replace(/\[DETAIL\]/g, vars?.detail?.trim() || preset.defaultDetail);
   if (MIX_SEASONAL_IDS.includes(preset.id)) {
     const mix = mixSeasonText(vars?.month, vars?.mixStyle);
     prompt = prompt.replace("[MIX STYLE]", mix.styleText).replace("[MIX SEASON]", mix.seasonText).replace("[MIX OUTFIT]", mix.outfitText);
