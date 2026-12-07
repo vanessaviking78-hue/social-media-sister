@@ -6,14 +6,24 @@ import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { MONTHS, YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
+import { authHeaders } from "@/lib/use-approval";
 import { useStore } from "./trp-kit";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const W = 1080;
 const H = 1350;
 
-type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string };
-const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "" };
+type Layout = "gradient" | "box" | "column" | "mix";
+type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string };
+const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "" };
+const LAYOUTS: { id: Layout; label: string }[] = [
+  { id: "gradient", label: "Gradient" },
+  { id: "box", label: "Floating box" },
+  { id: "column", label: "Column" },
+  { id: "mix", label: "Mix of all three" },
+];
+type Row = { id: number; imageUrl: string; status: string; clientName: string };
+const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const hexOk = (s: string | null | undefined) => (s && /^#[0-9a-f]{6}$/i.test(s) ? s : null);
 function lum(hex: string): number {
@@ -39,6 +49,9 @@ function startingBrand(p: ClientPreset): Brand {
     accent: hexOk(p.accentColor) ?? hexOk(p.overlayColor) ?? FALLBACK.accent,
     area: p.seoArea ?? "",
     clinic: p.name,
+    layout: "gradient",
+    photos: [],
+    photoClient: "",
   };
 }
 
@@ -54,25 +67,62 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): s
   return lines;
 }
 
-// Draws the biggest text that still fits the box, centred vertically in it.
-function fitText(ctx: CanvasRenderingContext2D, text: string, family: string, x: number, top: number, w: number, h: number, colour: string, max: number, min: number, lh: number, align: CanvasTextAlign) {
+function measure(ctx: CanvasRenderingContext2D, text: string, family: string, w: number, maxH: number, max: number, min: number, lh: number) {
   let size = max;
   let lines: string[] = [];
   for (; size >= min; size -= 4) {
     ctx.font = `${size}px "${family}", sans-serif`;
     lines = wrapLines(ctx, text, w);
-    if (lines.length * size * lh <= h) break;
+    if (lines.length * size * lh <= maxH) break;
   }
+  return { size, lines, total: lines.length * size * lh, lh };
+}
+
+function drawLines(ctx: CanvasRenderingContext2D, m: ReturnType<typeof measure>, family: string, x: number, top: number, colour: string, align: CanvasTextAlign) {
+  ctx.font = `${m.size}px "${family}", sans-serif`;
   ctx.fillStyle = colour;
   ctx.textAlign = align;
   ctx.textBaseline = "alphabetic";
-  const total = lines.length * size * lh;
-  let y = top + (h - total) / 2 + size * 0.9;
-  for (const l of lines) { ctx.fillText(l, x, y); y += size * lh; }
+  let y = top + m.size * 0.9;
+  for (const l of m.lines) { ctx.fillText(l, x, y); y += m.size * m.lh; }
+}
+
+const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+const photoCache = new Map<string, Promise<HTMLImageElement | null>>();
+function loadPhoto(url: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  let p = photoCache.get(url);
+  if (!p) {
+    p = new Promise((res) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = url.startsWith("/") ? `${BASE}${url}` : url; });
+    photoCache.set(url, p);
+  }
+  return p;
+}
+
+function drawCover(ctx: CanvasRenderingContext2D, im: HTMLImageElement) {
+  const k = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+  const w = im.naturalWidth * k;
+  const h = im.naturalHeight * k;
+  ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
 }
 
 type Kind = 0 | 1 | 2;
-async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number) {
+type Lay = "gradient" | "box" | "column";
+
+function layoutFor(b: Brand, post: DatedPost): Lay {
+  if (b.layout !== "mix") return b.layout;
+  return (["gradient", "box", "column"] as Lay[])[(post.month + post.idx) % 3];
+}
+
+// One slide: a full bleed photo with the words in a gradient, a floating box or a column.
+async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null) {
   const hf = fontById(b.head).family;
   const bf = fontById(b.body).family;
   try { await Promise.all([document.fonts.load(`60px "${hf}"`), document.fonts.load(`40px "${bf}"`)]); } catch { /* fonts fall back */ }
@@ -81,37 +131,68 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   canvas.height = Math.round(H * k);
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  const cta = kind === 2;
-  ctx.fillStyle = cta ? b.accent : b.page;
+  ctx.fillStyle = b.page;
   ctx.fillRect(0, 0, W, H);
-  const ink = cta ? onColour(b.accent) : b.text;
-  // small accent bar and slide count
-  ctx.fillStyle = cta ? ink : b.accent;
-  ctx.fillRect(90, 100, 120, 10);
-  ctx.font = `34px "${bf}", sans-serif`;
-  ctx.textAlign = "right";
-  ctx.fillStyle = cta ? ink : b.text;
-  ctx.globalAlpha = 0.6;
-  ctx.fillText(`${kind + 1} / 3`, W - 90, 118);
-  ctx.globalAlpha = 1;
-  if (kind === 0) fitText(ctx, post.h, hf, 90, 220, W - 180, 800, ink, 112, 60, 1.18, "left");
-  if (kind === 1) fitText(ctx, post.c, bf, 90, 220, W - 180, 800, ink, 60, 38, 1.5, "left");
-  if (kind === 2) fitText(ctx, ctaLine(post), hf, W / 2, 220, W - 220, 800, ink, 104, 56, 1.2, "center");
-  if (b.clinic) {
-    ctx.font = `32px "${bf}", sans-serif`;
-    ctx.textAlign = "left";
-    ctx.fillStyle = cta ? ink : b.accent;
-    ctx.fillText(b.clinic.toUpperCase(), 90, H - 100);
+  if (photo) drawCover(ctx, photo);
+
+  const lay = layoutFor(b, post);
+  const text = kind === 0 ? post.h : kind === 1 ? post.c : ctaLine(post);
+  const family = kind === 1 ? bf : hf;
+  const [max, min, lh] = kind === 0 ? [104, 56, 1.18] : kind === 1 ? [56, 36, 1.5] : [96, 52, 1.2];
+  const bar = (x: number, y: number) => { ctx.fillStyle = b.accent; ctx.fillRect(x, y, 110, 10); };
+  const name = (x: number, y: number) => {
+    if (!b.clinic) return;
+    ctx.font = `30px "${bf}", sans-serif`; ctx.textAlign = "left"; ctx.fillStyle = b.accent; ctx.fillText(b.clinic.toUpperCase(), x, y);
+  };
+
+  if (lay === "gradient") {
+    const m = measure(ctx, text, family, W - 180, 640, max, min, lh);
+    const grad = ctx.createLinearGradient(0, H * 0.3, 0, H * 0.78);
+    grad.addColorStop(0, rgba(b.page, 0));
+    grad.addColorStop(1, rgba(b.page, 0.97));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, H * 0.3, W, H * 0.7);
+    const bottom = H - 150;
+    const top = bottom - m.total;
+    bar(90, top - 50);
+    drawLines(ctx, m, family, 90, top, b.text, "left");
+    name(90, H - 90);
+  } else if (lay === "box") {
+    const m = measure(ctx, text, family, W - 300, 600, max, min, lh);
+    const bh = m.total + 220;
+    const by = (H - bh) / 2;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
+    ctx.fillStyle = rgba(b.page, 0.95);
+    roundRect(ctx, 90, by, W - 180, bh, 28);
+    ctx.fill();
+    ctx.restore();
+    bar(150, by + 60);
+    drawLines(ctx, m, family, 150, by + 110, b.text, "left");
+    name(150, by + bh - 50);
+  } else {
+    const pw = Math.round(W * 0.58);
+    ctx.fillStyle = rgba(b.page, 0.96);
+    ctx.fillRect(0, 0, pw, H);
+    const m = measure(ctx, text, family, pw - 150, 800, Math.min(max, 92), min, lh);
+    const top = (H - m.total) / 2;
+    bar(80, top - 50);
+    drawLines(ctx, m, family, 80, top, b.text, "left");
+    name(80, H - 90);
   }
 }
 
-function Thumb({ post, brand, kind = 0 }: { post: DatedPost; brand: Brand; kind?: Kind }) {
+function Thumb({ post, brand, photoUrl, kind = 0 }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current) return;
-    const t = window.setTimeout(() => { if (ref.current) void drawSlide(ref.current, kind, post, brand, 360); }, 120);
-    return () => window.clearTimeout(t);
-  }, [post, brand, kind]);
+    let live = true;
+    const t = window.setTimeout(async () => {
+      const im = await loadPhoto(photoUrl);
+      if (live && ref.current) void drawSlide(ref.current, kind, post, brand, 360, im);
+    }, 120);
+    return () => { live = false; window.clearTimeout(t); };
+  }, [post, brand, kind, photoUrl]);
   return <canvas ref={ref} className="w-full h-auto rounded-md border border-border/40" style={{ aspectRatio: `${W} / ${H}` }} />;
 }
 
@@ -127,12 +208,13 @@ async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]
   return urls;
 }
 
-async function renderAndUpload(post: DatedPost, brand: Brand, slug: string): Promise<string[]> {
+async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, photoUrl: string): Promise<string[]> {
+  const im = await loadPhoto(photoUrl);
   const shots: string[] = [];
   for (const kind of [0, 1, 2] as Kind[]) {
     const c = document.createElement("canvas");
-    await drawSlide(c, kind, post, brand, W);
-    shots.push(c.toDataURL("image/png"));
+    await drawSlide(c, kind, post, brand, W, im);
+    try { shots.push(c.toDataURL("image/png")); } catch { throw new Error("A photo would not export. Pick a different approved photo."); }
   }
   return uploadPngs(shots, shots.map((_, n) => `annual-${slug}-${post.id}-${n + 1}-${Date.now()}.png`));
 }
@@ -150,12 +232,30 @@ export default function Annual() {
   const [scheduleIds, setScheduleIds] = useState<string[]>([]);
   const [scheduleStart, setScheduleStart] = useState("");
   const store = useStore<Record<string, Brand>>("annual-brand", {});
+  const [rows, setRows] = useState<Row[]>([]);
+  const [shift, setShift] = useState<Record<string, number>>({});
 
   useEffect(() => { injectSuiteFontCss(); }, []);
 
   const preset = presets.find((p) => p.id === clientId) ?? null;
   const brand: Brand = useMemo(() => (preset ? { ...startingBrand(preset), ...(store.value[String(preset.id)] ?? {}) } : FALLBACK), [preset, store.value]);
   const setBrand = (patch: Partial<Brand>) => { if (preset) store.set({ ...store.value, [String(preset.id)]: { ...brand, ...patch } }); };
+
+  useEffect(() => {
+    let live = true;
+    fetch(`${import.meta.env.BASE_URL}api/approval/review-images?status=approved`, { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d: Row[]) => { if (live && Array.isArray(d)) setRows(d); })
+      .catch(() => { if (live) toast.error("Could not load the approved photos"); });
+    return () => { live = false; };
+  }, []);
+
+  const photoNames = useMemo(() => Array.from(new Set(rows.map((r) => r.clientName || "No client"))).sort((a, b) => a.localeCompare(b)), [rows]);
+  const photoOwner = brand.photoClient || (preset ? photoNames.find((n) => norm(n) === norm(preset.name)) ?? "" : "");
+  const bank = useMemo(() => rows.filter((r) => (r.clientName || "No client") === photoOwner).map((r) => r.imageUrl), [rows, photoOwner]);
+  const pool = brand.photos.filter((u) => bank.includes(u)).length > 0 ? brand.photos.filter((u) => bank.includes(u)) : bank;
+  const photoFor = (x: DatedPost) => (pool.length === 0 ? "" : pool[(((month - 1) * 16 + x.idx + (shift[x.id] ?? 0)) % pool.length + pool.length) % pool.length]);
+  const togglePhoto = (u: string) => setBrand({ photos: brand.photos.includes(u) ? brand.photos.filter((y) => y !== u) : [...brand.photos, u] });
 
   const m = MONTHS[month - 1];
   const posts = useMemo(() => monthPosts(m), [m]);
@@ -174,7 +274,7 @@ export default function Annual() {
     try {
       for (const [k, x] of chosen.entries()) {
         toast.loading(`Post ${k + 1} of ${chosen.length}`, { id });
-        const imageUrls = await renderAndUpload(x, brand, slug);
+        const imageUrls = await renderAndUpload(x, brand, slug, photoFor(x));
         const content = { imageUrls, caption: captionOf(x), title: x.h, platforms: ["instagram", "facebook"], sourceTool: "annual" };
         const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: "carousel", content, status: "draft", presetId: preset.id }) });
         if (!r.ok) { const d = await r.json().catch(() => ({ error: "Failed" })); throw new Error(d.error || "Could not save to the Client Bank"); }
@@ -194,7 +294,7 @@ export default function Annual() {
       const items: SchedulePostPayload[] = [];
       for (const [k, x] of chosen.entries()) {
         toast.loading(`Post ${k + 1} of ${chosen.length}`, { id });
-        const imageUrls = await renderAndUpload(x, brand, slug);
+        const imageUrls = await renderAndUpload(x, brand, slug, photoFor(x));
         items.push({ title: x.h, caption: captionOf(x), imageUrls, platforms: ["instagram", "facebook"], sourceTool: "annual" });
       }
       toast.dismiss(id);
@@ -238,7 +338,7 @@ export default function Annual() {
                 {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </label>
-            <label className="text-xs uppercase tracking-widest space-y-1 block">Body font
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Subtitle font
               <select className={inputCls} value={brand.body} disabled={!preset} onChange={(e) => setBrand({ body: e.target.value })}>
                 {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
@@ -252,7 +352,35 @@ export default function Annual() {
               </label>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">Fonts and colours start from the client's saved style, change any of them here and it is remembered for that client. {store.note}</p>
+          <div className="space-y-2">
+            <div className="text-xs uppercase tracking-widest">Where the words go</div>
+            <div className="flex flex-wrap gap-2">
+              {LAYOUTS.map((l) => (
+                <button key={l.id} disabled={!preset} onClick={() => setBrand({ layout: l.id })} className={`rounded-full px-4 py-1.5 text-sm border ${brand.layout === l.id ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{l.label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div className="grid gap-4 md:grid-cols-3 items-end">
+              <label className="text-xs uppercase tracking-widest space-y-1 block">Approved photos from
+                <select className={inputCls} value={photoOwner} disabled={!preset} onChange={(e) => setBrand({ photoClient: e.target.value, photos: [] })}>
+                  <option value="">{photoNames.length ? "Choose whose photos" : "No approved photos yet"}</option>
+                  {photoNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Every slide is a full bleed photo.`}</p>
+            </div>
+            {bank.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {bank.map((u) => (
+                  <button key={u} onClick={() => togglePhoto(u)} className={`shrink-0 rounded-md overflow-hidden border-2 ${brand.photos.includes(u) ? "border-pink-500" : "border-transparent"}`} style={{ width: 72, height: 90 }}>
+                    <img src={u.startsWith("/") ? `${BASE}${u}` : u} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">Fonts, colours, layout and photos start from the client's saved style, change any of them here and it is remembered for that client. {store.note}</p>
         </section>
 
         <section className="flex flex-wrap gap-2">
@@ -281,16 +409,19 @@ export default function Annual() {
           {posts.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) ? "border-pink-500" : "border-border/40"}`}>
               <label className="block relative cursor-pointer">
-                <Thumb post={x} brand={brand} />
+                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} />
                 <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{pretty(x.date)}</span>
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <Thumb post={x} brand={brand} kind={1} />
-                <Thumb post={x} brand={brand} kind={2} />
+                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} kind={1} />
+                <Thumb post={x} brand={brand} photoUrl={photoFor(x)} kind={2} />
               </div>
               <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
-              <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
+              <div className="flex flex-wrap gap-3">
+                <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
+                {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
+              </div>
             </div>
           ))}
         </section>
