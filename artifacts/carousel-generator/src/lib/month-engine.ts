@@ -871,12 +871,17 @@ async function writeCopyInner(post: MPost, c: Client): Promise<Partial<MPost>> {
 // ---------------------------------------------------------------------------
 
 export async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]> {
+  // One image per request keeps every body small, so the proxy in front of the API never turns a big carousel into a bare 400.
   const urls: string[] = [];
-  for (let i = 0; i < dataUrls.length; i += 3) {
-    const images = dataUrls.slice(i, i + 3).map((base64, j) => ({ name: names[i + j], base64 }));
-    const res = await fetch(`${BASE}/api/content/upload-image`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ images }) });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({ error: `Upload failed (${res.status})` }));
+  for (let i = 0; i < dataUrls.length; i++) {
+    const body = JSON.stringify({ images: [{ name: names[i], base64: dataUrls[i] }] });
+    let res: Response | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(`${BASE}/api/content/upload-image`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      if (res.ok || (res.status < 500 && res.status !== 400)) break;
+    }
+    if (!res || !res.ok) {
+      const data = await res!.json().catch(() => ({ error: `Upload failed (${res!.status}) on image ${i + 1} of ${dataUrls.length}` }));
       throw new Error(data.error || "Upload failed");
     }
     const data = await res.json();

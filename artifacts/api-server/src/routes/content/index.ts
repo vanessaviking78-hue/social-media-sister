@@ -705,7 +705,7 @@ router.post("/content/upload-image", async (req, res) => {
       const raw = img.base64.includes(",") ? img.base64.split(",")[1] : img.base64;
       const buffer = Buffer.from(raw, "base64");
       if (buffer.length > MAX_IMAGE_BYTES) {
-        return res.status(400).json({ error: `Image ${img.name} exceeds 5MB limit` });
+        return res.status(400).json({ error: `Image ${img.name} exceeds the 15MB limit` });
       }
       const timestamp = Date.now();
       const safeName = img.name.replace(/[^a-zA-Z0-9._-]/g, "_");
