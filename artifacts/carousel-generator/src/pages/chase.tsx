@@ -247,7 +247,7 @@ export default function ChasePage() {
       } else if (ask.needsLink === "treatments") link = `${origin}${BASE}/treatments-form`;
       else if (ask.needsLink === "font") link = `${origin}${BASE}/fontlab-form`;
       const hi = s.firstName.trim() ? `Hi ${s.firstName.trim()}` : "Hi";
-      const text = ask.build({ hi, link, amount: amount.trim(), invoiceLink: invoiceLink.trim() });
+      const text = `${ask.build({ hi, link, amount: amount.trim(), invoiceLink: invoiceLink.trim() })}\n\nThis message was sent from The Cyber Suite™ system.`;
       const url = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
       if (tab) tab.location.href = url; else window.location.href = url;
       setNote("");
