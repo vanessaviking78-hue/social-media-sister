@@ -17,6 +17,7 @@ import { usePresets } from "@/lib/use-presets";
 import ClinicHookPicker from "@/components/clinic-hook-picker";
 import { uploadPngs } from "@/lib/month-engine";
 import { SUITE_FONTS, clientSlug, fontById, injectSuiteFontCss, drawTitle, layoutTitle, loadSuiteFont, readTitleStyle, titleHeight, type LoadedFont, type TitleStyle } from "@/lib/suite-fonts";
+import { authHeaders } from "@/lib/use-approval";
 import { RYDER_CLINIC, RYDER_GROUPS, RYDER_POST_TYPES, type RyderPostType } from "@/lib/ryder-posts";
 
 // THE RYDER CLINIC, her own page. Photo first, a soft white wash over the bottom third.
@@ -93,6 +94,27 @@ function silver(ctx: CanvasRenderingContext2D, y0: number, y1: number): CanvasGr
   stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
   return g;
 }
+const BLOG_SLUGS = new Set(["spf-anti-ageing", "hands-ageing", "busy-woman-skin", "medical-grade-vs-high-street", "lymphatic-system-skin", "exosomes-skin-regeneration", "polynucleotides", "leg-thread-veins", "doctor-led-aesthetics", "sun-damage-age-spots-melasma", "less-is-more-anti-ageing", "living-with-rosacea", "low-testosterone", "scalp-hair-growth", "iv-vitamin-therapy", "microneedling-dermapen-4", "laser-genesis"]);
+
+// Files the blog images from /ryderimageswebsite into this clinic's Approved images, already approved. Skips any already there.
+async function sendBlogImagesToApproved(clientName: string): Promise<{ added: number; skipped: number; missing: number }> {
+  const lib = await fetch(`${BASE}/api/library?clientName=${encodeURIComponent("Ryder Website Images")}`).then((r) => r.json());
+  const found = new Map<string, string>();
+  for (const it of (lib.items ?? []) as { mediaUrl?: string; metadata?: { slug?: string } }[]) {
+    const sl = it.metadata?.slug;
+    if (sl && BLOG_SLUGS.has(sl) && it.mediaUrl) found.set(sl, it.mediaUrl);
+  }
+  const have = await fetch(`${BASE}/api/approval/approved-images?clientName=${encodeURIComponent(clientName)}`, { headers: authHeaders() }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("Sign in again, then retry")))) as { imageUrl: string }[];
+  const haveSet = new Set(have.map((h) => h.imageUrl.replace(/^https?:\/\/[^/]+/, "")));
+  const urls = [...found.values()].filter((u) => !haveSet.has(u.replace(/^https?:\/\/[^/]+/, "")));
+  const skipped = found.size - urls.length;
+  if (urls.length) {
+    const r = await fetch(`${BASE}/api/approval/batches`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ name: "Ryder blog images", clientName, imageUrls: urls.map((u) => (u.startsWith("http") ? u : `${window.location.origin}${u}`)), alreadyApproved: true }) });
+    if (!r.ok) throw new Error("Could not file the images");
+  }
+  return { added: urls.length, skipped, missing: BLOG_SLUGS.size - found.size };
+}
+
 const FONT_KEY = "ryder-fonts-v2";
 const AREA_KEY = "ryder-area-v1";
 const SCHED_KEY = "ryder-scheduled-v1";
@@ -719,6 +741,7 @@ const doneIn = (g: string) => RYDER_POST_TYPES.filter((t) => t.group === g && sc
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addPhotos(e.target.files); e.currentTarget.value = ""; }} />
             <div className="flex items-center gap-2 flex-wrap">
               <Button onClick={() => fileRef.current?.click()} variant="secondary"><ImagePlus className="w-4 h-4 mr-2" />Upload photos</Button>
+              <Button variant="outline" onClick={async () => { try { const r = await sendBlogImagesToApproved(preset?.name || RYDER_CLINIC); toast.success(`${r.added} blog images added to Approved images${r.skipped ? `, ${r.skipped} already there` : ""}${r.missing ? `, ${r.missing} not uploaded yet` : ""}`); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not add them"); } }}>Add blog images to Approved</Button>
               <ApprovedImagesPicker
                 clientName={preset?.name || RYDER_CLINIC}
                 mode="multi"
