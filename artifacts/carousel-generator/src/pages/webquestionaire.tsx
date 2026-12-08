@@ -93,6 +93,8 @@ export default function WebQuestionaire() {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [logoOk, setLogoOk] = useState(true);
+  const [onFile, setOnFile] = useState<{ matched: boolean; hasProfile: boolean; hasTreatments: boolean }>({ matched: false, hasProfile: false, hasTreatments: false });
+  const [editList, setEditList] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -119,6 +121,20 @@ export default function WebQuestionaire() {
     return { ...p, stars: [...p.stars, id] };
   });
   const setTx = (id: string, key: keyof Tx, val: string) => setS((p) => ({ ...p, tx: { ...p.tx, [id]: { ...(p.tx[id] ?? { p: "", w: "" }), [key]: val } } }));
+
+  // When they have typed their clinic, check what I already hold from Getting to know you and the treatments form, so nothing gets asked twice.
+  const lookup = async () => {
+    const name = v("clinic").trim();
+    if (name.length < 3) return;
+    try {
+      const r = await fetch(`${BASE}api/webquestionaire/known?name=${encodeURIComponent(name)}`);
+      const d = (await r.json()) as { matched?: boolean; treatments?: string[]; hasProfile?: boolean };
+      const t = Array.isArray(d.treatments) ? d.treatments : [];
+      setOnFile({ matched: !!d.matched, hasProfile: !!d.hasProfile, hasTreatments: t.length > 0 });
+      if (t.length) setS((p) => (p.ticked.length ? p : { ...p, ticked: t }));
+    } catch { /* offline, the form still works */ }
+  };
+  useEffect(() => { if (v("clinic").trim().length >= 3) void lookup(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   const labelOf = useMemo(() => {
     const m = new Map<string, string>();
@@ -297,8 +313,13 @@ export default function WebQuestionaire() {
           <Box>
             <Heading kicker="Step 1" title="The basics" intro="Let's start with the easy bit. Who are you and what should your website look like?" />
             <Field label="Clinic or business name *" hint="This is the only thing I cannot do without.">
-              <input className={inputCss} value={v("clinic")} onChange={(e) => set("clinic", e.target.value)} placeholder="Your clinic or business name" />
+              <input className={inputCss} value={v("clinic")} onChange={(e) => set("clinic", e.target.value)} onBlur={() => void lookup()} placeholder="Your clinic or business name" />
             </Field>
+            {onFile.matched && (onFile.hasProfile || onFile.hasTreatments) && (
+              <div className="rounded-xl p-4 text-sm leading-relaxed text-white" style={{ background: "#000" }}>
+                Lovely to see you again. I already have{onFile.hasProfile ? " your Getting to know you answers" : ""}{onFile.hasProfile && onFile.hasTreatments ? " and" : ""}{onFile.hasTreatments ? " your treatment list" : ""}, so I will not ask for those twice.
+              </div>
+            )}
             <Field label="Your name"><input className={inputCss} value={v("name")} onChange={(e) => set("name", e.target.value)} /></Field>
             <Field label="How do you want to be introduced?" hint="For example Dr Sam, Nurse Sam, Sam the founder, or just Sam.">
               <input className={inputCss} value={v("title")} onChange={(e) => set("title", e.target.value)} />
@@ -306,16 +327,20 @@ export default function WebQuestionaire() {
             <Field label="Where are you, and which areas do you cover?" hint="Your town, plus the places people travel from.">
               <input className={inputCss} value={v("area")} onChange={(e) => set("area", e.target.value)} />
             </Field>
-            <Field label="Who do you love treating?" hint="Picture your favourite client. Who is she, or he?">
-              <textarea className={inputCss} rows={3} value={v("ideal")} onChange={(e) => set("ideal", e.target.value)} />
-            </Field>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Your current website, if you have one"><input className={inputCss} value={v("site")} onChange={(e) => set("site", e.target.value)} placeholder="www." /></Field>
-              <Field label="Your Instagram handle"><input className={inputCss} value={v("insta")} onChange={(e) => set("insta", e.target.value)} placeholder="@" /></Field>
-            </div>
-            <Field label="Your brand colours" hint="Colour names or hex codes. If you have not chosen any, tell me the colours you love and I will build around them.">
-              <input className={inputCss} value={v("colours")} onChange={(e) => set("colours", e.target.value)} />
-            </Field>
+            {!onFile.hasProfile && (
+              <>
+                <Field label="Who do you love treating?" hint="Picture your favourite client. Who is she, or he?">
+                  <textarea className={inputCss} rows={3} value={v("ideal")} onChange={(e) => set("ideal", e.target.value)} />
+                </Field>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <Field label="Your current website, if you have one"><input className={inputCss} value={v("site")} onChange={(e) => set("site", e.target.value)} placeholder="www." /></Field>
+                  <Field label="Your Instagram handle"><input className={inputCss} value={v("insta")} onChange={(e) => set("insta", e.target.value)} placeholder="@" /></Field>
+                </div>
+                <Field label="Your brand colours" hint="Colour names or hex codes. If you have not chosen any, tell me the colours you love and I will build around them.">
+                  <input className={inputCss} value={v("colours")} onChange={(e) => set("colours", e.target.value)} />
+                </Field>
+              </>
+            )}
             <div className="space-y-2">
               <div className="text-sm font-semibold">Do you have a logo?</div>
               <div className="flex flex-wrap gap-2">
@@ -337,9 +362,11 @@ export default function WebQuestionaire() {
         {s.step === 2 && (
           <Box>
             <Heading kicker="Step 2" title="Your landing page" intro="This is the page that makes people stay. People book people, so this is where you get to be properly you." />
-            <Field label="Three words your clients use to describe you" hint="Ask them if you are not sure. The answers are usually lovely.">
-              <input className={inputCss} value={v("words")} onChange={(e) => set("words", e.target.value)} />
-            </Field>
+            {!onFile.hasProfile && (
+              <Field label="Three words your clients use to describe you" hint="Ask them if you are not sure. The answers are usually lovely.">
+                <input className={inputCss} value={v("words")} onChange={(e) => set("words", e.target.value)} />
+              </Field>
+            )}
             <Field label="How do you want someone to feel the moment they land on your site?">
               <input className={inputCss} value={v("feel")} onChange={(e) => set("feel", e.target.value)} />
             </Field>
@@ -358,7 +385,7 @@ export default function WebQuestionaire() {
               <Field label="Something people would not guess about you"><input className={inputCss} value={v("guess")} onChange={(e) => set("guess", e.target.value)} /></Field>
               <Field label="Your guilty pleasure"><input className={inputCss} value={v("guilty")} onChange={(e) => set("guilty", e.target.value)} /></Field>
             </div>
-            <Field label="Your story so far" hint="Your training, qualifications, how long you have been doing this and where you did it before.">
+            <Field label="Your training and qualifications" hint="What you have trained in, how long you have been doing this and where you did it before.">
               <textarea className={inputCss} rows={4} value={v("career")} onChange={(e) => set("career", e.target.value)} />
             </Field>
 
@@ -379,7 +406,17 @@ export default function WebQuestionaire() {
         {s.step === 3 && (
           <Box>
             <Heading kicker="Step 3" title="Your treatments page" intro="Tick everything you offer, and only what you offer. Then tell me about the ones you ticked in your own words and add a starting price if you like." />
-            {CLINIC_TREATMENT_GROUPS.map((g) => (
+            {onFile.hasTreatments && !editList && (
+              <div className="rounded-xl border-2 border-black p-4 space-y-2">
+                <div className="text-sm font-semibold">Your list is already on file</div>
+                <div className="text-xs text-black/60 leading-relaxed">These are the treatments you ticked on my treatment form. Check it still looks right, or change it.</div>
+                <div className="flex flex-wrap gap-2">
+                  {s.ticked.map((id) => <span key={id} className="rounded-full px-3 py-1 text-xs font-medium text-white" style={{ background: "#000" }}>{labelOf.get(id) ?? id}</span>)}
+                </div>
+                <button type="button" onClick={() => setEditList(true)} className="text-sm font-semibold underline" style={{ color: PINK }}>Change my list</button>
+              </div>
+            )}
+            {(!onFile.hasTreatments || editList) && CLINIC_TREATMENT_GROUPS.map((g) => (
               <div key={g.id} className="space-y-2">
                 <div className="font-semibold text-sm uppercase" style={{ letterSpacing: "0.14em" }}>{g.label}</div>
                 <div className="flex flex-wrap gap-2">

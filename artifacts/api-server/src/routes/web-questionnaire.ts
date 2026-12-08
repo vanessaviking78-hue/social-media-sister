@@ -38,6 +38,43 @@ function getTransporter() {
 
 type Item = { section: string; question: string; answer: string };
 
+// Wording of the Getting to know you questions, so what is already on a client's profile reads properly in the email.
+const KNOW_ME: [string, string][] = [
+  ["who", "Clinician name and clinic town"], ["words", "Three words for their personality"], ["adore", "What patients adore about them"],
+  ["colours", "Brand colours"], ["font", "Font vibe"], ["patient", "Their ideal patient"], ["worries", "What that patient worries about before booking"],
+  ["treatments", "Signature treatments"], ["humour", "Their sense of humour"], ["never", "Off limits"], ["links", "Website and Instagram handle"],
+  ["extra", "Anything else that makes them them"], ["facts", "5 facts about them"], ["favtreatments", "5 favourite treatments to do"], ["howstarted", "How they got into aesthetics"],
+];
+
+type KnownRow = { treatments_json?: string; other_text?: string; answers_json?: string };
+async function known(name: string) {
+  const out: { treatments: string[]; other: string; profile: Record<string, string> } = { treatments: [], other: "", profile: {} };
+  try {
+    const t = await db.execute(sql`SELECT treatments_json, other_text FROM client_treatments WHERE lower(client_name) = lower(${name}) LIMIT 1`);
+    const r = t.rows[0] as KnownRow | undefined;
+    if (r) { try { const a = JSON.parse(r.treatments_json ?? "[]"); if (Array.isArray(a)) out.treatments = a.map(String); } catch { /* none */ } out.other = r.other_text ?? ""; }
+  } catch { /* table not made yet, so nothing on file */ }
+  try {
+    const p = await db.execute(sql`SELECT answers_json FROM client_profiles WHERE lower(client_name) = lower(${name}) LIMIT 1`);
+    const r = p.rows[0] as KnownRow | undefined;
+    if (r) { try { const o = JSON.parse(r.answers_json ?? "{}"); if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (typeof v === "string" && k !== "reviewImages" && v.trim()) out.profile[k] = v; } catch { /* none */ } }
+  } catch { /* table not made yet, so nothing on file */ }
+  return out;
+}
+
+// Tells the form what is already on file for this clinic, so it does not ask twice. Only the treatment ticks and a yes or no on the profile go back.
+router.get("/webquestionaire/known", async (req, res) => {
+  try {
+    const typed = String(req.query.name ?? "").trim().slice(0, 120);
+    const matchedName = typed.length >= 3 ? await matchClient(typed).catch(() => null) : null;
+    if (!matchedName) { res.json({ matched: false, treatments: [], other: "", hasProfile: false }); return; }
+    const k = await known(matchedName);
+    res.json({ matched: true, treatments: k.treatments, other: k.other, hasProfile: Object.keys(k.profile).length > 0 });
+  } catch {
+    res.json({ matched: false, treatments: [], other: "", hasProfile: false });
+  }
+});
+
 router.post("/webquestionaire", async (req, res) => {
   try {
     await ensureTable();
@@ -57,6 +94,10 @@ router.post("/webquestionaire", async (req, res) => {
 
     const matchedName = await matchClient(typed).catch(() => null);
     const key = matchedName ?? typed;
+    if (matchedName) {
+      const k = await known(matchedName);
+      KNOW_ME.forEach(([id, q]) => { if (k.profile[id]) items.push({ section: "Already on file: Getting to know you", question: q, answer: k.profile[id].slice(0, 8000) }); });
+    }
     await db.execute(sql`
       INSERT INTO web_questionnaire (client_name, typed_name, matched, answers, updated_at)
       VALUES (${key}, ${typed}, ${!!matchedName}, ${JSON.stringify(items)}::jsonb, NOW())
