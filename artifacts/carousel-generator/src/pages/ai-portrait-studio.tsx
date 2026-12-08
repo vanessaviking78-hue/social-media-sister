@@ -1101,16 +1101,36 @@ const VV_SHOOT_PRESETS: PhotoStudioPreset[] = [
 const TEXTBLAZE_GROUPS = ["LUXURY XMAS", "CLIENT SHOTS", "DAVID BAILEY-ESQUE", "LIFESTYLE", "AI PHOTOSHOOTS", "CLINICAL JAN"];
 
 const OSJ_PRESETS: PhotoStudioPreset[] = [
-  { id: "osj-01", name: "Black Sofa, Reading", hasColour: false },
-  { id: "osj-02", name: "White Sofa, Typing", hasColour: false },
-  { id: "osj-03", name: "Black Sofa, Zoom Call", hasColour: false },
-  { id: "osj-04", name: "White Sofa, Tech Magazine", hasColour: false },
-  { id: "osj-05", name: "Making Tea In The Kitchen", hasColour: false },
-  { id: "osj-06", name: "Walking The Dog With Husband, Path", hasColour: false },
-  { id: "osj-07", name: "Black Sofa, Typing", hasColour: false },
-  { id: "osj-08", name: "White Sofa, Reading", hasColour: false },
-  { id: "osj-09", name: "White Sofa, Zoom Call", hasColour: false },
-  { id: "osj-10", name: "Walking The Dog With Husband, Meadow", hasColour: false },
+  { id: "osj-01", name: "Black Sofa, Reading 1", hasColour: false },
+  { id: "osj-02", name: "Black Sofa, Reading 2", hasColour: false },
+  { id: "osj-03", name: "Black Sofa, Reading 3", hasColour: false },
+  { id: "osj-04", name: "White Sofa, Reading 1", hasColour: false },
+  { id: "osj-05", name: "White Sofa, Reading 2", hasColour: false },
+  { id: "osj-06", name: "White Sofa, Reading 3", hasColour: false },
+  { id: "osj-07", name: "Black Sofa, Typing 1", hasColour: false },
+  { id: "osj-08", name: "Black Sofa, Typing 2", hasColour: false },
+  { id: "osj-09", name: "Black Sofa, Typing 3", hasColour: false },
+  { id: "osj-10", name: "White Sofa, Typing 1", hasColour: false },
+  { id: "osj-11", name: "White Sofa, Typing 2", hasColour: false },
+  { id: "osj-12", name: "White Sofa, Typing 3", hasColour: false },
+  { id: "osj-13", name: "Black Sofa, Zoom Call 1", hasColour: false },
+  { id: "osj-14", name: "Black Sofa, Zoom Call 2", hasColour: false },
+  { id: "osj-15", name: "Black Sofa, Zoom Call 3", hasColour: false },
+  { id: "osj-16", name: "White Sofa, Zoom Call 1", hasColour: false },
+  { id: "osj-17", name: "White Sofa, Zoom Call 2", hasColour: false },
+  { id: "osj-18", name: "Black Sofa, Tech Magazine 1", hasColour: false },
+  { id: "osj-19", name: "Black Sofa, Tech Magazine 2", hasColour: false },
+  { id: "osj-20", name: "White Sofa, Tech Magazine 1", hasColour: false },
+  { id: "osj-21", name: "White Sofa, Tech Magazine 2", hasColour: false },
+  { id: "osj-22", name: "White Sofa, Tech Magazine 3", hasColour: false },
+  { id: "osj-23", name: "Making Tea In The Kitchen 1", hasColour: false },
+  { id: "osj-24", name: "Making Tea In The Kitchen 2", hasColour: false },
+  { id: "osj-25", name: "Making Tea In The Kitchen 3", hasColour: false },
+  { id: "osj-26", name: "Sofa, Mug Of Tea", hasColour: false },
+  { id: "osj-27", name: "Walking The Dog With Husband, Path 1", hasColour: false },
+  { id: "osj-28", name: "Walking The Dog With Husband, Path 2", hasColour: false },
+  { id: "osj-29", name: "Walking The Dog With Husband, Meadow 1", hasColour: false },
+  { id: "osj-30", name: "Walking The Dog With Husband, Meadow 2", hasColour: false },
 ];
 
 const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...SELFIES_PRESETS, ...DSLR_PRESETS, ...VV_SHOOT_PRESETS, ...STYLISHBW_PRESETS, ...STOIC_PRESETS, ...OSJ_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
@@ -3676,7 +3696,7 @@ export default function AiPortraitStudio() {
 {activeSection === "offshoulder" && (
 <>
 <p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">OFFSHOULDER</p>
-<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Ten shots in skinny navy or stone washed jeans and a black off the shoulder jumper: sofas, reading, typing, Zoom, tea and dog walks. Add the reference collage (tattoo arm, dog, husband) below. Mouth closed, hyper realistic.</p>
+<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Thirty shots in skinny navy or stone washed jeans and a black off the shoulder jumper: sofas, reading, typing, Zoom, tea and dog walks. Add the reference collage (tattoo arm, dog, husband) below. Mouth closed, hyper realistic.</p>
 <div className="mb-3 rounded-lg border border-dashed border-border/50 p-3" onClick={(e) => e.stopPropagation()}>
   <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-medium mb-2">Reference collage</p>
   {roomPreview ? (
