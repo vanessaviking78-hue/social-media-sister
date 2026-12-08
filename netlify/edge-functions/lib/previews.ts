@@ -26,6 +26,14 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "desc": "Choose the font I use for the headlines on your posts."
  },
  {
+  "id": "webquestionaire",
+  "paths": [
+   "/webquestionaire"
+  ],
+  "title": "Let's build your website",
+  "desc": "A few quick questions so your new website sounds like you."
+ },
+ {
   "id": "approve",
   "paths": [
    "/approve/*",

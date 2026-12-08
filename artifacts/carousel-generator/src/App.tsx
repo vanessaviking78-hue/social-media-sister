@@ -130,6 +130,7 @@ import KnowMePublic from "@/pages/know-me-public";
 import Welcome from "@/pages/welcome";
 import TreatmentsForm from "@/pages/treatments-form";
 import FontLabForm from "@/pages/fontlab-form";
+import WebQuestionaire from "@/pages/webquestionaire";
 import LtbhForm from "@/pages/ltbh-form";
 import OneelaForm from "@/pages/oneela";
 import LtbhMembers from "@/pages/ltbh-members";
@@ -461,6 +462,7 @@ function AppContent() {
   const [isWelcome, welcomeParams] = useRoute("/welcome/:token");
   const [isTreatmentsForm] = useRoute("/treatments-form");
   const [isFontForm] = useRoute("/fontlab-form");
+  const [isWebQ] = useRoute("/webquestionaire");
   const [isLtbhUpper] = useRoute("/LTBHFORM");
   const [isLtbhLower] = useRoute("/ltbhform");
   const [isOneela] = useRoute("/oneela");
@@ -594,6 +596,9 @@ function AppContent() {
   }
   if (isFontForm) {
     return <FontLabForm />;
+  }
+  if (isWebQ) {
+    return <WebQuestionaire />;
   }
   if (isLtbhUpper || isLtbhLower) {
     return <LtbhForm />;

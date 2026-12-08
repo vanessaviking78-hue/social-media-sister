@@ -90,6 +90,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/webquestionaire"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/approve/*"
   function = "link-og"
 
