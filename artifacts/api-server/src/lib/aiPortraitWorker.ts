@@ -17,7 +17,7 @@ import { SELFIES_PRESETS } from "./selfiesPresets";
 import { DSLR_PRESETS } from "./dslrPresets";
 import { STYLISHBW_PRESETS } from "./stylishBwPresets";
 import { STOIC_PRESETS, STOIC_BOOK_NOTE } from "./stoicPresets";
-import { OSJ_PRESETS, OSJ_NOTE } from "./osjPresets";
+import { OSJ_PRESETS, OSJ_NOTE, OSJ_DOG_NOTE } from "./osjPresets";
 import { VV_SHOOT_PRESETS, VV_DRUM_NOTE } from "./vvShootPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
@@ -362,7 +362,7 @@ export async function processPortraitJob(
 
     // OFFSHOULDER shots: the second photo is a collage of her tattoo sleeve, dog and husband.
     if (cfg.id.startsWith("osj-") && backgroundImageUrl && !cfg.textOnly) {
-      prompt = `${OSJ_NOTE}${prompt}`;
+      prompt = `${Number(cfg.id.slice(4)) >= 27 ? OSJ_DOG_NOTE : OSJ_NOTE}${prompt}`;
     }
 
     // Detect actual MIME type from buffer bytes so non-JPEG uploads work correctly.

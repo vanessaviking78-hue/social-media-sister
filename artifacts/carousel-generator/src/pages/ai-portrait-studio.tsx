@@ -3696,7 +3696,7 @@ export default function AiPortraitStudio() {
 {activeSection === "offshoulder" && (
 <>
 <p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">OFFSHOULDER</p>
-<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Thirty shots in skinny navy or stone washed jeans and a black off the shoulder jumper: sofas, reading, typing, Zoom, tea and dog walks. Add the reference collage (tattoo arm, dog, husband) below. Mouth closed, hyper realistic.</p>
+<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Thirty shots in skinny navy or stone washed jeans and a black off the shoulder jumper: sofas, reading, typing, Zoom, tea and dog walks. Reference photo below: the tattoo arm photo for shots 1 to 26, then swap it for the dog and husband photo for the last four dog walks. Mouth closed, hyper realistic.</p>
 <div className="mb-3 rounded-lg border border-dashed border-border/50 p-3" onClick={(e) => e.stopPropagation()}>
   <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-medium mb-2">Reference collage</p>
   {roomPreview ? (
