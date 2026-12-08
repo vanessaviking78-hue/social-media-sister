@@ -18,6 +18,7 @@ import { DSLR_PRESETS } from "./dslrPresets";
 import { STYLISHBW_PRESETS } from "./stylishBwPresets";
 import { STOIC_PRESETS, STOIC_BOOK_NOTE } from "./stoicPresets";
 import { OSJ_PRESETS, OSJ_NOTE } from "./osjPresets";
+import { BIZ_PRESETS } from "./bizPresets";
 import { VV_SHOOT_PRESETS, VV_DRUM_NOTE } from "./vvShootPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
@@ -284,6 +285,7 @@ export async function processPortraitJob(
         STYLISHBW_PRESETS.find((p) => p.id === cfg.id) ??
         STOIC_PRESETS.find((p) => p.id === cfg.id) ??
         OSJ_PRESETS.find((p) => p.id === cfg.id) ??
+        BIZ_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

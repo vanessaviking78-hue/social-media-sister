@@ -1133,7 +1133,25 @@ const OSJ_PRESETS: PhotoStudioPreset[] = [
   { id: "osj-30", name: "Walking The Dog With Husband, Meadow 2", hasColour: false },
 ];
 
-const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...SELFIES_PRESETS, ...DSLR_PRESETS, ...VV_SHOOT_PRESETS, ...STYLISHBW_PRESETS, ...STOIC_PRESETS, ...OSJ_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
+const BIZ_PRESETS: PhotoStudioPreset[] = [
+  { id: "biz-01", name: "Glass Boardroom Skyline 1", hasColour: false },
+  { id: "biz-02", name: "Glass Boardroom Skyline 2", hasColour: false },
+  { id: "biz-03", name: "Open Plan Office 1", hasColour: false },
+  { id: "biz-04", name: "Open Plan Office 2", hasColour: false },
+  { id: "biz-05", name: "Corner Office", hasColour: false },
+  { id: "biz-06", name: "Law Library", hasColour: false },
+  { id: "biz-07", name: "Hotel Lobby Lounge", hasColour: false },
+  { id: "biz-08", name: "Glass Atrium Stairs", hasColour: false },
+  { id: "biz-09", name: "Rooftop Terrace", hasColour: false },
+  { id: "biz-10", name: "Networking Conference", hasColour: false },
+  { id: "biz-11", name: "Private Members Club", hasColour: false },
+  { id: "biz-12", name: "Modern Meeting Pod 1", hasColour: false },
+  { id: "biz-13", name: "Modern Meeting Pod 2", hasColour: false },
+  { id: "biz-14", name: "Bank Reception", hasColour: false },
+  { id: "biz-15", name: "Co-working Loft", hasColour: false },
+];
+
+const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...SELFIES_PRESETS, ...DSLR_PRESETS, ...VV_SHOOT_PRESETS, ...STYLISHBW_PRESETS, ...STOIC_PRESETS, ...OSJ_PRESETS, ...BIZ_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
 const findPreset = (id: string) => ALL_PRESETS.find((p) => p.id === id);
 
 const ASPECT_OPTIONS: { value: AspectRatio; label: string }[] = [
@@ -1359,7 +1377,7 @@ export default function AiPortraitStudio() {
   };
 
   const [activeGender, setActiveGender]   = useState<"women" | "men">("women");
-  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "selfies" | "dslr" | "vvshoot" | "stylishbw" | "stoic" | "offshoulder" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
+  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "selfies" | "dslr" | "vvshoot" | "stylishbw" | "stoic" | "offshoulder" | "boardroom" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
   const [mixSelected, setMixSelected] = useState<Set<string>>(new Set(MIX_PRESETS.map((p) => p.id)));
   const [mixMonth, setMixMonth] = useState(MIX_MONTHS[new Date().getMonth()]);
   const [mixStyle, setMixStyle] = useState(MIX_STYLES[0].value);
@@ -2173,6 +2191,7 @@ export default function AiPortraitStudio() {
                 { key: "stylishbw", label: "STYLISHBW" },
                 { key: "stoic", label: "STOIC" },
                 { key: "offshoulder", label: "OFFSHOULDER" },
+                { key: "boardroom", label: "BOARDROOM" },
                 { key: "xmas", label: "XMAS" },
                 { key: "casual", label: "CASUAL" },
                 { key: "mix", label: "Mix" },
@@ -3735,6 +3754,63 @@ export default function AiPortraitStudio() {
 </div>
 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
   {OSJ_PRESETS.map((preset) => {
+    const isSelected = selectedPresets.has(preset.id);
+    return (
+      <div
+        key={preset.id}
+        className={`rounded-lg border p-3 cursor-pointer select-none transition-all ${
+          isSelected ? "border-violet-500/70 bg-violet-500/10" : "border-border/30 hover:border-border/60 hover:bg-muted/20"
+        }`}
+        onClick={() => togglePreset(preset.id)}
+      >
+        <div className="flex items-start gap-2.5">
+          <div className={`mt-0.5 w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center transition-colors ${
+            isSelected ? "bg-violet-500 border-violet-500" : "border-border/50"
+          }`}>
+            {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium leading-snug">{preset.name}</p>
+                        {preset.defaultColour && (
+              <Badge variant="outline" className="mt-1 text-[10px] px-1.5 py-0 border-violet-500/30 text-violet-400">
+                colour
+              </Badge>
+            )}
+            {preset.defaultColour && isSelected && (
+              <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="text"
+                  value={presetColours[preset.id] ?? ""}
+                  onChange={(e) => setPresetColours((prev) => ({ ...prev, [preset.id]: e.target.value }))}
+                  placeholder={`colour (default ${preset.defaultColour})`}
+                  className="w-full h-7 rounded border border-border/40 bg-background px-2 text-xs"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  })}
+</div>
+</>
+)}
+
+{activeSection === "boardroom" && (
+<>
+<p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">BOARDROOM</p>
+<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Fifteen shots in a black tailored business suit and a luxury blouse, in twelve different offices, talking with women and men in suits. Mouth closed, hyper realistic.</p>
+<div className="mb-4" onClick={(e) => e.stopPropagation()}>
+  <button
+    type="button"
+    className="text-[11px] underline text-muted-foreground"
+    onClick={() => setSelectedPresets((prev) => { const n = new Set(prev); BIZ_PRESETS.forEach((p) => n.add(p.id)); return n; })}
+  >
+    Select all {BIZ_PRESETS.length}
+  </button>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+  {BIZ_PRESETS.map((preset) => {
     const isSelected = selectedPresets.has(preset.id);
     return (
       <div
