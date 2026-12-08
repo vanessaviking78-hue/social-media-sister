@@ -1047,6 +1047,25 @@ const DSLR_PRESETS: PhotoStudioPreset[] = [
   { id: "dl-10", name: "35mm Wide In The Room", hasColour: false },
 ];
 
+const STYLISHBW_PRESETS: PhotoStudioPreset[] = [
+  { id: "sbw-01", name: "Waistcoat, Typing, Psychology Bookcase", hasColour: false },
+  { id: "sbw-02", name: "Black Dress, Texting, Coffee Shop", hasColour: false },
+  { id: "sbw-03", name: "Black Suit, Speech Bubble, Studio", hasColour: false },
+  { id: "sbw-04", name: "Navy Pinstripe, Typing, Bookcase", hasColour: false },
+  { id: "sbw-05", name: "Silk Blouse, Texting, Studio", hasColour: false },
+  { id: "sbw-06", name: "Waistcoat, Speech Bubble, Coffee Shop", hasColour: false },
+  { id: "sbw-07", name: "Black Dress, Typing, Studio", hasColour: false },
+  { id: "sbw-08", name: "Navy Pinstripe, Speech Bubble, Bookcase", hasColour: false },
+  { id: "sbw-09", name: "White Shirt, Texting, Bookcase", hasColour: false },
+  { id: "sbw-10", name: "Black Suit, Typing, Coffee Shop", hasColour: false },
+  { id: "sbw-11", name: "Silk Blouse, Speech Bubble, Studio", hasColour: false },
+  { id: "sbw-12", name: "Waistcoat, Texting, Studio", hasColour: false },
+  { id: "sbw-13", name: "Navy Pinstripe, Texting, Coffee Shop", hasColour: false },
+  { id: "sbw-14", name: "Black Dress, Speech Bubble, Bookcase", hasColour: false },
+  { id: "sbw-15", name: "White Shirt, Typing, Coffee Shop", hasColour: false },
+  { id: "sbw-16", name: "Black Suit, Texting, Bookcase Close Up", hasColour: false },
+];
+
 const VV_SHOOT_PRESETS: PhotoStudioPreset[] = [
   { id: "vv-01", name: "Sat On Bass Drum Texting", hasColour: false },
   { id: "vv-02", name: "Stood In Front Of Drum Kit, Arms Folded", hasColour: false },
@@ -1064,7 +1083,7 @@ const VV_SHOOT_PRESETS: PhotoStudioPreset[] = [
 
 const TEXTBLAZE_GROUPS = ["LUXURY XMAS", "CLIENT SHOTS", "DAVID BAILEY-ESQUE", "LIFESTYLE", "AI PHOTOSHOOTS", "CLINICAL JAN"];
 
-const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...SELFIES_PRESETS, ...DSLR_PRESETS, ...VV_SHOOT_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
+const ALL_PRESETS = [...NEW_PORTRAITS_PRESETS, ...JULY_2ND_SHOOT_PRESETS, ...CLASSY_CORPORATE_PRESETS, ...WINTER_WOOLIES_PRESETS, ...TWEAKED_PRESETS, ...AUTUMN_PRESETS, ...HALLOWEEN_PRESETS, ...NEW_XMAS_PRESETS, ...REALISTIC_XMAS_PRESETS, ...TWEAKED_XMAS_PRESETS, ...TIMELESS_XMAS_PRESETS, ...HAPPYFACE_XMAS_PRESETS, ...TEVIOT_XMAS_PRESETS, ...RYDERWEB_PRESETS, ...TEXTBLAZE_PRESETS, ...DECNEW_PRESETS, ...HOMEOFFICE_PRESETS, ...SELFIES_PRESETS, ...DSLR_PRESETS, ...VV_SHOOT_PRESETS, ...STYLISHBW_PRESETS, ...XMAS_PRESETS, ...XMAS_COUPLES_PRESETS, ...CASUAL_PRESETS, ...MIX_PRESETS, ...DINLEYS_PRESETS, ...SAME_ROOM_PRESETS, ...BAILEY_PRESETS, ...ACADEMY_PRESETS, ...ROCK_GRANNY_PRESETS, ...ROCK_GRANNY_COLOUR_PRESETS, ...PHOTO_STUDIO_PRESETS, ...INJECTOR_COLLECTION_PRESETS, ...MEN_STUDIO_PRESETS];
 const findPreset = (id: string) => ALL_PRESETS.find((p) => p.id === id);
 
 const ASPECT_OPTIONS: { value: AspectRatio; label: string }[] = [
@@ -1290,7 +1309,7 @@ export default function AiPortraitStudio() {
   };
 
   const [activeGender, setActiveGender]   = useState<"women" | "men">("women");
-  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "selfies" | "dslr" | "vvshoot" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
+  const [activeSection, setActiveSection] = useState<"new" | "july" | "photo" | "injector" | "homework" | "classy" | "winter" | "tweaked" | "autumn" | "halloween" | "newxmas" | "realxmas" | "tweakedxmas" | "timelessxmas" | "happyfacexmas" | "teviotxmas" | "ryderweb" | "textblaze" | "decnew" | "homeoffice" | "xmasdecs" | "selfies" | "dslr" | "vvshoot" | "stylishbw" | "xmas" | "xmascouples" | "casual" | "mix" | "dinleys" | "sameroom" | "bailey" | "academy" | "rockgranny" | "rockgrannycolour">("new");
   const [mixSelected, setMixSelected] = useState<Set<string>>(new Set(MIX_PRESETS.map((p) => p.id)));
   const [mixMonth, setMixMonth] = useState(MIX_MONTHS[new Date().getMonth()]);
   const [mixStyle, setMixStyle] = useState(MIX_STYLES[0].value);
@@ -2101,6 +2120,7 @@ export default function AiPortraitStudio() {
                 { key: "selfies", label: "SELFIES" },
                 { key: "dslr", label: "DSLR" },
                 { key: "vvshoot", label: "VV- SHOOT" },
+                { key: "stylishbw", label: "STYLISHBW" },
                 { key: "xmas", label: "XMAS" },
                 { key: "casual", label: "CASUAL" },
                 { key: "mix", label: "Mix" },
@@ -3354,6 +3374,63 @@ export default function AiPortraitStudio() {
 </div>
 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
   {DSLR_PRESETS.map((preset) => {
+    const isSelected = selectedPresets.has(preset.id);
+    return (
+      <div
+        key={preset.id}
+        className={`rounded-lg border p-3 cursor-pointer select-none transition-all ${
+          isSelected ? "border-violet-500/70 bg-violet-500/10" : "border-border/30 hover:border-border/60 hover:bg-muted/20"
+        }`}
+        onClick={() => togglePreset(preset.id)}
+      >
+        <div className="flex items-start gap-2.5">
+          <div className={`mt-0.5 w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center transition-colors ${
+            isSelected ? "bg-violet-500 border-violet-500" : "border-border/50"
+          }`}>
+            {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium leading-snug">{preset.name}</p>
+                        {preset.defaultColour && (
+              <Badge variant="outline" className="mt-1 text-[10px] px-1.5 py-0 border-violet-500/30 text-violet-400">
+                colour
+              </Badge>
+            )}
+            {preset.defaultColour && isSelected && (
+              <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="text"
+                  value={presetColours[preset.id] ?? ""}
+                  onChange={(e) => setPresetColours((prev) => ({ ...prev, [preset.id]: e.target.value }))}
+                  placeholder={`colour (default ${preset.defaultColour})`}
+                  className="w-full h-7 rounded border border-border/40 bg-background px-2 text-xs"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  })}
+</div>
+</>
+)}
+
+{activeSection === "stylishbw" && (
+<>
+<p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">STYLISHBW</p>
+<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Sixteen hyper realistic medium format power dressing portraits: waistcoat, black dress, black suit, navy pinstripe and silk blouses, typing, texting or holding a massive speech bubble, in a white studio, a psychology bookcase office or a coffee shop. Mouth closed, normal flaws kept.</p>
+<div className="mb-4" onClick={(e) => e.stopPropagation()}>
+  <button
+    type="button"
+    className="text-[11px] underline text-muted-foreground"
+    onClick={() => setSelectedPresets((prev) => { const n = new Set(prev); STYLISHBW_PRESETS.forEach((p) => n.add(p.id)); return n; })}
+  >
+    Select all {STYLISHBW_PRESETS.length}
+  </button>
+</div>
+<div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+  {STYLISHBW_PRESETS.map((preset) => {
     const isSelected = selectedPresets.has(preset.id);
     return (
       <div

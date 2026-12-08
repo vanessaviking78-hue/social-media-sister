@@ -15,6 +15,7 @@ import { HOMEOFFICE_PRESETS } from "./homeofficePresets";
 import { XMASDECS_PRESETS, buildXmasDecPrompt } from "./xmasdecsPresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
 import { DSLR_PRESETS } from "./dslrPresets";
+import { STYLISHBW_PRESETS } from "./stylishBwPresets";
 import { VV_SHOOT_PRESETS, VV_DRUM_NOTE } from "./vvShootPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
@@ -278,6 +279,7 @@ export async function processPortraitJob(
         SELFIES_PRESETS.find((p) => p.id === cfg.id) ??
         DSLR_PRESETS.find((p) => p.id === cfg.id) ??
         VV_SHOOT_PRESETS.find((p) => p.id === cfg.id) ??
+        STYLISHBW_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
