@@ -17,6 +17,7 @@ import { SELFIES_PRESETS } from "./selfiesPresets";
 import { DSLR_PRESETS } from "./dslrPresets";
 import { STYLISHBW_PRESETS } from "./stylishBwPresets";
 import { STOIC_PRESETS, STOIC_BOOK_NOTE } from "./stoicPresets";
+import { OSJ_PRESETS, OSJ_NOTE } from "./osjPresets";
 import { VV_SHOOT_PRESETS, VV_DRUM_NOTE } from "./vvShootPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
@@ -237,7 +238,7 @@ export async function processPortraitJob(
     let backgroundImageUrl = cfg.backgroundImageUrl;
     // Same Room shots remember their room photo in outfitStyle ("room:<url>") so a regenerate keeps the same room
     // Injector Collection shots (ic-) can also carry an optional clinic room photo the same way
-    const usesRoomPhoto = cfg.id.startsWith("sr-") || cfg.id.startsWith("ic-") || cfg.id === "vv-01" || cfg.id === "vv-02" || cfg.id === "sto-01";
+    const usesRoomPhoto = cfg.id.startsWith("sr-") || cfg.id.startsWith("ic-") || cfg.id === "vv-01" || cfg.id === "vv-02" || cfg.id === "sto-01" || cfg.id.startsWith("osj-");
     if (usesRoomPhoto && !backgroundImageUrl && cfg.outfitStyle?.startsWith("room:")) {
       backgroundImageUrl = cfg.outfitStyle.slice(5);
     }
@@ -282,6 +283,7 @@ export async function processPortraitJob(
         VV_SHOOT_PRESETS.find((p) => p.id === cfg.id) ??
         STYLISHBW_PRESETS.find((p) => p.id === cfg.id) ??
         STOIC_PRESETS.find((p) => p.id === cfg.id) ??
+        OSJ_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -356,6 +358,11 @@ export async function processPortraitJob(
     // STOIC book shot: the second photo is the book cover, used exactly as shown.
     if (cfg.id === "sto-01" && backgroundImageUrl && !cfg.textOnly) {
       prompt = `${STOIC_BOOK_NOTE}${prompt}`;
+    }
+
+    // OFFSHOULDER shots: the second photo is a collage of her tattoo sleeve, dog and husband.
+    if (cfg.id.startsWith("osj-") && backgroundImageUrl && !cfg.textOnly) {
+      prompt = `${OSJ_NOTE}${prompt}`;
     }
 
     // Detect actual MIME type from buffer bytes so non-JPEG uploads work correctly.
