@@ -28,6 +28,7 @@ const SHIRT = "She wears a crisp oversized white poplin shirt with long sleeves 
 const MAC = "typing on a silver MacBook open in front of her, glancing at the screen";
 const WINE = "holding a large glass of red wine, raising it to her lips for a sip with her lips together and no teeth showing, the wine a deep red";
 const TEA = "holding a big mug of strong Yorkshire builder's tea with both hands, taking a sip, a red and gold box of Yorkshire Tea sitting nearby, the packaging only softly visible";
+const ARMS = "standing with her arms folded across her chest, relaxed and confident, looking straight at the camera";
 const PHONE = "texting on her phone held in both hands, looking down at it";
 const BUBBLE = "holding a massive blank white speech bubble shape, as tall as she is, up across the top of her head and shoulder so it frames her, face fully visible and unobscured, the bubble empty with no text on it";
 
@@ -54,7 +55,7 @@ export const STYLISHBW_PRESETS: PhotoStudioPreset[] = [
   sb(11, "Silk Blouse, Speech Bubble, Studio", `${STUDIO} The woman stands ${BUBBLE}. ${BLOUSE} ${BOB_STRAIGHT} ${GLASSES_HEART} Three quarter framing.`),
   sb(12, "Waistcoat, Texting, Studio", `${STUDIO} The woman stands leaning on a black plinth ${PHONE}. ${WAISTCOAT} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
   sb(13, "Navy Pinstripe, Texting, Coffee Shop", `${COFFEE} The woman sits at the table ${PHONE}. ${NAVY_PIN} ${BOB_STRAIGHT} ${GLASSES_THICK} Three quarter framing.`),
-  sb(14, "Black Dress, Speech Bubble, Bookcase", `${OFFICE} The woman stands ${BUBBLE}. ${DRESS} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
+  sb(14, "Black Dress, Arms Folded, Bookcase", `${OFFICE} The woman is ${ARMS}, in front of the bookcase. ${DRESS} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
   sb(15, "White Shirt, Typing, Coffee Shop", `${COFFEE} The woman sits at the table ${MAC}. ${SHIRT} ${BOB_STRAIGHT} ${GLASSES_HEART} Three quarter framing.`),
   sb(16, "Black Suit, Texting, Bookcase Close Up", `${OFFICE} A closer waist up portrait of the woman ${PHONE}. ${BLACK_SUIT} ${BOB_STRAIGHT} ${GLASSES_HEART} Waist up framing.`),
   sb(17, "Navy Pinstripe, Red Wine, Bookcase", `${OFFICE} The woman sits in the leather chair ${WINE}. ${NAVY_PIN} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
@@ -65,4 +66,8 @@ export const STYLISHBW_PRESETS: PhotoStudioPreset[] = [
   sb(22, "White Shirt, Yorkshire Tea, Studio", `${STUDIO} The woman sits on a simple black stool ${TEA}. ${SHIRT} ${BOB_TOUSLE} ${GLASSES_HEART} Three quarter framing.`),
   sb(23, "Navy Pinstripe, Yorkshire Tea, Bookcase", `${OFFICE} The woman sits at the desk ${TEA}, a closed MacBook beside her. ${NAVY_PIN} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
   sb(24, "Black Dress, Yorkshire Tea, Bookcase", `${OFFICE} The woman stands by the bookcase ${TEA}. ${DRESS} ${BOB_TOUSLE} ${GLASSES_HEART} Three quarter framing.`),
+  sb(25, "Black Suit, Arms Folded, Studio", `${STUDIO} The woman is ${ARMS}. ${BLACK_SUIT} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
+  sb(26, "Navy Pinstripe, Arms Folded, Studio", `${STUDIO} The woman is ${ARMS}. ${NAVY_PIN} ${BOB_TOUSLE} ${GLASSES_HEART} Three quarter framing.`),
+  sb(27, "Waistcoat, Arms Folded, Bookcase", `${OFFICE} The woman is ${ARMS}, in front of the bookcase. ${WAISTCOAT} ${BOB_TOUSLE} ${GLASSES_HEART} Three quarter framing.`),
+  sb(28, "Silk Blouse, Arms Folded, Coffee Shop", `${COFFEE} The woman is ${ARMS}, leaning lightly against the counter. ${BLOUSE} ${BOB_TOUSLE} ${GLASSES_THICK} Three quarter framing.`),
 ];

@@ -1061,7 +1061,7 @@ const STYLISHBW_PRESETS: PhotoStudioPreset[] = [
   { id: "sbw-11", name: "Silk Blouse, Speech Bubble, Studio", hasColour: false },
   { id: "sbw-12", name: "Waistcoat, Texting, Studio", hasColour: false },
   { id: "sbw-13", name: "Navy Pinstripe, Texting, Coffee Shop", hasColour: false },
-  { id: "sbw-14", name: "Black Dress, Speech Bubble, Bookcase", hasColour: false },
+  { id: "sbw-14", name: "Black Dress, Arms Folded, Bookcase", hasColour: false },
   { id: "sbw-15", name: "White Shirt, Typing, Coffee Shop", hasColour: false },
   { id: "sbw-16", name: "Black Suit, Texting, Bookcase Close Up", hasColour: false },
   { id: "sbw-17", name: "Navy Pinstripe, Red Wine, Bookcase", hasColour: false },
@@ -1072,6 +1072,10 @@ const STYLISHBW_PRESETS: PhotoStudioPreset[] = [
   { id: "sbw-22", name: "White Shirt, Yorkshire Tea, Studio", hasColour: false },
   { id: "sbw-23", name: "Navy Pinstripe, Yorkshire Tea, Bookcase", hasColour: false },
   { id: "sbw-24", name: "Black Dress, Yorkshire Tea, Bookcase", hasColour: false },
+  { id: "sbw-25", name: "Black Suit, Arms Folded, Studio", hasColour: false },
+  { id: "sbw-26", name: "Navy Pinstripe, Arms Folded, Studio", hasColour: false },
+  { id: "sbw-27", name: "Waistcoat, Arms Folded, Bookcase", hasColour: false },
+  { id: "sbw-28", name: "Silk Blouse, Arms Folded, Coffee Shop", hasColour: false },
 ];
 
 const VV_SHOOT_PRESETS: PhotoStudioPreset[] = [
@@ -3427,7 +3431,7 @@ export default function AiPortraitStudio() {
 {activeSection === "stylishbw" && (
 <>
 <p className="text-[10px] uppercase tracking-widest text-muted-foreground/50 font-medium mb-2">STYLISHBW</p>
-<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Twenty four hyper realistic medium format power dressing portraits: waistcoat, black dress, black suit, navy pinstripe and silk blouses, typing, texting, sipping red wine or Yorkshire tea, or holding a massive speech bubble, in a white studio, a psychology bookcase office or a coffee shop. Mouth closed, normal flaws kept.</p>
+<p className="text-xs text-muted-foreground mb-3">Upload your reference photo in the main box at the top. Twenty eight hyper realistic medium format power dressing portraits: waistcoat, black dress, black suit, navy pinstripe and silk blouses, typing, texting, arms folded, sipping red wine or Yorkshire tea, or holding a massive speech bubble, in a white studio, a psychology bookcase office or a coffee shop. Mouth closed, normal flaws kept.</p>
 <div className="mb-4" onClick={(e) => e.stopPropagation()}>
   <button
     type="button"
