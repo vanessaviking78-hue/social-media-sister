@@ -7,7 +7,7 @@ const LOCK = ` Strict face lock: the face, features, skin tone, eye colour, frec
 
 export const OSJ_NOTE = `A second reference photo is supplied showing the woman's tattooed shoulder and upper arm. Copy those tattoos exactly onto her bare shoulder and upper arm in the picture: same black ink designs, same positions, same faded shading. Use that photo only for the tattoos. Never copy its layout, crop, background, cushion or sofa into the picture. The woman is the person in the FIRST photo only. `;
 
-export const OSJ_DOG_NOTE = `A second reference photo is supplied that is a stacked pair of references: the top half shows her dog, a black and white pointer cross with a black eye patch, black floppy ears, a white blaze, black patches on a white body and a brown leather collar; the bottom half shows her husband, a man in his fifties with swept back greying hair tied back, a ginger and grey beard and a light blue t shirt. Use them only to get the exact dog and the exact man into the picture. Never copy that photo's layout, crop, panels or background. The woman is the person in the FIRST photo only. Her tattooed shoulder and upper arm are bare, with black ink tattoos. `;
+export const OSJ_DOG_NOTE = `A second reference photo is supplied that is the SCENE for this picture: a sunny green meadow with buttercups and trees, her husband (a man in his fifties with swept back greying hair tied back, sunglasses pushed up on his head, a light blue t shirt, jeans and a maroon dog lead round his neck) and her black and white dog sitting in the grass. Recreate that same scene, the same man, the same dog, the same meadow, light and trees, and place the woman from the FIRST photo into it standing next to the man. She replaces any other woman partly visible behind him. The woman is the person in the FIRST photo only. Her tattooed shoulder and upper arm are bare, with black ink tattoos. `;
 
 const BOB_STRAIGHT = "Her hair is a long blonde bob, sleek and straight, sitting at the collarbone.";
 const BOB_TOUSLE = "Her hair is a long blonde bob, straight with a slight natural tousle, a few loose strands out of place, sitting at the collarbone. No curls or waves.";
@@ -48,8 +48,8 @@ const SCENES: [string, string, number][] = [
   ["White Sofa, Tech Magazine", `${WHITE_SOFA} The woman sits on the sofa ${MAG}.`, 3],
   ["Making Tea In The Kitchen", `${KITCHEN} The woman stands at the worktop ${TEA}.`, 3],
   ["Sofa, Mug Of Tea", `${WHITE_SOFA} The woman sits on the sofa holding a big mug of tea in both hands, taking a sip with her lips together.`, 1],
-  ["Walking The Dog With Husband, Path", `A quiet gravel country path lined with green hedgerows in soft overcast daylight. The woman is ${DOG}.`, 2],
-  ["Walking The Dog With Husband, Meadow", `A green meadow dotted with yellow buttercups, trees behind, soft golden daylight. The woman is ${DOG}.`, 2],
+  ["Walking The Dog With Husband, Path", `The woman stands in the sunny meadow beside her husband, smiling gently with her lips together, holding the maroon dog lead, with their black and white dog sitting at their feet looking up at her.`, 2],
+  ["Walking The Dog With Husband, Meadow", `The woman and her husband walk side by side through the sunny buttercup meadow with their black and white dog trotting beside them on the lead, all three relaxed, the woman glancing at the camera with her lips together.`, 2],
 ];
 
 export const OSJ_PRESETS: PhotoStudioPreset[] = (() => {
