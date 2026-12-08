@@ -16,6 +16,7 @@ import { XMASDECS_PRESETS, buildXmasDecPrompt } from "./xmasdecsPresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
 import { DSLR_PRESETS } from "./dslrPresets";
 import { STYLISHBW_PRESETS } from "./stylishBwPresets";
+import { STOIC_PRESETS, STOIC_BOOK_NOTE } from "./stoicPresets";
 import { VV_SHOOT_PRESETS, VV_DRUM_NOTE } from "./vvShootPresets";
 
 // Every photo shoot image goes straight into that client's approved photos, so it shows up under
@@ -236,7 +237,7 @@ export async function processPortraitJob(
     let backgroundImageUrl = cfg.backgroundImageUrl;
     // Same Room shots remember their room photo in outfitStyle ("room:<url>") so a regenerate keeps the same room
     // Injector Collection shots (ic-) can also carry an optional clinic room photo the same way
-    const usesRoomPhoto = cfg.id.startsWith("sr-") || cfg.id.startsWith("ic-") || cfg.id === "vv-01" || cfg.id === "vv-02";
+    const usesRoomPhoto = cfg.id.startsWith("sr-") || cfg.id.startsWith("ic-") || cfg.id === "vv-01" || cfg.id === "vv-02" || cfg.id === "sto-01";
     if (usesRoomPhoto && !backgroundImageUrl && cfg.outfitStyle?.startsWith("room:")) {
       backgroundImageUrl = cfg.outfitStyle.slice(5);
     }
@@ -280,6 +281,7 @@ export async function processPortraitJob(
         DSLR_PRESETS.find((p) => p.id === cfg.id) ??
         VV_SHOOT_PRESETS.find((p) => p.id === cfg.id) ??
         STYLISHBW_PRESETS.find((p) => p.id === cfg.id) ??
+        STOIC_PRESETS.find((p) => p.id === cfg.id) ??
         RANDOM_PROMPT_PRESETS.find((p) => p.id === cfg.id);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -349,6 +351,11 @@ export async function processPortraitJob(
     // VV- SHOOT drum shots: the second photo is her drum kit, used exactly as shown.
     if ((cfg.id === "vv-01" || cfg.id === "vv-02") && backgroundImageUrl && !cfg.textOnly) {
       prompt = `${VV_DRUM_NOTE}${prompt}`;
+    }
+
+    // STOIC book shot: the second photo is the book cover, used exactly as shown.
+    if (cfg.id === "sto-01" && backgroundImageUrl && !cfg.textOnly) {
+      prompt = `${STOIC_BOOK_NOTE}${prompt}`;
     }
 
     // Detect actual MIME type from buffer bytes so non-JPEG uploads work correctly.
