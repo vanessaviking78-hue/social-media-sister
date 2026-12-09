@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { setFlipHandoff } from "@/lib/flip-handoff";
 import { takeStylishHandoff } from "@/lib/stylish-handoff";
 import {
-  ArrowLeft, FileText, Download, Loader2, CalendarClock, CheckCircle2, ImageIcon,
+  ArrowLeft, FileText, Download, Loader2, CalendarClock, Archive, CheckCircle2, ImageIcon,
   Sparkles, Palette, RotateCcw, Wand2, Trash2, Move, ArrowUpDown, Film,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -4259,7 +4259,7 @@ export default function Stylish() {
     }
   };
 
-  const handleSchedule = async (mode: "carousel" | "reel" = "carousel", only?: Post) => {
+  const handleSchedule = async (mode: "carousel" | "reel" = "carousel", only?: Post, toBank = false) => {
     const targets = only ? [only] : selectedPosts;
     if (!targets.length) { toast.error("Tick at least one post first"); return; }
     if (!preset) { toast.error("Choose a client first so I know whose account to schedule to"); return; }
@@ -4343,6 +4343,29 @@ export default function Stylish() {
           caption: noDashes(caption),
           ...(mode === "reel" ? { videoUrl } : { imageUrls: urls, ...(coverVideoUrl ? { coverVideoUrl } : {}) }),
         });
+      }
+      // Add to Client Bank: park the finished posts with no date. Nothing is scheduled or published.
+      if (toBank) {
+        for (let k = 0; k < items.length; k++) {
+          setScheduling(`Saving ${k + 1} of ${items.length} to the Client Bank`);
+          const it = items[k];
+          const content: Record<string, unknown> = { caption: it.caption || "", title: it.title || "", sourceTool: "Stylish" };
+          if (mode === "reel" && it.videoUrl) content.videoUrl = it.videoUrl;
+          if (mode !== "reel" && it.imageUrls) content.imageUrls = it.imageUrls;
+          if (it.coverVideoUrl) content.coverVideoUrl = it.coverVideoUrl;
+          const r = await fetch(`${BASE}/api/scheduler/posts`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ presetId: preset.id, postType: mode, content, status: "draft" }),
+          });
+          if (!r.ok) {
+            const err = await r.json().catch(() => ({ error: "Failed" }));
+            throw new Error(err.error || "Failed to save to the Client Bank");
+          }
+        }
+        void savePhotosToClientLibrary(images, preset.name);
+        toast.success(`${items.length} post${items.length === 1 ? "" : "s"} saved to ${preset.name}'s Client Bank. Nothing has been scheduled.`, { duration: 6000 });
+        return;
       }
       // A story for each post, asking a question about it. It goes out at 7am on the post's day.
       let stories: { imageUrl: string; title: string; box?: StoryBox; offset?: { dx: number; dy: number }; question?: string }[] | undefined;
@@ -5068,6 +5091,9 @@ export default function Stylish() {
                   </label>
                   <Button size="sm" onClick={() => handleSchedule("carousel")} disabled={!!scheduling} className="bg-pink-600 hover:bg-pink-700 text-white" title="Schedules on Monday, Wednesday, Friday and Sunday">
                     {scheduling ? <><Loader2 className="w-4 h-4 mr-1.5 animate-spin" />{scheduling}</> : <><CalendarClock className="w-4 h-4 mr-1.5" />Schedule</>}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => handleSchedule("carousel", undefined, true)} disabled={!!scheduling} title="Saves every ticked post to this client's Client Bank with no date. Nothing is scheduled or published.">
+                    <Archive className="w-4 h-4 mr-1.5" />Add to Client Bank
                   </Button>
                   {scheduleItems && !scheduleOpen && (
                     <Button size="sm" onClick={() => setScheduleOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white" title="Your upload is finished. This reopens the window where you pick the dates and press Schedule">
