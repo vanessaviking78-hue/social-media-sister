@@ -21,6 +21,7 @@ import { XMASDECS_PRESETS } from "../lib/xmasdecsPresets";
 import { SELFIES_PRESETS } from "../lib/selfiesPresets";
 import { DSLR_PRESETS } from "../lib/dslrPresets";
 import { STYLISHBW_PRESETS } from "../lib/stylishBwPresets";
+import { SUITS_YOU_SIR_PRESETS } from "../lib/suitsYouSirPresets";
 import { STOIC_PRESETS } from "../lib/stoicPresets";
 import { OSJ_PRESETS } from "../lib/osjPresets";
 import { BIZ_PRESETS } from "../lib/bizPresets";
@@ -421,6 +422,7 @@ router.post("/ai-portrait/save-batch-to-library", async (req: Request, res: Resp
         ?? SELFIES_PRESETS.find((s) => s.id === portrait.scenarioId)
         ?? DSLR_PRESETS.find((s) => s.id === portrait.scenarioId)
         ?? STYLISHBW_PRESETS.find((s) => s.id === portrait.scenarioId)
+        ?? SUITS_YOU_SIR_PRESETS.find((s) => s.id === portrait.scenarioId)
         ?? STOIC_PRESETS.find((s) => s.id === portrait.scenarioId)
         ?? OSJ_PRESETS.find((s) => s.id === portrait.scenarioId)
         ?? BIZ_PRESETS.find((s) => s.id === portrait.scenarioId)
