@@ -2234,7 +2234,7 @@ export default function AiPortraitStudio() {
                 { key: "xmas", label: "XMAS" },
                 { key: "casual", label: "CASUAL" },
                 { key: "mix", label: "Mix" },
-              ].map((tab) => (
+              ].sort((a, b) => a.label.localeCompare(b.label, "en-GB", { sensitivity: "base", ignorePunctuation: true })).map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
