@@ -13,6 +13,24 @@
   status = 200
 
 [[redirects]]
+  from = "/liveleadsjill"
+  to = "https://vvmg-liveleads.netlify.app/liveleads/"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/liveleadsjill/"
+  to = "https://vvmg-liveleads.netlify.app/liveleads/"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/liveleads/*"
+  to = "https://vvmg-liveleads.netlify.app/liveleads/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
