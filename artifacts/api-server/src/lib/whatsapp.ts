@@ -149,3 +149,22 @@ export async function createRemoteTemplate(t: { name: string; category: "UTILITY
     return { ok: false, error: e instanceof Error ? e.message : "Could not reach Meta." };
   }
 }
+
+// Free text reply. Meta only allows this inside 24 hours of the client's last message to me.
+export async function sendText(to: string, text: string): Promise<SendResult> {
+  if (!whatsappConfigured()) return { ok: false, error: "WhatsApp is not connected yet." };
+  const number = toWhatsappNumber(to);
+  if (number.length < 11) return { ok: false, error: "That mobile number does not look right." };
+  try {
+    const r = await fetch(`https://graph.facebook.com/${API_VERSION}/${PHONE_NUMBER_ID}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", to: number, type: "text", text: { body: text, preview_url: true } }),
+    });
+    const d = (await r.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { message?: string } };
+    if (!r.ok || !d.messages?.[0]?.id) return { ok: false, error: d.error?.message || `WhatsApp said no (${r.status}).` };
+    return { ok: true, messageId: d.messages[0].id };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not reach WhatsApp." };
+  }
+}
