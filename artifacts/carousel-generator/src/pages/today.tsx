@@ -208,7 +208,18 @@ export default function Today() {
             {clientProgress.map((client) => (
               <div key={client.presetId} className="rounded-2xl border overflow-hidden transition-colors" style={cardStyle(client.state)}>
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-                  <span className="font-semibold text-sm">{client.name}</span>
+                  {client.total === 0 ? (
+                    <Link href={`/scheduler?client=${encodeURIComponent(client.name)}`}>
+                      <span
+                        className="font-semibold text-sm underline decoration-dotted underline-offset-4 cursor-pointer hover:text-pink-300 transition-colors"
+                        title={`Open ${client.name}'s scheduler and Client Bank`}
+                      >
+                        {client.name}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-sm">{client.name}</span>
+                  )}
                   <span className="text-xs text-zinc-300">{stateLabel(client)}</span>
                 </div>
                 <div className="h-1 bg-black/30">
