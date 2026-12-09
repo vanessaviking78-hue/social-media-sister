@@ -25,6 +25,18 @@
   force = true
 
 [[redirects]]
+  from = "/jillscripts"
+  to = "/html/jillscripts/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/jillscripts/"
+  to = "/html/jillscripts/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/liveleads/*"
   to = "https://vvmg-liveleads.netlify.app/liveleads/:splat"
   status = 200
