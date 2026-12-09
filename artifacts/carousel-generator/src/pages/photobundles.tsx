@@ -210,7 +210,7 @@ export default function PhotoBundles() {
 }
 
 export function PhotoBundlesView({ slug }: { slug: string }) {
-  const [d, setD] = useState<{ name: string; bundle?: string; ready: boolean; expired: boolean; images: { n: number; label: string; url: string }[]; expiresAt?: string } | null | "none">(null);
+  const [d, setD] = useState<{ name: string; bundle?: string; ready: boolean; expired: boolean; images: { n: number; label: string; url: string }[]; expiresAt?: string; shoots?: { key: string; label: string; ready: boolean; images: { n: number; label: string; url: string }[] }[] } | null | "none">(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     document.title = "Your photo bundle";
@@ -223,8 +223,12 @@ export function PhotoBundlesView({ slug }: { slug: string }) {
     if (!d || d === "none") return;
     setBusy(true);
     const z = new JSZip();
-    for (const im of d.images) z.file(`photo-${String(im.n).padStart(2, "0")}.png`, await (await fetch(`${BASE}${im.url}`)).blob());
-    saveAs(await z.generateAsync({ type: "blob" }), "my-photo-bundle.zip");
+    if (d.shoots) {
+      for (const sh of d.shoots) for (const im of sh.images) z.file(`${sh.label.replace(/[^A-Za-z0-9 ]/g, "")}/photo-${String(im.n).padStart(2, "0")}.png`, await (await fetch(`${BASE}${im.url}`)).blob());
+    } else {
+      for (const im of d.images) z.file(`photo-${String(im.n).padStart(2, "0")}.png`, await (await fetch(`${BASE}${im.url}`)).blob());
+    }
+    saveAs(await z.generateAsync({ type: "blob" }), d.shoots ? "my-xmas-shoots.zip" : "my-photo-bundle.zip");
     setBusy(false);
   };
   const days = d && d !== "none" && d.expiresAt ? Math.max(0, Math.ceil((new Date(d.expiresAt).getTime() - Date.now()) / 86400000)) : null;
@@ -235,8 +239,28 @@ export function PhotoBundlesView({ slug }: { slug: string }) {
         {d === null && <h1 className="ps-h1">Loading</h1>}
         {d === "none" && (<><h1 className="ps-h1">Hmm, <span>I cannot</span> find that</h1><p className="ps-p">Check the link I sent you, or message me and I will pop it over again.</p></>)}
         {d && d !== "none" && d.expired && (<><h1 className="ps-h1">This link has <span>expired</span></h1><p className="ps-p">Your photos stay for 30 days and then they are deleted. Message me if you would like another bundle.</p></>)}
-        {d && d !== "none" && !d.expired && !d.ready && (<><h1 className="ps-h1">Your photos are <span>cooking</span></h1><p className="ps-p">I am making your photos now. Keep this page open, it refreshes by itself when they are ready.</p></>)}
-        {d && d !== "none" && !d.expired && d.ready && (<>
+        {d && d !== "none" && !d.expired && d.shoots && (<>
+          <h1 className="ps-h1">{d.name.split(" ")[0]}, <span>here you go</span></h1>
+          <p className="ps-p">Three Christmas shoots, all in one place. Tap a photo to open it, or take the lot in one go. They stay here for {days ?? 30} more day{days === 1 ? "" : "s"}, so download them today.{!d.ready ? " Some of your shoots are still being made. Keep this page open, it refreshes by itself." : ""}</p>
+          {d.shoots.some((sh) => sh.images.length > 0) && <button className="ps-btn" disabled={busy} onClick={zip}>{busy ? "Zipping" : `Download all ${d.shoots.reduce((a, sh) => a + sh.images.length, 0)}`}</button>}
+          {d.shoots.map((sh) => (
+            <div key={sh.key} style={{ marginTop: 28 }}>
+              <div className="ps-k">{sh.label}</div>
+              {sh.images.length === 0 ? <p className="ps-p">Cooking now.</p> : (
+                <div className="ps-grid">
+                  {sh.images.map((im) => (
+                    <div key={im.n}>
+                      <a href={`${BASE}${im.url}`} target="_blank" rel="noreferrer"><img src={`${BASE}${im.url}`} alt={im.label} loading="lazy" /></a>
+                      <a className="ps-btn alt" style={{ padding: "8px 12px", fontSize: 11 }} href={`${BASE}${im.url}`} download={`${sh.key}-photo-${im.n}.png`}>Download</a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </>)}
+        {d && d !== "none" && !d.expired && !d.shoots && !d.ready && (<><h1 className="ps-h1">Your photos are <span>cooking</span></h1><p className="ps-p">I am making your photos now. Keep this page open, it refreshes by itself when they are ready.</p></>)}
+        {d && d !== "none" && !d.expired && !d.shoots && d.ready && (<>
           <h1 className="ps-h1">{d.name.split(" ")[0]}, <span>here you go</span></h1>
           <p className="ps-p">Tap a photo to open it, or take the lot in one go. They stay here for {days ?? 30} more day{days === 1 ? "" : "s"}, so download them today and put them to work.</p>
           <button className="ps-btn" disabled={busy} onClick={zip}>{busy ? "Zipping" : `Download all ${d.images.length}`}</button>

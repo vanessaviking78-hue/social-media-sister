@@ -55,6 +55,16 @@ export default function BundleShootAdmin() {
         <div className="ps-k">PHOTO BUNDLES</div>
         <h1 className="ps-h1">Photo bundles <span>inbox</span></h1>
         <p className="ps-p">{sisterSlots === null ? `SISTER: no limit, ${sisterUsed} used so far` : `SISTER spaces left: ${sisterLeft} of ${sisterSlots}`}</p>
+        <div style={{ margin: "10px 0" }}>
+          <button className="ps-btn alt" onClick={async () => {
+            const slug = window.prompt("Which Christmas shoot link should I use for the selfie? Type the end of it, for example amandaxmas", "amandaxmas");
+            if (!slug) return;
+            if (!window.confirm("This makes Xmas 1, 2 and 3 (30 AI images) for this person and gives them one page. Go ahead?")) return;
+            const x = await act("/bundleshoot/orders/xmas-trio", "POST", { fromSlug: slug.trim() });
+            if (!x.ok) { toast.error(x.error || "Could not start"); if (x.link) copy(x.link); return; }
+            toast.success("Making Xmas 1, 2 and 3. Link copied."); if (x.link) copy(x.link); loadList();
+          }}>Make Xmas 1, 2 and 3 on one page</button>
+        </div>
         {loadErr && <p className="ps-p" style={{ color: "#e6007e", fontWeight: 800 }}>{loadErr}</p>}
         {!loadErr && rows.length === 0 && <p className="ps-p">Nobody yet. The first selfie will land here and in your email.</p>}
         {rows.map((r) => {

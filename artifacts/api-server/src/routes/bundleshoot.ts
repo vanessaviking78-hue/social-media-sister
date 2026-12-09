@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { v4 as uuid } from "uuid";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { saveObject } from "../lib/photoshootWorker";
+import { saveObject, readObject } from "../lib/photoshootWorker";
 import { runBundleOrder, sweepExpiredBundles } from "../lib/bundleshootWorker";
 import { appLink } from "../lib/freeSampleWorker";
 import { notifyOwner } from "../lib/notify";
@@ -75,6 +75,7 @@ function ensureTable(): Promise<void> {
     .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS client_name TEXT NOT NULL DEFAULT ''`))
     .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS bundle TEXT NOT NULL DEFAULT ''`))
     .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS room_key TEXT NOT NULL DEFAULT ''`))
+    .then(() => db.execute(sql`ALTER TABLE bundleshoot_orders ADD COLUMN IF NOT EXISTS group_slug TEXT NOT NULL DEFAULT ''`))
     .then(() => undefined);
   ready = p;
   p.catch(() => {
@@ -285,7 +286,24 @@ router.get("/bundleshoot/view/:slug", async (req: Request, res: Response) => {
     const r = (await db.execute(sql`SELECT name, bundle, status, images, expires_at FROM bundleshoot_orders WHERE slug = ${str(req.params.slug, 60).toLowerCase()}`)).rows[0] as
       | { name: string; bundle: string; status: string; images: unknown[]; expires_at: string | null }
       | undefined;
-    if (!r) { res.status(404).json({ error: "Not found" }); return; }
+    if (!r) {
+      // One private page that holds several of one person's bundles (Xmas 1, 2 and 3 together).
+      const g = (await db.execute(sql`SELECT name, bundle, status, images, expires_at FROM bundleshoot_orders WHERE group_slug = ${str(req.params.slug, 60).toLowerCase()} ORDER BY bundle`)).rows as unknown as { name: string; bundle: string; status: string; images: { n: number; label: string; url: string }[]; expires_at: string | null }[];
+      if (!g.length) { res.status(404).json({ error: "Not found" }); return; }
+      const gone = g.every((x) => x.status === "expired" || (!!x.expires_at && new Date(x.expires_at).getTime() < Date.now()));
+      const allReady = g.every((x) => x.status === "ready");
+      const exp = g.map((x) => x.expires_at).filter(Boolean).sort()[0] ?? null;
+      res.json({
+        name: g[0].name,
+        bundle: g.map((x) => bundleByKey(x.bundle)?.label ?? x.bundle).join(", "),
+        expired: gone,
+        ready: allReady && !gone,
+        images: [],
+        expiresAt: exp,
+        shoots: gone ? [] : g.map((x) => ({ key: x.bundle, label: bundleByKey(x.bundle)?.label ?? x.bundle, ready: x.status === "ready", images: x.images ?? [] })),
+      });
+      return;
+    }
     const expired = r.status === "expired" || (!!r.expires_at && new Date(r.expires_at).getTime() < Date.now());
     if (expired) { res.json({ name: r.name, bundle: bundleByKey(r.bundle)?.label ?? "", expired: true, ready: false, images: [] }); return; }
     const ok = r.status === "ready";
@@ -306,9 +324,11 @@ router.get("/bundleshoot/og/:file", async (req: Request, res: Response) => {
     } else if (slug !== "photobundles") {
       if (!/^[a-z0-9]+snaps$/.test(slug)) { res.status(404).end(); return; }
       await ensureTable();
-      const r = (await db.execute(sql`SELECT name, bundle FROM bundleshoot_orders WHERE slug = ${slug}`)).rows[0] as { name: string; bundle: string } | undefined;
+      let r = (await db.execute(sql`SELECT name, bundle FROM bundleshoot_orders WHERE slug = ${slug}`)).rows[0] as { name: string; bundle: string } | undefined;
+      let grouped = false;
+      if (!r) { r = (await db.execute(sql`SELECT name, bundle FROM bundleshoot_orders WHERE group_slug = ${slug} LIMIT 1`)).rows[0] as { name: string; bundle: string } | undefined; grouped = !!r; }
       first = firstOf(r?.name || "", slug) || "Your";
-      bundleLabel = bundleByKey(r?.bundle || "")?.label || "";
+      bundleLabel = grouped ? "Xmas 1, 2 and 3" : bundleByKey(r?.bundle || "")?.label || "";
     }
     const jpg = await renderBundleOg(first, bundleLabel);
     res.set("Content-Type", "image/jpeg").set("Cache-Control", "public, max-age=86400").send(jpg);
@@ -410,6 +430,36 @@ router.delete("/bundleshoot/orders/:id/images/:n", requireAuth, async (req: Requ
   const n = Number(req.params.n);
   await db.execute(sql`UPDATE bundleshoot_orders SET images = COALESCE((SELECT jsonb_agg(e) FROM jsonb_array_elements(images) e WHERE (e->>'n')::int <> ${n}), '[]'::jsonb), updated_at = now() WHERE id = ${str(req.params.id, 60)}`);
   res.json({ ok: true });
+});
+
+// ONE PRIVATE PAGE FOR XMAS 1, 2 AND 3. Takes someone's existing Christmas shoot (the selfie, name, contact and colour from /<name>xmas),
+// makes one free bundle order each for Xmas 1, 2 and 3, gives them all one page at /<name>xmas123snaps, and makes the images one bundle at a time.
+router.post("/bundleshoot/orders/xmas-trio", requireAuth, async (req: Request, res: Response) => {
+  try {
+    await ensureTable();
+    const fromSlug = str(req.body?.fromSlug, 60).toLowerCase();
+    const src = (await db.execute(sql`SELECT name, email, phone, colour, selfie_key FROM xmasshoot_orders WHERE slug = ${fromSlug}`)).rows[0] as
+      | { name: string; email: string; phone: string; colour: string; selfie_key: string }
+      | undefined;
+    if (!src || !src.selfie_key) { res.status(404).json({ error: "I could not find that Christmas shoot, or its selfie has been deleted" }); return; }
+    const first = src.name.trim().split(/\s+/)[0].toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "").slice(0, 20) || "guest";
+    const groupSlug = `${first}xmas123snaps`;
+    if ((await db.execute(sql`SELECT 1 FROM bundleshoot_orders WHERE group_slug = ${groupSlug}`)).rows.length) { res.status(409).json({ error: "That page already exists", link: appLink(`/${groupSlug}`) }); return; }
+    const selfie = await readObject(src.selfie_key);
+    const ids: string[] = [];
+    for (const bundleKey of ["xmas1", "xmas2", "xmas3"]) {
+      const id = uuid();
+      const selfieKey = await saveObject(selfie, "image/jpeg", "selfie");
+      const slug = await makeSlug(src.name);
+      await db.execute(sql`INSERT INTO bundleshoot_orders (id, token, slug, name, email, phone, bundle, colour, code, amount_pence, pay_state, selfie_key, status, group_slug)
+        VALUES (${id}, ${randomBytes(12).toString("hex")}, ${slug}, ${src.name}, ${src.email}, ${src.phone}, ${bundleKey}, ${src.colour || ""}, 'GIFT', 0, 'free', ${selfieKey}, 'working', ${groupSlug})`);
+      ids.push(id);
+    }
+    void (async () => { for (const id of ids) await runBundleOrder(id); })();
+    res.json({ ok: true, groupSlug, link: appLink(`/${groupSlug}`) });
+  } catch {
+    res.status(500).json({ error: "Something went wrong, please try again" });
+  }
 });
 
 export default router;
