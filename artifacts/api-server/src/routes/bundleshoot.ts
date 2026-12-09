@@ -328,7 +328,7 @@ router.get("/bundleshoot/og/:file", async (req: Request, res: Response) => {
       let grouped = false;
       if (!r) { r = (await db.execute(sql`SELECT name, bundle FROM bundleshoot_orders WHERE group_slug = ${slug} LIMIT 1`)).rows[0] as { name: string; bundle: string } | undefined; grouped = !!r; }
       first = firstOf(r?.name || "", slug) || "Your";
-      bundleLabel = grouped ? "Xmas 1, 2 and 3" : bundleByKey(r?.bundle || "")?.label || "";
+      bundleLabel = grouped ? "Xmas Shoots" : bundleByKey(r?.bundle || "")?.label || "";
     }
     const jpg = await renderBundleOg(first, bundleLabel);
     res.set("Content-Type", "image/jpeg").set("Cache-Control", "public, max-age=86400").send(jpg);
