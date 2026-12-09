@@ -55,6 +55,7 @@ type Flag = { severity: "high" | "medium"; category: string; matched: string; pe
 
 type AuditRow = {
   id: number;
+  brand?: string;
   handle: string;
   display_name: string;
   followers: number;
@@ -463,7 +464,61 @@ WRITING RULES (non-negotiable)
 - Never mention any software, app, platform or tool of mine by name. Never mention the Graph API or how the numbers were gathered.
 - Consumer psychology of women over 35: warm, validating, a bit of humour, never shaming, never make them feel behind. No boring medical education.`;
 
-async function writeSales(row: { profile: Profile; score: number; breakdown: BreakdownItem[]; metrics: Record<string, any>; flags: Flag[] }, style: string, contactName: string, tag: string): Promise<string> {
+type SalesOpts = { brand?: string; wants?: string; area?: string };
+
+// Very Vanessa Media Group write-up: any industry, one house voice, signed by Vanessa as VVMG.
+async function writeVvSales(row: { profile: Profile; score: number; breakdown: BreakdownItem[]; metrics: Record<string, any>; flags: Flag[] }, contactName: string, opts: SalesOpts): Promise<string> {
+  const ranked = [...row.breakdown].sort((a, b) => b.score / b.max - a.score / a.max);
+  const best = row.metrics.formatStats?.[0];
+  const data = {
+    businessName: row.profile.name || row.profile.username,
+    handle: `@${row.profile.username}`,
+    contactFirstName: contactName || null,
+    area: opts.area || null,
+    whatTheyToldMeTheyWantFromSocials: opts.wants || null,
+    followers: row.profile.followers,
+    scoreOutOf100: row.score,
+    workingWell: ranked.slice(0, 2).map((b) => `${b.label}: ${b.note}`),
+    biggestGaps: ranked.slice(-3).reverse().map((b) => `${b.label}: ${b.note}`),
+    bestPerformingFormat: best ? `${best.format} (about ${best.avgEngagement} likes and comments a post)` : null,
+    postsPerWeek: row.metrics.postsPerWeek,
+    reelSharePercent: row.metrics.reelShare,
+    wordingFlags: [...new Set(row.flags.map((f) => f.category))],
+  };
+  const rules = COMPLIANCE_AND_WRITING_RULES.replace(/clinic owner/g, "business owner");
+  const instructions = `You are Vanessa Wormald, founder of Very Vanessa Media Group, a UK social media strategist and marketing specialist with 20 years in social media, experience of over 500 businesses across many industries, and a background in the compliance heavy medical sector. You are known for a real, honest approach and for helping businesses show their true personality online. You are writing a short, friendly free page audit for a business owner who was introduced to you by a trusted contact, Jill. You are sending it directly to them.
+
+VOICE: professional with humour and personality, caring and affable. Plain words, a wry aside or two, never shaming, never boring. Written for a business owner who is busy and a bit tired of being sold to.
+
+CONTENT RULES
+- Only use the facts in the data given. Never invent a post, a product, a review or a number.
+- Open warmly and personally, using ${contactName ? "their first name" : "the business name"}. Mention in a few words that Jill introduced us.
+- Mention the score once, as "X out of 100", framed kindly.
+- If whatTheyToldMeTheyWantFromSocials is given, speak to it directly in one short paragraph so they know I read what they wrote.
+- Section "What's already working": 2 short specific wins, genuinely encouraging.
+- Section "Where I'd start": the 3 biggest gaps as easy, doable wins. Make each feel fixable this week.
+- If wordingFlags is not empty, add a short gentle "Worth a tidy" paragraph saying a few captions use wording the ASA and CAP Code tend to look at, and that it is an easy fix. Refer to it generally. Never repeat a drug name.
+- Close with a warm stealth-sales invitation: I'd love to map out their next 30 days of content together, and they can simply reply to this message to book it in. It must feel like a friend's invitation, not a pitch. Never mention a website. Sign off "Vanessa x".
+- Around 250 to 350 words in total.
+${rules}
+
+OUTPUT: clean semantic HTML only (h2, p, strong, ul, li). No inline styles, no html/head/body wrapper, no markdown, no code fences, no preamble.`;
+
+  const response = await openai.responses.create({
+    model: "gpt-5.5",
+    reasoning: { effort: "low" },
+    instructions,
+    input: `Data for this audit:\n${JSON.stringify(data, null, 2)}\n\nWrite the audit now.`,
+    max_output_tokens: 2500,
+  });
+  let html = (response.output_text ?? "").trim();
+  html = html.replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  html = html.replace(/\s*[—–]\s*/g, ", ");
+  return html;
+}
+
+async function writeSales(row: { profile: Profile; score: number; breakdown: BreakdownItem[]; metrics: Record<string, any>; flags: Flag[] }, style: string, contactName: string, tag: string, opts: SalesOpts = {}): Promise<string> {
+  if (opts.brand === "vvmg") return writeVvSales(row, contactName, opts);
   const directive = STYLE_DIRECTIVES[style] || STYLE_DIRECTIVES.northern;
   const isClient = tag === "client";
   const ranked = [...row.breakdown].sort((a, b) => b.score / b.max - a.score / a.max);
@@ -543,12 +598,15 @@ OUTPUT: clean semantic HTML only (h2, p, strong, ul, li). No inline styles, no h
 const rowsOf = (r: unknown) => ((r as { rows?: any[] }).rows ?? []) as any[];
 
 const LIST_COLS = sql`id, handle, display_name, followers, score, tag, status, created_at`;
-const FULL_COLS = sql`id, handle, display_name, followers, score, tag, notes, style, contact_name, profile, breakdown, metrics, flags, posts, sales_html, status, error_message, created_at`;
+const FULL_COLS = sql`id, handle, display_name, followers, score, tag, notes, style, contact_name, profile, breakdown, metrics, flags, posts, sales_html, status, error_message, brand, created_at`;
 
 // GET /api/ig-audit  -> history list (running/failed ones are only visible by opening them directly, while being polled)
-router.get("/ig-audit", async (_req, res) => {
+const brandOf = (req: Request) => (String(req.query?.brand || "") === "vvmg" ? "vvmg" : "sms");
+
+router.get("/ig-audit", async (req, res) => {
   try {
-    const result = await db.execute(sql`SELECT ${LIST_COLS} FROM ig_audits WHERE status = 'ready' ORDER BY created_at DESC LIMIT 300`);
+    const brand = brandOf(req);
+    const result = await db.execute(sql`SELECT ${LIST_COLS} FROM ig_audits WHERE status = 'ready' AND brand = ${brand} ORDER BY created_at DESC LIMIT 300`);
     res.json({ audits: rowsOf(result) });
   } catch (err) {
     logger.error({ err }, "Failed to list ig audits");
@@ -557,11 +615,12 @@ router.get("/ig-audit", async (_req, res) => {
 });
 
 // GET /api/ig-audit/insights -> what's working and what isn't across every audit saved
-router.get("/ig-audit/insights", async (_req, res) => {
+router.get("/ig-audit/insights", async (req, res) => {
   try {
+    const brand = brandOf(req);
     const result = await db.execute(sql`
       SELECT DISTINCT ON (handle) handle, score, breakdown, metrics, created_at
-      FROM ig_audits WHERE status = 'ready' ORDER BY handle, created_at DESC
+      FROM ig_audits WHERE status = 'ready' AND brand = ${brand} ORDER BY handle, created_at DESC
     `);
     const latest = rowsOf(result);
     if (!latest.length) return res.json({ accounts: 0 });
@@ -657,21 +716,23 @@ router.post("/ig-audit/run", async (req, res) => {
     const style = String(req.body?.style || "northern");
     const contactName = String(req.body?.contactName || "").trim().slice(0, 60);
     const tag = ["prospect", "client", "won", "lost"].includes(req.body?.tag) ? req.body.tag : "prospect";
+    const brand = req.body?.brand === "vvmg" ? "vvmg" : "sms";
+    const opts: SalesOpts = { brand, wants: String(req.body?.wants || "").slice(0, 1000), area: String(req.body?.area || "").slice(0, 100) };
 
     if (!/^[a-z0-9._]{1,30}$/.test(handle)) {
       return res.status(400).json({ error: "That doesn't look like an Instagram handle. Try it without spaces, like clinicname_aesthetics." });
     }
 
     const placeholder = await db.execute(sql`
-      INSERT INTO ig_audits (handle, display_name, tag, style, contact_name, status)
-      VALUES (${handle}, ${handle}, ${tag}, ${style}, ${contactName}, 'running')
+      INSERT INTO ig_audits (handle, display_name, tag, style, contact_name, status, brand)
+      VALUES (${handle}, ${handle}, ${tag}, ${style}, ${contactName}, 'running', ${brand})
       RETURNING ${FULL_COLS}
     `);
     const row = rowsOf(placeholder)[0];
     res.json(row);
 
     // Fire and forget: the response above has already gone out, this carries on after.
-    runAuditJob(row.id, handle, style, contactName, tag).catch((err) => {
+    runAuditJob(row.id, handle, style, contactName, tag, opts).catch((err) => {
       logger.error({ err, handle }, "ig-audit: background job crashed");
     });
   } catch (err: any) {
@@ -681,14 +742,14 @@ router.post("/ig-audit/run", async (req, res) => {
   }
 });
 
-async function runAuditJob(id: number, handle: string, style: string, contactName: string, tag: string): Promise<void> {
+async function runAuditJob(id: number, handle: string, style: string, contactName: string, tag: string, opts: SalesOpts = {}): Promise<void> {
   try {
     const { profile, media } = await fetchInstagram(handle);
     const { score, breakdown, metrics, flags } = analyse(profile, media);
 
     let salesHtml = "";
     try {
-      salesHtml = await writeSales({ profile, score, breakdown, metrics, flags }, style, contactName, tag);
+      salesHtml = await writeSales({ profile, score, breakdown, metrics, flags }, style, contactName, tag, opts);
     } catch (err) {
       logger.error({ err, handle }, "ig-audit: sales write-up failed, saving audit without it");
     }
@@ -726,7 +787,8 @@ router.post("/ig-audit/:id/sales", async (req, res) => {
       { profile: row.profile, score: row.score, breakdown: row.breakdown, metrics: row.metrics, flags: row.flags },
       style,
       contactName || row.contact_name,
-      tag
+      tag,
+      { brand: row.brand }
     );
     if (!html) return res.status(502).json({ error: "The write up didn't come back properly, try again" });
     await db.execute(sql`UPDATE ig_audits SET sales_html = ${html}, style = ${style}, contact_name = ${contactName || row.contact_name}, tag = ${tag} WHERE id = ${id}`);
@@ -795,6 +857,120 @@ router.post("/ig-audit/manual", async (req, res) => {
   } catch (err: any) {
     logger.error({ err }, "Failed to save manual ig audit");
     res.status(500).json({ error: err?.message || "Failed to save that audit." });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// VVMG free audit queue
+// People Jill introduces fill in the public form at /vvaudit. The request sits in a queue on the
+// AUDITS section of Very Vanessa (business nine) until Vanessa runs it with the VVMG audit tool.
+// ---------------------------------------------------------------------------
+const vvRecent = new Map<string, number[]>();
+
+// POST /api/vv-audit-requests  (public, no password: it only ever adds a row to the queue)
+router.post("/vv-audit-requests", async (req, res) => {
+  try {
+    if (String(req.body?.website || "").trim()) return res.json({ success: true }); // honeypot, bots fill this in
+    const ip = String(req.headers["x-forwarded-for"] || req.ip || "").split(",")[0].trim();
+    const now = Date.now();
+    const hits = (vvRecent.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+    if (hits.length >= 5) return res.status(429).json({ error: "That's a few in a row. Give it a little while and try again." });
+    vvRecent.set(ip, [...hits, now]);
+
+    const name = String(req.body?.name || "").trim().slice(0, 120);
+    const area = String(req.body?.area || "").trim().slice(0, 120);
+    const handleRaw = String(req.body?.instagram || "").trim().slice(0, 200);
+    const insta = handleRaw ? cleanHandle(handleRaw) : "";
+    const facebook = String(req.body?.facebook || "").trim().slice(0, 300);
+    const wants = String(req.body?.wants || "").trim().slice(0, 1500);
+    const contact = String(req.body?.contact || "").trim().slice(0, 200);
+    if (!name || !area || !wants) return res.status(400).json({ error: "Please fill in your name, your area and what you would like from your socials." });
+    if (!insta && !facebook) return res.status(400).json({ error: "Pop in your Instagram handle, your Facebook page, or both." });
+    if (insta && !/^[a-z0-9._]{1,30}$/.test(insta)) return res.status(400).json({ error: "That Instagram handle doesn't look right. Try it without spaces, like yourbusiness." });
+
+    await db.execute(sql`
+      INSERT INTO vv_audit_requests (name, area, insta_handle, facebook_page, wants, contact)
+      VALUES (${name}, ${area}, ${insta}, ${facebook}, ${wants}, ${contact})
+    `);
+    res.json({ success: true });
+  } catch (err) {
+    logger.error({ err }, "Failed to save vv audit request");
+    res.status(500).json({ error: "Something went wrong saving that. Please try again." });
+  }
+});
+
+// GET /api/vv-audit-requests  (Vanessa only)
+router.get("/vv-audit-requests", requireAuth, async (_req, res) => {
+  try {
+    const result = await db.execute(sql`
+      SELECT id, name, area, insta_handle, facebook_page, wants, contact, source, status, audit_id, notes, created_at
+      FROM vv_audit_requests ORDER BY (status = 'queued') DESC, created_at DESC LIMIT 500
+    `);
+    res.json({ requests: rowsOf(result) });
+  } catch (err) {
+    logger.error({ err }, "Failed to list vv audit requests");
+    res.status(500).json({ error: "Failed to load the queue" });
+  }
+});
+
+// PATCH /api/vv-audit-requests/:id { status?, notes? }
+router.patch("/vv-audit-requests/:id", requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid id" });
+    const status = ["queued", "running", "done", "skipped"].includes(req.body?.status) ? req.body.status : null;
+    const notes = req.body?.notes !== undefined ? String(req.body.notes).slice(0, 3000) : null;
+    await db.execute(sql`UPDATE vv_audit_requests SET status = COALESCE(${status}, status), notes = COALESCE(${notes}, notes) WHERE id = ${id}`);
+    res.json({ success: true });
+  } catch (err) {
+    logger.error({ err }, "Failed to update vv audit request");
+    res.status(500).json({ error: "Failed to update" });
+  }
+});
+
+// DELETE /api/vv-audit-requests/:id
+router.delete("/vv-audit-requests/:id", requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid id" });
+    await db.execute(sql`DELETE FROM vv_audit_requests WHERE id = ${id}`);
+    res.json({ success: true });
+  } catch (err) {
+    logger.error({ err }, "Failed to delete vv audit request");
+    res.status(500).json({ error: "Failed to delete" });
+  }
+});
+
+// POST /api/vv-audit-requests/:id/run -> starts the VVMG audit for this request's Instagram handle
+router.post("/vv-audit-requests/:id/run", requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ error: "Invalid id" });
+    const found = rowsOf(await db.execute(sql`SELECT * FROM vv_audit_requests WHERE id = ${id}`))[0];
+    if (!found) return res.status(404).json({ error: "Request not found" });
+    const handle = cleanHandle(String(req.body?.handle || found.insta_handle || ""));
+    if (!/^[a-z0-9._]{1,30}$/.test(handle)) {
+      return res.status(400).json({ error: "No usable Instagram handle on this one. Add one in the box and run it again, or use the Facebook page by hand." });
+    }
+    const contactName = String(found.name || "").trim().split(/\s+/)[0].slice(0, 60);
+    const opts: SalesOpts = { brand: "vvmg", wants: found.wants, area: found.area };
+    const placeholder = await db.execute(sql`
+      INSERT INTO ig_audits (handle, display_name, tag, style, contact_name, status, brand)
+      VALUES (${handle}, ${handle}, 'prospect', 'professional', ${contactName}, 'running', 'vvmg')
+      RETURNING ${FULL_COLS}
+    `);
+    const row = rowsOf(placeholder)[0];
+    await db.execute(sql`UPDATE vv_audit_requests SET status = 'running', audit_id = ${row.id} WHERE id = ${id}`);
+    res.json(row);
+    runAuditJob(row.id, handle, "professional", contactName, "prospect", opts)
+      .then(async () => {
+        const after = rowsOf(await db.execute(sql`SELECT status FROM ig_audits WHERE id = ${row.id}`))[0];
+        await db.execute(sql`UPDATE vv_audit_requests SET status = ${after?.status === "ready" ? "done" : "queued"} WHERE id = ${id}`);
+      })
+      .catch((err) => logger.error({ err, handle }, "vv audit job crashed"));
+  } catch (err: any) {
+    logger.error({ err }, "Failed to start vv audit");
+    res.status(500).json({ error: err?.message || "Audit failed" });
   }
 });
 

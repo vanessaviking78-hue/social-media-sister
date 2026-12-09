@@ -36,6 +36,7 @@ export default function VeryVanessaHome() {
       <section className="max-w-5xl w-full mx-auto px-6 md:px-12 py-14 flex-1" style={{ fontFamily: "'Poppins', sans-serif" }}>
         <div className="flex gap-2">
           <span className="rounded-full px-6 py-2 text-sm font-semibold uppercase text-white" style={{ background: "#000", letterSpacing: "0.18em" }}>Tools</span>
+          <Link href="/vvaudits" className="rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black text-black hover:bg-black hover:text-white transition-colors" style={{ letterSpacing: "0.18em" }}>Audits</Link>
         </div>
         <p className="mt-6 text-black/55 text-sm">veryvanessamedia.co.uk</p>
       </section>

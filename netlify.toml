@@ -56,6 +56,10 @@
   function = "ten-free-og"
 
 [[edge_functions]]
+  path = "/vvaudit"
+  function = "vvaudit-og"
+
+[[edge_functions]]
   path = "/premiumfreebies"
   function = "premium-og"
 

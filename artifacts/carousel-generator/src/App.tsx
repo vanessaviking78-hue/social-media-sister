@@ -138,6 +138,8 @@ import LtbhHome from "@/pages/ltbh-home";
 import Ratm from "@/pages/ratm";
 import TailoredHome from "@/pages/trp-home";
 import VeryVanessaHome from "@/pages/vv-home";
+import VvAuditRequest from "@/pages/vv-audit-request";
+import VvAuditsPage from "@/pages/vv-audits";
 import TrpForm from "@/pages/trp-form";
 import LtbhPerson from "@/pages/ltbh-person";
 import ClientTreatments from "@/pages/client-treatments";
@@ -291,6 +293,7 @@ function ProtectedRouter() {
     <Switch>
       <Route path="/hub" component={Hub} />
       <Route path="/crmpage" component={CrmPage} />
+      <Route path="/vvaudits" component={VvAuditsPage} />
       <Route path="/suitscrm" component={SuitsCrmPage} />
       <Route path="/blackfriday26/stats" component={BlackFriday26Stats} />
       <Route path="/smskirsty/stats" component={SmsKirstyStats} />
@@ -577,6 +580,7 @@ function AppContent() {
   const isTailored = location.toLowerCase() === "/tailored";
   const isTailoredForm = location.toLowerCase() === "/tailoredform";
   const isVeryVanessa = location.toLowerCase() === "/veryvanessa";
+  const isVvAuditForm = location.toLowerCase() === "/vvaudit";
   const isLtbhPerson = location.startsWith("/ltbh_") && location.length > 6;
 
   if (isMetaOAuth) {
@@ -674,6 +678,9 @@ function AppContent() {
   }
   if (isVeryVanessa) {
     return <VeryVanessaHome />;
+  }
+  if (isVvAuditForm) {
+    return <VvAuditRequest />;
   }
   if (isTailoredForm) {
     return <TrpForm />;

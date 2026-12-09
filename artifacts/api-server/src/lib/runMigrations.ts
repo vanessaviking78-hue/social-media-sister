@@ -513,6 +513,25 @@ async function createIgAuditsTable(): Promise<void> {
   // Lets the run endpoint reply immediately instead of holding the connection open, which was timing out through the Netlify proxy on slower scrapes.
   await db.execute(sql`ALTER TABLE ig_audits ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ready'`);
   await db.execute(sql`ALTER TABLE ig_audits ADD COLUMN IF NOT EXISTS error_message TEXT NOT NULL DEFAULT ''`);
+  // brand: 'sms' for Social Media Sister audits, 'vvmg' for Very Vanessa Media Group audits (kept apart in History and insights).
+  await db.execute(sql`ALTER TABLE ig_audits ADD COLUMN IF NOT EXISTS brand TEXT NOT NULL DEFAULT 'sms'`);
+  // The VVMG free audit queue: people Jill introduces fill in the public form at /vvaudit and land here waiting to be run.
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS vv_audit_requests (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL DEFAULT '',
+      area TEXT NOT NULL DEFAULT '',
+      insta_handle TEXT NOT NULL DEFAULT '',
+      facebook_page TEXT NOT NULL DEFAULT '',
+      wants TEXT NOT NULL DEFAULT '',
+      contact TEXT NOT NULL DEFAULT '',
+      source TEXT NOT NULL DEFAULT 'jill',
+      status TEXT NOT NULL DEFAULT 'queued',
+      audit_id INTEGER,
+      notes TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
 }
 
 async function createClientNewsTable(): Promise<void> {
