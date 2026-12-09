@@ -4,6 +4,7 @@ import { clientPresetsTable } from "@workspace/db/schema";
 import { isNotNull, and, sql } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { logger } from "../lib/logger";
+import { notifyOwner } from "../lib/notify";
 import { clientProfileContext } from "./client-profiles";
 
 const router: IRouter = Router();
@@ -893,6 +894,24 @@ router.post("/vv-audit-requests", async (req, res) => {
       VALUES (${name}, ${area}, ${insta}, ${facebook}, ${wants}, ${contact})
     `);
     res.json({ success: true });
+
+    // Tell Vanessa straight away, after the reply has gone so a slow mail server never holds the visitor up.
+    notifyOwner(
+      `New free audit request: ${name}, ${area}`,
+      [
+        `${name} has asked for a free VVMG audit.`,
+        "",
+        `Area: ${area}`,
+        `Instagram: ${insta ? "@" + insta : "not given"}`,
+        `Facebook: ${facebook || "not given"}`,
+        `Best contact: ${contact || "not given"}`,
+        "",
+        "What they want from their socials:",
+        wants,
+        "",
+        "It is waiting in the AUDITS queue on Very Vanessa.",
+      ].join("\n")
+    ).catch((err) => logger.warn({ err }, "vv audit request notification email failed"));
   } catch (err) {
     logger.error({ err }, "Failed to save vv audit request");
     res.status(500).json({ error: "Something went wrong saving that. Please try again." });
