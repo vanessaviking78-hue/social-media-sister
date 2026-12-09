@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { waNumber } from "./chase";
 
 // cybersuite.com/client-chat : every message and request your clients send from their portal, saved in one place.
 // Pick a clinic to read the conversation and reply, or open the Requests list to see everything still to do.
@@ -38,6 +39,18 @@ export default function ClientChatPage() {
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const [numbers, setNumbers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch(`${BASE}/api/client-whatsapp`, { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : { numbers: [] }))
+      .then((d: { numbers: { clientName: string; phone: string }[] }) => {
+        const m: Record<string, string> = {};
+        for (const n of d.numbers || []) m[n.clientName.toLowerCase()] = n.phone;
+        setNumbers(m);
+      })
+      .catch(() => { /* the button just stays hidden */ });
+  }, []);
 
   const loadLists = useCallback(async () => {
     try {
@@ -175,7 +188,14 @@ export default function ClientChatPage() {
 
       {open && (
         <>
-          <h2 style={{ margin: "0 0 10px", fontWeight: 900 }}>{open.name}</h2>
+          <h2 style={{ margin: "0 0 10px", fontWeight: 900, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            {open.name}
+            {waNumber(numbers[open.name.toLowerCase()] || "").length >= 11 ? (
+              <a href={`https://wa.me/${waNumber(numbers[open.name.toLowerCase()])}`} target="_blank" rel="noopener noreferrer" style={{ background: "#000", color: "#fff", borderRadius: 999, padding: "6px 14px", fontSize: 13, fontWeight: 800, textDecoration: "none" }}>WhatsApp chat</a>
+            ) : (
+              <Link href="/chase" style={{ border: "2px solid #000", color: "#000", borderRadius: 999, padding: "4px 12px", fontSize: 13, fontWeight: 800, textDecoration: "none" }}>Add WhatsApp number</Link>
+            )}
+          </h2>
           <div className="conv">
             {messages.length === 0 && <div className="empty">No messages yet.</div>}
             {messages.map((m) => (
