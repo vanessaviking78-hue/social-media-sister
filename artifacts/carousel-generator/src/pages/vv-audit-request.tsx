@@ -44,9 +44,12 @@ export default function VvAuditRequest() {
 
   return (
     <div className="min-h-screen bg-white text-black flex flex-col" style={{ fontFamily: "'Poppins', sans-serif" }}>
-      <header className="px-6 md:px-12 py-6 flex items-center justify-between border-b border-black/10">
-        <span className="uppercase text-black" style={{ fontFamily: "'Anton', 'Impact', sans-serif", fontSize: 22, letterSpacing: "0.04em" }}>Very Vanessa</span>
-        <span className="text-[11px] font-semibold uppercase text-black/60" style={{ letterSpacing: "0.32em" }}>Media Group</span>
+      <header className="px-6 md:px-12 py-5 flex items-center justify-between border-b border-black/10">
+        <img src={`${BASE}/vv-logo.png`} alt="Very Vanessa Media Group Ltd" className="h-10 md:h-14 w-auto" />
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] md:text-[11px] font-semibold uppercase text-black/60" style={{ letterSpacing: "0.22em" }}>Powered by</span>
+          <img src={`${BASE}/tcs-logo-new.png`} alt="The Cyber Suite" className="h-10 w-10 md:h-12 md:w-12 rounded-full object-cover" />
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-2xl mx-auto px-6 md:px-8 py-12 md:py-16">
