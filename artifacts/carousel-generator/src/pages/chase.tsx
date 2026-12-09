@@ -86,6 +86,7 @@ export default function ChasePage() {
   const [waBusy, setWaBusy] = useState(false);
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
+  const [own, setOwn] = useState("");
 
   useEffect(() => { document.title = "Chase"; }, []);
 
@@ -257,6 +258,19 @@ export default function ChasePage() {
     }
   };
 
+  // Free chat: opens that client's WhatsApp. If I have typed a message above it is already in the box, otherwise the chat opens empty.
+  const chat = (name: string) => {
+    const s = saved[name.toLowerCase()] ?? { phone: "", firstName: "" };
+    const num = waNumber(s.phone);
+    if (num.length < 11) { setNote(`Add a mobile number for ${name} first.`); return; }
+    const hi = s.firstName.trim() ? `Hi ${s.firstName.trim()}` : "Hi";
+    const typed = own.trim();
+    const text = typed ? `${hi}, ${typed}\n\nThis message was sent from The Cyber Suite\u2122 system.` : "";
+    const url = `https://wa.me/${num}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+    window.open(url, "_blank");
+    setNote("");
+  };
+
   const field: React.CSSProperties = { border: "2px solid #000", borderRadius: 8, padding: "8px 10px", fontSize: 14, background: "#fff", color: "#000", minWidth: 0 };
 
   return (
@@ -273,6 +287,11 @@ export default function ChasePage() {
             <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount, e.g. £222" style={{ ...field, width: 160 }} />
             <input value={invoiceLink} onChange={(e) => setInvoiceLink(e.target.value)} placeholder="Invoice or payment link (optional)" style={{ ...field, flex: 1, minWidth: 220 }} />
           </div>
+        </div>
+
+        <div style={{ border: "2px solid #000", borderRadius: 12, padding: 14, marginBottom: 18 }}>
+          <div style={{ fontWeight: 900, color: PINK, marginBottom: 6 }}>Chat to a client</div>
+          <textarea value={own} onChange={(e) => setOwn(e.target.value)} rows={3} placeholder="Type anything you want to say (optional). Then press WhatsApp chat on a client. Leave it empty to just open their chat." style={{ ...field, width: "100%" }} />
         </div>
 
         {wa && (
@@ -440,6 +459,12 @@ export default function ChasePage() {
                   )}
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                  <button
+                    onClick={() => chat(p.name)}
+                    style={{ border: `2px solid ${ok ? "#000" : "#bbb"}`, background: ok ? "#000" : "#f2f2f2", color: ok ? "#fff" : "#777", borderRadius: 999, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" }}
+                  >
+                    WhatsApp chat
+                  </button>
                   {ASKS.map((a) => (
                     <button
                       key={a.id}
