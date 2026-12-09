@@ -138,7 +138,7 @@ export function buildPrompt(scenario: AiScenario, scrubColor?: string, outfitSty
     aspectRatio === "3:4" ? "a 3:4 portrait orientation" :
     "a square 1:1 format";
   if (!/strict face lock/i.test(prompt)) prompt += ` ${FACE_LOCK}`;
-  prompt += ` Compose the image in ${ratioDescription}.`;
+  prompt += ` ${STUDIO_REALISM} Compose the image in ${ratioDescription}.`;
   return prompt;
 }
 
@@ -195,6 +195,8 @@ export function buildCustomPrompt(cfg: CustomPortraitConfig): string {
 Maintain the person's exact facial features, skin tone, hair colour, and likeness from the reference photo with complete accuracy. Do not alter, slim, retouch, or beautify the face in any way. Natural, unretouched-looking skin. No medical equipment, syringes, needles, or clinical devices in frame unless they are a natural part of the chosen background. No branded products visible. Make no medical claims in imagery. Professional, warm, approachable expression.
 
 ${FACE_LOCK}
+
+${STUDIO_REALISM}
 
 Compose the image in ${ratioDescription}.`.trim();
 }
@@ -2766,6 +2768,9 @@ const DEFAULT_CASUAL_OUTFIT = "a fitted black t-shirt";
 // Added to every prompt that works from a reference photo so the face always matches the person.
 export const FACE_LOCK = "Hyper-realistic, true to life photograph with natural unretouched skin texture and visible pores, no airbrushing or beauty filter. Strict face lock: the face, features and expression must match the uploaded reference photo exactly.";
 
+// Appended to every AI Photo Studio prompt in every section, so every image is hyper realistic and reads as a real photograph.
+export const STUDIO_REALISM = "Hyper-realistic. This must look like a real photograph taken by a working photographer on a real camera, not an AI image. Use the reference photo as the exact reference for the face: do not beautify, smooth, slim, rejuvenate or retouch, and keep visible pores, fine lines, uneven skin tone, flyaway hair and slight asymmetry. Natural sensor or film grain, believable depth of field, light that comes from real sources in the scene, slightly imperfect focus and exposure, realistic fabric creases, hands with the correct number of fingers. No glossy plastic or waxy skin, no airbrushed finish, no HDR look, no heavy cinematic grading, no perfect symmetry, no CGI or illustration look, no text or watermark unless the scene asks for it.";
+
 export function buildPhotoStudioPrompt(preset: PhotoStudioPreset, colour?: string, aspectRatio = "3:4", vars?: { xmasColour?: string; colour?: string; name?: string; skills?: string; knownAs?: string; hairColour?: string; number?: string; numberColour?: string; word?: string; wordColour?: string; outfit?: string; detail?: string; detail?: string; studioColour?: string; scrubColour?: string; customText?: string; monochrome?: boolean; month?: string; mixStyle?: string; scrubs?: string }): string {
   let prompt = preset.promptTemplate;
   if (preset.defaultDetail) prompt = prompt.replace(/\[DETAIL\]/g, vars?.detail?.trim() || preset.defaultDetail);
@@ -2829,7 +2834,7 @@ export function buildPhotoStudioPrompt(preset: PhotoStudioPreset, colour?: strin
     ? `\n\nRender the entire finished image in monochrome black and white. Rich greyscale tones, proper contrast and shadow detail, no colour anywhere in the image at all, including skin, outfit and background.`
     : "";
   const faceLock = /strict face lock/i.test(prompt) ? "" : `\n\n${FACE_LOCK}`;
-  return `${prompt}${faceLock}\n\nCompose the image in ${ratioDescription}.${outfitEmphasis}${colourEmphasis}${bgEmphasis}${monoEmphasis}\n\n${PHOTO_STUDIO_NEGATIVE}`;
+  return `${prompt}${faceLock}\n\n${STUDIO_REALISM}\n\nCompose the image in ${ratioDescription}.${outfitEmphasis}${colourEmphasis}${bgEmphasis}${monoEmphasis}\n\n${PHOTO_STUDIO_NEGATIVE}`;
 }
 
 // Pure text-to-image generation with no reference photo at all — used by the
@@ -2842,7 +2847,7 @@ export function buildTextOnlyPrompt(customText: string, aspectRatio = "3:4"): st
     aspectRatio === "9:16" ? "a vertical 9:16 portrait orientation (tall and narrow)" :
     aspectRatio === "3:4" ? "a 3:4 portrait orientation" :
     "a square 1:1 format";
-  return `${customText.trim()}\n\nPhotorealistic, professionally photographed, natural lighting and depth of field, true-to-life textures and detail, not CGI or illustrated.\n\nCompose the image in ${ratioDescription}.\n\n${PHOTO_STUDIO_NEGATIVE}`;
+  return `${customText.trim()}\n\nPhotorealistic, professionally photographed, natural lighting and depth of field, true-to-life textures and detail, not CGI or illustrated.\n\n${STUDIO_REALISM.replace(/ Use the reference photo as the exact reference for the face: do not beautify, smooth, slim, rejuvenate or retouch, and keep/, " Keep")}\n\nCompose the image in ${ratioDescription}.\n\n${PHOTO_STUDIO_NEGATIVE}`;
 }
 
 export function buildCustomTextWithPhotoPrompt(customText: string, aspectRatio = "3:4"): string {
@@ -2857,6 +2862,8 @@ export function buildCustomTextWithPhotoPrompt(customText: string, aspectRatio =
 ${/strict face lock/i.test(customText) ? "" : FACE_LOCK + "\n\n"}Maintain their exact facial features, skin tone, body shape, and likeness from the reference photo. Must look physically believable and naturally photographed, not CGI or illustrated, natural imperfections, realistic depth, tactile textures, subtle sensor grain, true to life reflections and lighting.
 
 Photorealistic, professionally photographed, natural lighting and depth of field, true-to-life textures and detail, not CGI or illustrated.
+
+${STUDIO_REALISM}
 
 Compose the image in ${ratioDescription}.
 
