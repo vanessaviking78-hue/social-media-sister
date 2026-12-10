@@ -36,7 +36,7 @@ button.pri:hover{color:#fff;opacity:.9}
 </style>
 <div class="wrap">
   <h1>Meeting with <span>Jill</span></h1>
-  <p class="sub">Tick as we go and add details under each point. Notes save in this browser.</p>
+  <p class="sub">Tick as we go and add details under each point. Notes are shared, so you both see changes within a few seconds.</p>
   <div class="bar">
     <div class="prog"><i id="pbar"></i></div><span class="count" id="pcount"></span>
     <button id="copyall" class="pri">Copy summary</button>
@@ -88,48 +88,65 @@ var SECTIONS=[
 ["Her list of first businesses",""],
 ["A shared way to log every conversation","So nothing slips."]]}
 ];
-var KEY="jill-meeting-v1-tcs",S={};
-try{S=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){S={}}
-var stored=true;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){stored=false;document.getElementById("note").textContent="Saving is switched off in this browser, so use Copy summary before you leave."}}
-function st(id){return S[id]||(S[id]={done:false,note:""})}
-function allItems(){var out=[];SECTIONS.forEach(function(sec){sec.items.forEach(function(it,i){out.push({sec:sec,id:sec.id+"-"+i,t:it[0],d:it[1]})});((S["extra-"+sec.id])||[]).forEach(function(x,i){out.push({sec:sec,id:sec.id+"-x"+i,t:x,d:"",extra:true,xi:i})})});return out}
-function progress(){var a=allItems(),n=a.filter(function(x){return st(x.id).done}).length;document.getElementById("pbar").style.width=a.length?(100*n/a.length)+"%":"0";document.getElementById("pcount").textContent=n+" of "+a.length+" done"}
+var KEY="jill-meeting-shared-v1",API="/api/jill-meeting?key=jill101226",PK="jill101226";
+var S={items:{},extras:{}};
+try{var c=JSON.parse(localStorage.getItem(KEY)||"null");if(c&&c.items)S=c}catch(e){}
+var dirty=false,pushT=null,statusEl=document.getElementById("note");
+function setStatus(m){statusEl.textContent=m}
+function cache(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function it(id){return S.items[id]||(S.items[id]={done:false,note:"",ts:0})}
+function touch(id){var r=it(id);r.ts=Date.now();dirty=true;cache();schedulePush()}
+function mergeBag(a,b){for(var k in b){if(!a[k]||(b[k].ts||0)>=(a[k].ts||0))a[k]=b[k]}}
+function schedulePush(){setStatus("Saving...");clearTimeout(pushT);pushT=setTimeout(push,500)}
+function push(){
+fetch("/api/jill-meeting",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:PK,items:S.items,extras:S.extras})})
+.then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(m){dirty=false;mergeBag(S.items,m.items||{});mergeBag(S.extras,m.extras||{});cache();setStatus("Shared with Jill, saved "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));if(!busy())render()})
+.catch(function(){setStatus("Could not reach the server, your changes are kept here and will retry.");pushT=setTimeout(push,5000)})}
+function busy(){var a=document.activeElement;return a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&a.type==="text"))}
+function pull(){
+if(dirty||busy())return;
+fetch(API,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(m){
+var before=JSON.stringify(S);mergeBag(S.items,m.items||{});mergeBag(S.extras,m.extras||{});
+if(JSON.stringify(S)!==before){cache();if(!busy())render()}
+if(!dirty)setStatus("Shared with Jill, live")}).catch(function(){setStatus("Offline, showing the last saved copy.")})}
+function visibleExtras(sec){var o=[];for(var k in S.extras){var e=S.extras[k];if(e.sec===sec&&!e.deleted)o.push({id:k,t:e.t,ts:e.ts||0})}o.sort(function(a,b){return a.ts-b.ts});return o}
+function allItems(){var out=[];SECTIONS.forEach(function(sec){sec.items.forEach(function(x,i){out.push({sec:sec,id:sec.id+"-"+i,t:x[0],d:x[1]})});visibleExtras(sec.id).forEach(function(e){out.push({sec:sec,id:e.id,t:e.t,d:"",extra:true})})});return out}
+function progress(){var a=allItems(),n=a.filter(function(x){return it(x.id).done}).length;document.getElementById("pbar").style.width=a.length?(100*n/a.length)+"%":"0";document.getElementById("pcount").textContent=n+" of "+a.length+" done"}
 function render(){
 var root=document.getElementById("sections");root.innerHTML="";
 SECTIONS.forEach(function(sec){
 var box=document.createElement("div");box.className="sec";
 var h=document.createElement("h2");h.textContent=sec.title;box.appendChild(h);
 allItems().filter(function(x){return x.sec===sec}).forEach(function(x){
-var s=st(x.id),el=document.createElement("div");el.className="item"+(s.done?" done":"");
+var s=it(x.id),el=document.createElement("div");el.className="item"+(s.done?" done":"");
 var row=document.createElement("div");row.className="row";
-var cb=document.createElement("input");cb.type="checkbox";cb.checked=s.done;
-cb.onchange=function(){s.done=cb.checked;save();el.classList.toggle("done",s.done);progress()};
+var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!s.done;
+cb.onchange=function(){s.done=cb.checked;touch(x.id);el.classList.toggle("done",s.done);progress()};
 var tx=document.createElement("div");var t=document.createElement("div");t.className="t";t.textContent=x.t;tx.appendChild(t);
 if(x.d){var d=document.createElement("div");d.className="d";d.textContent=x.d;tx.appendChild(d)}
 row.appendChild(cb);row.appendChild(tx);
-if(x.extra){var rm=document.createElement("button");rm.className="x";rm.textContent="×";rm.title="Remove";rm.onclick=function(){S["extra-"+sec.id].splice(x.xi,1);delete S[x.id];save();render()};row.appendChild(rm)}
+if(x.extra){var rm=document.createElement("button");rm.className="x";rm.textContent="×";rm.title="Remove";rm.onclick=function(){S.extras[x.id].deleted=true;S.extras[x.id].ts=Date.now();dirty=true;cache();schedulePush();render()};row.appendChild(rm)}
 el.appendChild(row);
-var ta=document.createElement("textarea");ta.placeholder="Details, numbers, agreed actions";ta.value=s.note;
-ta.oninput=function(){s.note=ta.value;save()};el.appendChild(ta);
+var ta=document.createElement("textarea");ta.placeholder="Details, numbers, agreed actions";ta.value=s.note||"";
+ta.oninput=function(){s.note=ta.value;touch(x.id)};el.appendChild(ta);
 box.appendChild(el)});
 var add=document.createElement("div");add.className="add";
 var inp=document.createElement("input");inp.type="text";inp.placeholder="Add your own point";
 var btn=document.createElement("button");btn.textContent="Add";
-function go(){var v=inp.value.trim();if(!v)return;(S["extra-"+sec.id]=S["extra-"+sec.id]||[]).push(v);save();render()}
+function go(){var v=inp.value.trim();if(!v)return;var id="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.extras[id]={sec:sec.id,t:v,ts:Date.now()};dirty=true;cache();schedulePush();render()}
 btn.onclick=go;inp.onkeydown=function(e){if(e.key==="Enter")go()};
 add.appendChild(inp);add.appendChild(btn);box.appendChild(add);
 root.appendChild(box)});
 progress()}
 document.getElementById("copyall").onclick=function(){
 var lines=["Meeting with Jill"];
-SECTIONS.forEach(function(sec){lines.push("","## "+sec.title);allItems().filter(function(x){return x.sec===sec}).forEach(function(x){var s=st(x.id);lines.push((s.done?"[x] ":"[ ] ")+x.t+(s.note?"\n    "+s.note.replace(/\n/g,"\n    "):""))})});
+SECTIONS.forEach(function(sec){lines.push("","## "+sec.title);allItems().filter(function(x){return x.sec===sec}).forEach(function(x){var s=it(x.id);lines.push((s.done?"[x] ":"[ ] ")+x.t+(s.note?"\n    "+s.note.replace(/\n/g,"\n    "):""))})});
 var txt=lines.join("\n"),b=this;
 function ok(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy summary"},1500)}
-try{navigator.clipboard.writeText(txt).then(ok,function(){fb()})}catch(e){fb()}
-function fb(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(e){}document.body.removeChild(ta)}};
-document.getElementById("reset").onclick=function(){if(document.getElementById("reset").dataset.s==="1"){S={};save();render();this.textContent="Clear all";this.dataset.s=""}else{this.textContent="Tap again to clear";this.dataset.s="1";var b=this;setTimeout(function(){b.textContent="Clear all";b.dataset.s=""},2500)}};
-render();
+function fb(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(e){}document.body.removeChild(ta)}
+try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}};
+document.getElementById("reset").onclick=function(){var b=this;if(b.dataset.s==="1"){var now=Date.now();SECTIONS.forEach(function(sec){sec.items.forEach(function(x,i){S.items[sec.id+"-"+i]={done:false,note:"",ts:now}})});for(var k in S.extras){S.extras[k].deleted=true;S.extras[k].ts=now}for(var j in S.items){if(j.charAt(0)==="x")S.items[j]={done:false,note:"",ts:now}}dirty=true;cache();schedulePush();render();b.textContent="Clear all";b.dataset.s=""}else{b.textContent="Tap again to clear for both of us";b.dataset.s="1";setTimeout(function(){b.textContent="Clear all";b.dataset.s=""},3000)}};
+render();pull();setInterval(pull,4000);
 </script>
 </body>
 </html>

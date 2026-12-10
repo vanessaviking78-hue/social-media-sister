@@ -112,6 +112,7 @@ import reelCaptionsRouter from "./reel-captions";
 import backgroundBuilderRouter from "./background-builder";
 import highlightCoversRouter from "./highlight-covers";
 import veoRouter from "./veo";
+import jillMeetingRouter from "./jill-meeting";
 import googleAuthRouter from "./google-auth";
 import brainstormRouter from "./brainstorm";
 import contentTicklistRouter from "./content-ticklist";
@@ -326,5 +327,6 @@ router.use(clientQuestionRouter);
 router.use(clientChatRouter);
 router.use(yetToPostRouter);
 router.use(veoRouter);
+router.use(jillMeetingRouter);
 
 export default router;
