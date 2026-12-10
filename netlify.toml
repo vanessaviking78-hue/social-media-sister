@@ -25,6 +25,18 @@
   force = true
 
 [[redirects]]
+  from = "/jill101226"
+  to = "/html/jill101226/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/jill101226/"
+  to = "/html/jill101226/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/jillscripts"
   to = "/html/jillscripts/index.html"
   status = 200
