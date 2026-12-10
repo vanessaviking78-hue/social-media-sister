@@ -414,6 +414,15 @@ export const PREVIEWS: { id: string; paths: string[]; title: string; desc: strin
   "img": "/og/ltbh-form.png"
  },
  {
+  "id": "ltbh-home",
+  "paths": [
+   "/ltbh"
+  ],
+  "title": "Let There Be House To Do List",
+  "desc": "Everything on the list for the band, in one place.",
+  "img": "/og/ltbh-home.png"
+},
+ {
   "id": "bandmembers",
   "paths": [
    "/bandmembers"
