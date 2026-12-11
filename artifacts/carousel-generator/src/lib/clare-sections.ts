@@ -5,7 +5,7 @@
 // recommends anything for the sake of it. No prices, no promises, no medicine names.
 // Edit this list to add or rename posts. Each name is crossed out once it has been scheduled.
 
-export type ClareSectionId = `t-${string}` | `h-${string}` | "boosters" | "poly" | "peels" | "filler" | "fit" | "glp1" | "about" | "safety" | "xmas" | "newxmas" | "decembernew" | "xmasfeels" | "staticq" | "vouchers" | "feral" | "blackfriday";
+export type ClareSectionId = `t-${string}` | `h-${string}` | "boosters" | "poly" | "peels" | "filler" | "fit" | "glp1" | "about" | "safety" | "xmas" | "newxmas" | "decembernew" | "decfeb" | "xmasfeels" | "staticq" | "vouchers" | "feral" | "blackfriday";
 
 // word is the comment word on the last slide. Sections with no word close on a friendly engagement line.
 export const CLARE_SECTIONS: { id: ClareSectionId; label: string; word: string }[] = [
@@ -143,6 +143,11 @@ const dnBase: ClareSectionPost[] = DECEMBER_ROWS.map((r) => ({ id: `dnp-${r.id}`
 const dnNx: ClareSectionPost[] = NEWXMAS_ROWS.filter((r) => ["nx36", "nx38", "nx46"].includes(r.id)).map((r) => ({ id: `dnp-${r.id}`, group: "decembernew" as const, label: r.hook, brief: "", word: r.word, nx: r }));
 const dnXf: ClareSectionPost[] = XMASFEELS_ROWS.filter((r) => ["xf9", "xf11"].includes(r.id)).map((r) => ({ id: `dnp-${r.id}`, group: "decembernew" as const, label: r.line, brief: "", word: "", xf: r }));
 export const DECEMBERNEW_POSTS: ClareSectionPost[] = [...dnBase, ...dnNx, ...dnXf].map((t, i) => ({ ...t, label: `${i + 1}. ${t.label.length > 70 ? t.label.slice(0, 67) + "..." : t.label}` }));
+
+// DEC TO FEB: 38 ready written 5 slide carousels for Rebecca Webster Hairdressing, one for each posting day from 11 Dec to 14 Feb. Each one carries its planned date so scheduling opens on the right day.
+import { DECFEB_ROWS } from "./decfeb";
+export const DECFEB_SECTIONS: { id: ClareSectionId; label: string; word: string }[] = [{ id: "decfeb", label: "DEC TO FEB", word: "" }];
+export const DECFEB_POSTS: ClareSectionPost[] = DECFEB_ROWS.map((r, i) => ({ id: `dfp-${r.id}`, group: "decfeb" as const, label: `${i + 1}. ${r.day}: ${r.hook.length > 60 ? r.hook.slice(0, 57) + "..." : r.hook}`, brief: "", word: r.word, date: r.date, slot: 0, dn: r }));
 
 // XMAS FEELS: 40 emotive single image Christmas posts, her line on the picture word for word, caption already written.
 import { XMASFEELS_ROWS, type XmasFeelsRow } from "./xmasfeels";
