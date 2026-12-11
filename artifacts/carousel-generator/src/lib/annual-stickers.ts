@@ -37,7 +37,7 @@ export const stickerUrl = (id: StickerId) => `${BASE}/stickers/${id}.png`;
 export const MAX_DECO = 2;
 
 /** pos is where the person dragged a sticker to, as a share of the slide width and height (its centre). */
-export type Deco = { ids: StickerId[]; shuffle: number; all?: boolean; pos?: Partial<Record<StickerId, { x: number; y: number }>>; box?: { dx: number; dy: number; w?: number }; col?: { dx: number; w?: number } };
+export type Deco = { ids: StickerId[]; shuffle: number; all?: boolean; pos?: Partial<Record<StickerId, { x: number; y: number }>>; box?: { dx: number; dy: number; w?: number }; col?: { dx: number; w?: number }; lay?: "gradient" | "box" | "column"; bw?: boolean };
 /** A sticker's place on the slide, in 1080 x 1350 space, so the page can pick it up with the pointer. */
 export type Hit = { id: StickerId; x: number; y: number; r: number };
 /** Torn paper, pearls and photo corners are edge pieces and stay put. */

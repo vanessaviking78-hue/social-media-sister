@@ -141,7 +141,8 @@ function slideText(post: DatedPost, kind: Kind): { text: string; body: boolean }
 }
 type Lay = "gradient" | "box" | "column";
 
-function layoutFor(b: Brand, post: DatedPost): Lay {
+function layoutFor(b: Brand, post: DatedPost, deco?: Deco): Lay {
+  if (deco?.lay) return deco.lay; // a layout picked on the post itself beats the client's style
   if (b.layout !== "mix") return b.layout;
   return (["gradient", "box", "column"] as Lay[])[(post.month + post.idx) % 3];
 }
@@ -160,10 +161,17 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   ctx.fillRect(0, 0, W, H);
   if (photo) {
     drawCover(ctx, photo);
+    if (deco?.bw) { // black and white, done by hand because Safari ignores ctx.filter
+      try {
+        const id = ctx.getImageData(0, 0, canvas.width, canvas.height), d = id.data;
+        for (let i = 0; i < d.length; i += 4) { const g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; d[i] = d[i + 1] = d[i + 2] = g; }
+        ctx.putImageData(id, 0, 0);
+      } catch { /* a photo the browser will not read stays in colour */ }
+    }
     if (FADE[kind] > 0) { ctx.fillStyle = rgba(b.page, FADE[kind]); ctx.fillRect(0, 0, W, H); }
   }
 
-  const lay = layoutFor(b, post);
+  const lay = layoutFor(b, post, deco);
   delete canvas.dataset.box;
   const { text, body } = slideText(post, kind);
   const family = body ? bf : hf;
@@ -301,7 +309,7 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     <canvas
       ref={ref}
       className="w-full h-auto rounded-md border border-border/40"
-      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && (base?.ids.length || layoutFor(brand, post) !== "gradient") ? "none" : undefined }}
+      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && (base?.ids.length || layoutFor(brand, post, base) !== "gradient") ? "none" : undefined }}
       onPointerDown={down}
       onPointerMove={(e) => { move(e); hover(e); }}
       onPointerUp={up}
@@ -713,9 +721,18 @@ export default function Annual() {
                 {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
               </div>
               <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="uppercase tracking-widest text-muted-foreground">This post</span>
+                  {([["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"]] as const).map(([id, label]) => {
+                    const cur = layoutFor(brand, x, decoOf(x.id));
+                    return <button key={id} disabled={!preset} onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: id })} className={`rounded-full border px-2 py-0.5 ${cur === id ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{label}</button>;
+                  })}
+                  {decoOf(x.id).lay && <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: undefined })}>Use client style</button>}
+                  <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).bw} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), bw: e.target.checked })} /> Black and white photo</label>
+                </div>
                 <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Stickers (up to {MAX_DECO}). Drag them on the post to move them</div>
-                {layoutFor(brand, x) !== "gradient" && (() => {
-                  const isBox = layoutFor(brand, x) === "box";
+                {layoutFor(brand, x, decoOf(x.id)) !== "gradient" && (() => {
+                  const isBox = layoutFor(brand, x, decoOf(x.id)) === "box";
                   const d = decoOf(x.id);
                   const w = isBox ? d.box?.w ?? 900 : d.col?.w ?? Math.round(1080 * 0.58);
                   const setW = (v: number) => setDeco(x.id, isBox ? { ...d, box: { dx: d.box?.dx ?? 0, dy: d.box?.dy ?? 0, w: v } } : { ...d, col: { dx: d.col?.dx ?? 0, w: v } });
@@ -741,7 +758,7 @@ export default function Annual() {
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     <button className="underline text-pink-400" onClick={() => setDeco(x.id, { ...decoOf(x.id), shuffle: decoOf(x.id).shuffle + 1, pos: undefined })}>Shuffle</button>
                     {!x.nov && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={!!decoOf(x.id).all} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), all: e.target.checked })} /> All slides</label>}
-                    <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...NO_DECO, box: decoOf(x.id).box })}>Clear</button>
+                    <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...NO_DECO, box: decoOf(x.id).box, col: decoOf(x.id).col, lay: decoOf(x.id).lay, bw: decoOf(x.id).bw })}>Clear</button>
                   </div>
                 )}
               </div>
