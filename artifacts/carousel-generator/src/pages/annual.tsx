@@ -345,6 +345,35 @@ async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, phot
 const pretty = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const inputCls = "rounded-md border border-border/50 bg-background px-3 py-2 text-sm w-full";
 
+// A font list where every name is written in its own font, so she can see what she is choosing.
+function FontPick({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const cur = fontById(value);
+  return (
+    <div ref={box} className="relative normal-case tracking-normal">
+      <button type="button" disabled={disabled} onClick={() => setOpen(!open)} className={`${inputCls} text-left flex items-center justify-between`} style={{ fontFamily: `"${cur.family}", sans-serif`, fontSize: 18 }}>
+        <span className="truncate">{cur.name}</span><span className="text-xs text-muted-foreground ml-2">&#9662;</span>
+      </button>
+      {open && (
+        <ul className="absolute z-50 mt-1 w-full max-h-80 overflow-y-auto rounded-md border border-border/60 bg-background shadow-lg">
+          {SUITE_FONTS.map((f) => (
+            <li key={f.id}>
+              <button type="button" onClick={() => { onChange(f.id); setOpen(false); }} className={`w-full text-left px-3 py-1.5 hover:bg-pink-500/10 ${f.id === value ? "bg-pink-500/15" : ""}`} style={{ fontFamily: `"${f.family}", sans-serif`, fontSize: 20 }}>{f.name}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function Annual() {
   const { presets, loading } = usePresets();
   const [clientId, setClientId] = useState<number | null>(null);
@@ -557,16 +586,8 @@ export default function Annual() {
             </label>
           </div>
           <div className="grid gap-4 md:grid-cols-5">
-            <label className="text-xs uppercase tracking-widest space-y-1 block">Headline font
-              <select className={inputCls} value={brand.head} disabled={!preset} onChange={(e) => setBrand({ head: e.target.value })}>
-                {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </select>
-            </label>
-            <label className="text-xs uppercase tracking-widest space-y-1 block">Subtitle font
-              <select className={inputCls} value={brand.body} disabled={!preset} onChange={(e) => setBrand({ body: e.target.value })}>
-                {SUITE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </select>
-            </label>
+            <div className="text-xs uppercase tracking-widest space-y-1 block">Headline font<FontPick value={brand.head} disabled={!preset} onChange={(v) => setBrand({ head: v })} /></div>
+            <div className="text-xs uppercase tracking-widest space-y-1 block">Subtitle font<FontPick value={brand.body} disabled={!preset} onChange={(v) => setBrand({ body: v })} /></div>
             {([["page", "Page colour"], ["text", "Writing colour"], ["accent", "Accent colour"]] as const).map(([key, label]) => (
               <label key={key} className="text-xs uppercase tracking-widest space-y-1 block">{label}
                 <div className="flex gap-2 items-center">
