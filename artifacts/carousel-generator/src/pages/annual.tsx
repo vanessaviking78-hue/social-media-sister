@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, type DatedPost } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
 import { MAX_DECO, NO_DECO, STICKERS, drawDeco, stickerUrl, toggleSticker, type Deco, type Hit, type StickerId } from "@/lib/annual-stickers";
 import { useStore } from "./trp-kit";
@@ -134,7 +134,7 @@ const FADE = [0, 0.1, 0.2, 0.3, 0.42, 0.55, 0.85];
 const sentences = (c: string) => c.split(/(?<=[.!?])\s+/).filter(Boolean);
 function slideText(post: DatedPost, kind: Kind): { text: string; body: boolean } {
   if (kind === 0) return { text: post.h, body: false };
-  if (kind <= 3) return { text: sentences(post.c)[kind - 1] ?? post.q, body: true };
+  if (kind <= 3) return { text: post.sl?.[kind - 1] ?? sentences(post.c)[kind - 1] ?? post.q, body: true };
   if (kind === 4) return { text: post.q, body: false };
   if (kind === 5) return { text: "Save this one for later", body: false };
   return { text: ctaLine(post), body: false };
@@ -441,8 +441,8 @@ export default function Annual() {
   const moved = brand.dates ?? {};
   const sched = brand.sched ?? {};
   const withDate = (x: DatedPost): DatedPost => ({ ...x, date: moved[x.id] ?? x.date });
-  const posts = useMemo(() => monthPosts(m, YEAR).map(withDate), [m, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
-  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPosts(mm, YEAR)).map(withDate), [YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name).map(withDate), [m, YEAR, brand.dates, preset?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name)).map(withDate), [YEAR, brand.dates, preset?.name]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
   const calPosts = useMemo(() => yearPosts.filter((x) => x.date.slice(0, 7) === monthKey), [yearPosts, monthKey]);
   const scheduledYear = yearPosts.filter((x) => sched[x.id]).length;
@@ -512,7 +512,7 @@ export default function Annual() {
     const x = yearPosts.find((y) => y.id === id);
     if (!x || x.date === date) return;
     if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
-    const master = MONTHS.flatMap((mm) => monthPosts(mm, YEAR)).find((y) => y.id === id)?.date;
+    const master = MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name)).find((y) => y.id === id)?.date;
     const next = { ...moved };
     if (date === master) delete next[id]; else next[id] = date;
     setBrand({ dates: next });
@@ -522,7 +522,7 @@ export default function Annual() {
   function resetMonthDates() {
     const next = { ...moved };
     for (const x of calPosts) if (!sched[x.id]) delete next[x.id];
-    for (const x of monthPosts(m, YEAR)) if (!sched[x.id]) delete next[x.id];
+    for (const x of monthPostsFor(m, YEAR, preset?.name)) if (!sched[x.id]) delete next[x.id];
     setBrand({ dates: next });
     toast.success("Back to Monday, Wednesday, Friday and Sunday");
   }

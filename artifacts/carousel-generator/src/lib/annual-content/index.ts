@@ -4,6 +4,7 @@ import { APR, MAY, JUN } from "./apr-jun";
 import { JUL, AUG, SEP } from "./jul-sep";
 import { OCT, NOV, DEC } from "./oct-dec";
 import { NOVELTY } from "./novelty";
+import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";
 
@@ -54,14 +55,32 @@ export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
   return list.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free[f++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
 }
 
+// Rebecca Webster Hairdressing has her own ready written posts for 11 Dec to 14 Feb. In those months her Annual calendar shows them, on their own dates, in place of the master aesthetics posts.
+const REBECCA = /rebecca\s*webster/i;
+const splitQ = (cap: string) => { const last = cap.split("\n\n").pop() ?? ""; return (last.match(/[^.!?]*\?/)?.[0] ?? "").trim(); };
+const REBECCA_POSTS: DatedPost[] = DECFEB_ROWS.map((r, i) => ({
+  h: r.hook, c: `${r.s2} ${r.s3} ${r.s4}`, sl: [r.s2, r.s3, r.s4], q: splitQ(r.caption), w: r.word, x: r.cta, cap: r.caption, hair: true,
+  id: `rw-${r.id}`, month: Number(r.date.slice(5, 7)), idx: i, date: r.date,
+}));
+
+/** monthPosts, except that a client with her own ready written posts for that month gets those instead. */
+export function monthPostsFor(m: Month, YEAR_: number, clientName?: string): DatedPost[] {
+  if (clientName && REBECCA.test(clientName)) {
+    const mine = REBECCA_POSTS.filter((x) => x.month === m.n && x.date.startsWith(`${YEAR_}-`));
+    if (mine.length) return mine;
+  }
+  return monthPosts(m, YEAR_);
+}
+
 export function allPosts(): DatedPost[] {
   return MONTHS.flatMap((m) => monthPosts(m)).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Exactly five hashtags built from the client's area, with beauty and mums themes. */
-export function hashtags(area: string): string {
+export function hashtags(area: string, hair = false): string {
   const a = area.replace(/[^A-Za-z0-9]/g, "");
   if (!a) return "";
+  if (hair) return [`#${a}Hair`, `#${a}Hairdresser`, `#${a}Hairstylist`, `#${a}Beauty`, `#${a}Mums`].join(" ");
   return [`#${a}Aesthetics`, `#${a}Skincare`, `#${a}Beauty`, `#${a}Mums`, `#${a}Glow`].join(" ");
 }
 
@@ -70,6 +89,7 @@ export function ctaLine(x: Post): string {
 }
 
 export function buildCaption(x: Post, area: string): string {
-  const tags = hashtags(area);
+  const tags = hashtags(area, x.hair);
+  if (x.cap) return [x.cap, tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
   return [x.h, "", x.c, "", x.q, "", ctaLine(x), tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
 }
