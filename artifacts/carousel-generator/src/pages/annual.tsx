@@ -15,7 +15,7 @@ const W = 1080;
 const H = 1350;
 
 type Layout = "gradient" | "box" | "column" | "mix";
-type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; deco: Record<string, Deco>; dates?: Record<string, string>; sched?: Record<string, string> };
+type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; own?: string[]; deco: Record<string, Deco>; dates?: Record<string, string>; sched?: Record<string, string> };
 const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "", deco: {}, dates: {}, sched: {} };
 const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "gradient", label: "Gradient" },
@@ -164,6 +164,7 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   }
 
   const lay = layoutFor(b, post);
+  delete canvas.dataset.box;
   const { text, body } = slideText(post, kind);
   const family = body ? bf : hf;
   const nov = !!post.nov && kind === 0;
@@ -192,25 +193,30 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     stackDraw(ctx, st, 90, top);
     name(90, H - 90);
   } else if (lay === "box") {
-    const st = stackMeasure(ctx, items(999, 600), W - 300, gap);
+    const bw = Math.min(W - 40, Math.max(520, deco?.box?.w ?? W - 180));
+    const st = stackMeasure(ctx, items(999, 600), bw - 120, gap);
     const bh = st.total + 220;
-    const by = (H - bh) / 2;
+    const by = Math.min(H - bh - 40, Math.max(40, (H - bh) / 2 + (deco?.box?.dy ?? 0))); // the box can be dragged, never off the slide
+    const bx = Math.min(W - bw - 20, Math.max(20, (W - bw) / 2 + (deco?.box?.dx ?? 0)));
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
     ctx.fillStyle = rgba(b.page, 0.95);
-    roundRect(ctx, 90, by, W - 180, bh, 28);
+    roundRect(ctx, bx, by, bw, bh, 28);
     ctx.fill();
     ctx.restore();
-    stackDraw(ctx, st, 150, by + 110);
-    name(150, by + bh - 50);
+    stackDraw(ctx, st, bx + 60, by + 110);
+    name(bx + 60, by + bh - 50);
+    canvas.dataset.box = JSON.stringify({ x: bx, y: by, w: bw, h: bh, x0: (W - bw) / 2, minX: 20, maxX: W - bw - 20, y0: (H - bh) / 2, minY: 40, maxY: H - bh - 40 });
   } else {
-    const pw = Math.round(W * 0.58);
+    const pw = Math.min(W, Math.max(400, deco?.col?.w ?? Math.round(W * 0.58)));
+    const cx = Math.min(W - pw, Math.max(0, deco?.col?.dx ?? 0)); // the column slides left and right
     ctx.fillStyle = rgba(b.page, 0.96);
-    ctx.fillRect(0, 0, pw, H);
+    ctx.fillRect(cx, 0, pw, H);
     const st = stackMeasure(ctx, items(92, 800), pw - 150, gap);
     const top = (H - st.total) / 2;
-    stackDraw(ctx, st, 80, top);
-    name(80, H - 90);
+    stackDraw(ctx, st, cx + 80, top);
+    name(cx + 80, H - 90);
+    canvas.dataset.box = JSON.stringify({ col: true, x: cx, y: 0, w: pw, h: H, x0: 0, minX: 0, maxX: W - pw });
   }
   return drawDeco(ctx, W, H, lay, b.accent, deco, kind);
 }
@@ -219,7 +225,7 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
   const base = brand.deco[post.id];
   const ref = useRef<HTMLCanvasElement>(null);
   const hits = useRef<Hit[]>([]);
-  const grab = useRef<{ id: StickerId; dx: number; dy: number; moved: boolean } | null>(null);
+  const grab = useRef<{ id: StickerId | "box"; dx: number; dy: number; moved: boolean } | null>(null);
   const [live, setLive] = useState<Deco | null>(null); // the deco while a sticker is being dragged
   const deco = live ?? base;
   const run = useRef(0);
@@ -240,12 +246,22 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     const r = ref.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   };
+  const boxRect = () => {
+    try { return ref.current?.dataset.box ? (JSON.parse(ref.current.dataset.box) as { col?: boolean; x: number; y: number; w: number; h: number; x0: number; minX: number; maxX: number; y0?: number; minY?: number; maxY?: number }) : null; } catch { return null; }
+  };
   const down = (e: React.PointerEvent) => {
     if (!onDeco) return;
     const p = at(e);
     let best: Hit | null = null, bd = Infinity;
     for (const h of hits.current) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d <= h.r && d <= bd) { best = h; bd = d; } } // the one on top wins a tie
-    if (!best) return;
+    if (!best) {
+      const bx = boxRect(); // no sticker under the pointer: a press on the floating box picks the box up
+      if (!bx || p.x < bx.x || p.x > bx.x + bx.w || p.y < bx.y || p.y > bx.y + bx.h) return;
+      grab.current = { id: "box", dx: bx.x - p.x, dy: bx.y - p.y, moved: false };
+      ref.current!.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
     grab.current = { id: best.id, dx: best.x - p.x, dy: best.y - p.y, moved: false };
     ref.current!.setPointerCapture(e.pointerId);
     e.preventDefault();
@@ -255,6 +271,15 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     if (!g) return;
     const p = at(e);
     g.moved = true;
+    if (g.id === "box") {
+      const bx = boxRect();
+      if (!bx) return;
+      const nx = Math.min(bx.maxX, Math.max(bx.minX, p.x + g.dx));
+      if (bx.col) { setLive({ ...(base ?? NO_DECO), col: { ...(base?.col ?? { dx: 0 }), dx: nx } }); return; }
+      const ny = Math.min(bx.maxY!, Math.max(bx.minY!, p.y + g.dy));
+      setLive({ ...(base ?? NO_DECO), box: { ...(base?.box ?? { dx: 0, dy: 0 }), dx: nx - bx.x0, dy: ny - bx.y0! } });
+      return;
+    }
     const x = Math.min(0.97, Math.max(0.03, (p.x + g.dx) / W)), y = Math.min(0.97, Math.max(0.03, (p.y + g.dy) / H));
     setLive({ ...(base ?? NO_DECO), pos: { ...(base?.pos ?? {}), [g.id]: { x, y } } });
   };
@@ -268,13 +293,15 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
   const hover = (e: React.PointerEvent) => {
     if (!onDeco || grab.current || !ref.current) return;
     const p = at(e);
-    ref.current.style.cursor = hits.current.some((h) => Math.hypot(p.x - h.x, p.y - h.y) <= h.r) ? "grab" : "";
+    const bx = boxRect();
+    const onBox = !!bx && p.x >= bx.x && p.x <= bx.x + bx.w && p.y >= bx.y && p.y <= bx.y + bx.h;
+    ref.current.style.cursor = hits.current.some((h) => Math.hypot(p.x - h.x, p.y - h.y) <= h.r) || onBox ? "grab" : "";
   };
   return (
     <canvas
       ref={ref}
       className="w-full h-auto rounded-md border border-border/40"
-      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && base?.ids.length ? "none" : undefined }}
+      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && (base?.ids.length || layoutFor(brand, post) !== "gradient") ? "none" : undefined }}
       onPointerDown={down}
       onPointerMove={(e) => { move(e); hover(e); }}
       onPointerUp={up}
@@ -342,10 +369,33 @@ export default function Annual() {
   }, []);
 
   const photoNames = useMemo(() => Array.from(new Set(rows.map((r) => r.clientName || "No client"))).sort((a, b) => a.localeCompare(b)), [rows]);
-  const photoOwner = brand.photoClient || (preset ? photoNames.find((n) => norm(n) === norm(preset.name)) ?? "" : "");
-  const bank = useMemo(() => rows.filter((r) => (r.clientName || "No client") === photoOwner).map((r) => r.imageUrl), [rows, photoOwner]);
+  const photoOwner = brand.photoClient || (preset ? photoNames.find((n) => norm(n) === norm(preset.name)) ?? (rows.length ? "*" : "") : "");
+  const bank = useMemo(() => [...(brand.own ?? []), ...rows.filter((r) => photoOwner === "*" || (r.clientName || "No client") === photoOwner).map((r) => r.imageUrl)], [rows, photoOwner, brand.own]);
   const pool = brand.photos.filter((u) => bank.includes(u)).length > 0 ? brand.photos.filter((u) => bank.includes(u)) : bank;
   const photoFor = (x: DatedPost) => (pool.length === 0 ? "" : pool[(((x.month - 1) * 16 + x.idx + (shift[x.id] ?? 0)) % pool.length + pool.length) % pool.length]);
+  const [uploading, setUploading] = useState(false);
+  // Her own photos: shrunk to 1600 wide, uploaded, and kept with the client's style.
+  const addPhotos = async (files: FileList | null) => {
+    if (!files || !files.length || !preset) return;
+    setUploading(true);
+    try {
+      const shots: string[] = [];
+      for (const f of Array.from(files)) {
+        const url = URL.createObjectURL(f);
+        const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`${f.name} could not be read. Use a JPG or PNG.`)); i.src = url; });
+        const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        shots.push(c.toDataURL("image/jpeg", 0.92));
+      }
+      const urls = await uploadPngs(shots, shots.map((_, n) => `annual-own-${preset.id}-${Date.now()}-${n}.jpg`));
+      setBrand({ own: [...urls, ...(brand.own ?? [])], photos: [...brand.photos, ...urls] });
+      toast.success(`${urls.length} photo${urls.length === 1 ? "" : "s"} added`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Upload failed"); }
+    setUploading(false);
+  };
   const togglePhoto = (u: string) => setBrand({ photos: brand.photos.includes(u) ? brand.photos.filter((y) => y !== u) : [...brand.photos, u] });
 
   const m = MONTHS[month - 1];
@@ -531,11 +581,16 @@ export default function Annual() {
               <label className="text-xs uppercase tracking-widest space-y-1 block">Approved photos from
                 <select className={inputCls} value={photoOwner} disabled={!preset} onChange={(e) => setBrand({ photoClient: e.target.value, photos: [] })}>
                   <option value="">{photoNames.length ? "Choose whose photos" : "No approved photos yet"}</option>
+                  {photoNames.length > 0 && <option value="*">All approved photos</option>}
                   {photoNames.map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
-              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Most posts are 7 slides on the same full bleed photo, a little more faded each time. Three a month are single image novelty posts.`}</p>
+              <p className="text-xs text-muted-foreground md:col-span-2">{bank.length === 0 ? "Upload your own photos below, or approve photos in Photo Review and they appear here." : `${bank.length} approved. Tick the ones you want used, or tick none to use them all. Most posts are 7 slides on the same full bleed photo, a little more faded each time. Three a month are single image novelty posts.`}</p>
             </div>
+            <label className={`inline-flex items-center gap-2 text-sm underline text-pink-400 ${!preset || uploading ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
+              {uploading ? "Uploading..." : "Upload your own photos"}
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
+            </label>
             {bank.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {bank.map((u) => (
@@ -659,6 +714,19 @@ export default function Annual() {
               </div>
               <div className="space-y-1.5">
                 <div className="text-[11px] uppercase tracking-widest text-muted-foreground">Stickers (up to {MAX_DECO}). Drag them on the post to move them</div>
+                {layoutFor(brand, x) !== "gradient" && (() => {
+                  const isBox = layoutFor(brand, x) === "box";
+                  const d = decoOf(x.id);
+                  const w = isBox ? d.box?.w ?? 900 : d.col?.w ?? Math.round(1080 * 0.58);
+                  const setW = (v: number) => setDeco(x.id, isBox ? { ...d, box: { dx: d.box?.dx ?? 0, dy: d.box?.dy ?? 0, w: v } } : { ...d, col: { dx: d.col?.dx ?? 0, w: v } });
+                  return (
+                    <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-2">
+                      Drag the {isBox ? "box" : "column"} on the post to move it. Size
+                      <input type="range" min={isBox ? 520 : 400} max={isBox ? 1040 : 1080} step={10} value={w} onChange={(e) => setW(Number(e.target.value))} />
+                      {(isBox ? d.box : d.col) && <button className="underline text-pink-400" onClick={() => setDeco(x.id, isBox ? { ...d, box: undefined } : { ...d, col: undefined })}>Put it back</button>}
+                    </div>
+                  );
+                })()}
                 <div className="flex flex-wrap gap-1">
                   {STICKERS.map((st) => {
                     const on = decoOf(x.id).ids.includes(st.id);
@@ -673,7 +741,7 @@ export default function Annual() {
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     <button className="underline text-pink-400" onClick={() => setDeco(x.id, { ...decoOf(x.id), shuffle: decoOf(x.id).shuffle + 1, pos: undefined })}>Shuffle</button>
                     {!x.nov && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={!!decoOf(x.id).all} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), all: e.target.checked })} /> All slides</label>}
-                    <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, NO_DECO)}>Clear</button>
+                    <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...NO_DECO, box: decoOf(x.id).box })}>Clear</button>
                   </div>
                 )}
               </div>
