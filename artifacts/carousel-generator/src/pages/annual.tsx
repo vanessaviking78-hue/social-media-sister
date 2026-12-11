@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, CalendarClock, CalendarRange, Copy, Loader2, Package } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarDays, CalendarRange, Copy, LayoutGrid, Loader2, Package } from "lucide-react";
 import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
@@ -15,8 +15,8 @@ const W = 1080;
 const H = 1350;
 
 type Layout = "gradient" | "box" | "column" | "mix";
-type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; deco: Record<string, Deco> };
-const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "", deco: {} };
+type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; deco: Record<string, Deco>; dates?: Record<string, string>; sched?: Record<string, string> };
+const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "", deco: {}, dates: {}, sched: {} };
 const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "gradient", label: "Gradient" },
   { id: "box", label: "Floating box" },
@@ -54,6 +54,8 @@ function startingBrand(p: ClientPreset): Brand {
     photos: [],
     photoClient: "",
     deco: {},
+    dates: {},
+    sched: {},
   };
 }
 
@@ -320,6 +322,9 @@ export default function Annual() {
   const store = useStore<Record<string, Brand>>("annual-brand", {});
   const [rows, setRows] = useState<Row[]>([]);
   const [shift, setShift] = useState<Record<string, number>>({});
+  const [view, setView] = useState<"posts" | "calendar">("posts");
+  const [dragId, setDragId] = useState("");
+  const [overDate, setOverDate] = useState("");
 
   useEffect(() => { injectSuiteFontCss(); }, []);
 
@@ -340,11 +345,20 @@ export default function Annual() {
   const photoOwner = brand.photoClient || (preset ? photoNames.find((n) => norm(n) === norm(preset.name)) ?? "" : "");
   const bank = useMemo(() => rows.filter((r) => (r.clientName || "No client") === photoOwner).map((r) => r.imageUrl), [rows, photoOwner]);
   const pool = brand.photos.filter((u) => bank.includes(u)).length > 0 ? brand.photos.filter((u) => bank.includes(u)) : bank;
-  const photoFor = (x: DatedPost) => (pool.length === 0 ? "" : pool[(((month - 1) * 16 + x.idx + (shift[x.id] ?? 0)) % pool.length + pool.length) % pool.length]);
+  const photoFor = (x: DatedPost) => (pool.length === 0 ? "" : pool[(((x.month - 1) * 16 + x.idx + (shift[x.id] ?? 0)) % pool.length + pool.length) % pool.length]);
   const togglePhoto = (u: string) => setBrand({ photos: brand.photos.includes(u) ? brand.photos.filter((y) => y !== u) : [...brand.photos, u] });
 
   const m = MONTHS[month - 1];
-  const posts = useMemo(() => monthPosts(m), [m]);
+  // Moved days are remembered per client. A post that has been dragged to another month follows its date there on the calendar.
+  const moved = brand.dates ?? {};
+  const sched = brand.sched ?? {};
+  const withDate = (x: DatedPost): DatedPost => ({ ...x, date: moved[x.id] ?? x.date });
+  const posts = useMemo(() => monthPosts(m).map(withDate), [m, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPosts(mm)).map(withDate), [brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
+  const calPosts = useMemo(() => yearPosts.filter((x) => x.date.slice(0, 7) === monthKey), [yearPosts, monthKey]);
+  const scheduledYear = yearPosts.filter((x) => sched[x.id]).length;
+  const scheduledMonth = calPosts.filter((x) => sched[x.id]).length;
   const chosen = posts.filter((x) => ticked.includes(x.id));
   const toggle = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   const slug = (preset?.name ?? "client").toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -402,6 +416,60 @@ export default function Annual() {
       setScheduleStart(`${first}T${preset.defaultPostTime || "18:00"}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not get the posts ready", { id });
+    } finally { setBusy(""); }
+  }
+
+
+  function moveTo(id: string, date: string) {
+    const x = yearPosts.find((y) => y.id === id);
+    if (!x || x.date === date) return;
+    if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
+    const master = MONTHS.flatMap((mm) => monthPosts(mm)).find((y) => y.id === id)?.date;
+    const next = { ...moved };
+    if (date === master) delete next[id]; else next[id] = date;
+    setBrand({ dates: next });
+    toast.success(`Moved to ${pretty(date)}`);
+  }
+
+  function resetMonthDates() {
+    const next = { ...moved };
+    for (const x of calPosts) if (!sched[x.id]) delete next[x.id];
+    for (const x of monthPosts(m)) if (!sched[x.id]) delete next[x.id];
+    setBrand({ dates: next });
+    toast.success("Back to Monday, Wednesday, Friday and Sunday");
+  }
+
+  // Makes each post's slides, uploads them and books it in the Scheduler on its calendar day at the client's usual time.
+  // Posts already booked are skipped, so pressing it again carries on where it stopped.
+  async function scheduleMany(list: DatedPost[], label: string) {
+    if (needsClient() || !preset) return;
+    const time = preset.defaultPostTime || "18:00";
+    const todo = list.filter((x) => !sched[x.id]);
+    const future = todo.filter((x) => new Date(`${x.date}T${time}`).getTime() > Date.now());
+    const past = todo.length - future.length;
+    if (todo.length === 0) { toast.message("Everything there is already scheduled"); return; }
+    if (future.length === 0) { toast.error("Those days have all gone by. Drag the posts to days that are still to come."); return; }
+    const sure = `Schedule ${future.length} post${future.length === 1 ? "" : "s"} for ${preset.name} at ${time} on their calendar days${past ? ` (${past} on days that have passed will be left out)` : ""}? This takes a few minutes. Keep this page open.`;
+    if (!window.confirm(sure)) return;
+    setBusy("schedule");
+    const id = toast.loading(`${label}: starting`);
+    let live = { ...sched };
+    let done = 0;
+    try {
+      for (const x of future) {
+        toast.loading(`${label}: ${done + 1} of ${future.length}`, { id });
+        const imageUrls = await renderAndUpload(x, brand, slug, photoFor(x));
+        const at = new Date(`${x.date}T${time}`).toISOString();
+        const content = { imageUrls, caption: captionOf(x), title: x.h, platforms: ["instagram", "facebook"], sourceTool: "annual" };
+        const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: x.nov ? "single-image" : "carousel", content, scheduledAt: at, isTrial: false, notes: "", presetId: preset.id }) });
+        if (!r.ok) { const d = await r.json().catch(() => ({ error: "Failed" })); throw new Error(d.error || "Could not schedule that post"); }
+        live = { ...live, [x.id]: at };
+        done++;
+        setBrand({ sched: live });
+      }
+      toast.success(`${done} post${done === 1 ? "" : "s"} scheduled for ${preset.name}`, { id });
+    } catch (e) {
+      toast.error(`${e instanceof Error ? e.message : "Something stopped the scheduling"}. ${done} saved so far, press the button again to carry on.`, { id });
     } finally { setBusy(""); }
   }
 
@@ -483,7 +551,7 @@ export default function Annual() {
 
         <section className="flex flex-wrap gap-2">
           {MONTHS.map((mm) => (
-            <button key={mm.n} onClick={() => setMonth(mm.n)} className={`rounded-full px-4 py-1.5 text-sm border ${month === mm.n ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{mm.name.slice(0, 3)}</button>
+            <button key={mm.n} onClick={() => setMonth(mm.n)} onDragOver={(e) => { if (dragId) { e.preventDefault(); setMonth(mm.n); } }} className={`rounded-full px-4 py-1.5 text-sm border ${month === mm.n ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{mm.name.slice(0, 3)}</button>
           ))}
         </section>
 
@@ -492,8 +560,17 @@ export default function Annual() {
             <div className="font-semibold">{m.name} {YEAR}</div>
             <div className="text-sm text-muted-foreground">{m.theme}</div>
           </div>
+          <div className="inline-flex rounded-full border border-border/50 p-0.5">
+            <button onClick={() => setView("posts")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "posts" ? "bg-pink-500 text-white" : ""}`}><LayoutGrid className="w-4 h-4" /> Posts</button>
+            <button onClick={() => setView("calendar")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "calendar" ? "bg-pink-500 text-white" : ""}`}><CalendarDays className="w-4 h-4" /> Calendar</button>
+          </div>
+          <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {yearPosts.length} across the year</span>
           <button disabled={!preset} className="text-sm underline text-pink-400" onClick={bowAll}>{allBow ? "Take the bows off" : "Bow on all 16"}</button>
           <button className="text-sm underline" onClick={() => setTicked(chosen.length === posts.length ? [] : posts.map((x) => x.id))}>{chosen.length === posts.length ? "Untick all" : "Tick all 16"}</button>
+          <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
+            {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule {m.name}
+          </button>
+          <button disabled={!!busy || !preset} onClick={() => void scheduleMany(yearPosts, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>
           <button disabled={!!busy} onClick={toSchedule} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule ticked
           </button>
@@ -504,13 +581,69 @@ export default function Annual() {
 
         {!preset && <p className="text-muted-foreground">Choose a client and the whole year restyles to their font and colours.</p>}
 
-        <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {view === "calendar" && (() => {
+          const first = (new Date(YEAR, month - 1, 1).getDay() + 6) % 7;
+          const days = new Date(YEAR, month, 0).getDate();
+          const cells: (string | null)[] = [];
+          for (let k = 0; k < first; k++) cells.push(null);
+          for (let d = 1; d <= days; d++) cells.push(`${YEAR}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+          while (cells.length % 7 !== 0) cells.push(null);
+          const byDate = new Map<string, DatedPost[]>();
+          for (const x of calPosts) byDate.set(x.date, [...(byDate.get(x.date) ?? []), x]);
+          const card = (x: DatedPost) => (
+            <div
+              key={x.id}
+              draggable={!sched[x.id] && !busy}
+              onDragStart={(e) => { e.dataTransfer.setData("text/plain", x.id); e.dataTransfer.effectAllowed = "move"; setDragId(x.id); }}
+              onDragEnd={() => { setDragId(""); setOverDate(""); }}
+              className={`rounded-lg p-1.5 mb-1.5 text-[11px] leading-tight select-none ${sched[x.id] ? "border-2 border-pink-500 bg-pink-500/10" : "border-2 border-dashed border-border cursor-grab active:cursor-grabbing"}`}
+            >
+              <Thumb post={x} brand={brand} photoUrl={photoFor(x)} width={220} />
+              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : "Carousel"}</div>
+              <div className="font-medium">{x.h.slice(0, 56)}{x.h.length > 56 ? "..." : ""}</div>
+              <div className="flex items-center gap-2 mt-1">
+                <button className="underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}>Copy caption</button>
+                {!sched[x.id] && <input type="date" aria-label="Change day" className="ml-auto w-[104px] rounded border border-border/50 bg-background px-1 text-[10px]" value={x.date} min={`${YEAR - 1}-12-01`} max={`${YEAR + 1}-01-31`} onChange={(e) => { if (e.target.value) moveTo(x.id, e.target.value); }} />}
+              </div>
+            </div>
+          );
+          return (
+            <section className="space-y-3">
+              <p className="text-sm text-muted-foreground">Drag a post to another day, or onto a month at the top to carry it there. The Monday, Wednesday, Friday and Sunday spread is the starting point. Scheduled posts are locked, change those in the Scheduler. <button className="underline text-pink-400" onClick={resetMonthDates}>Put {m.name} back as it was</button></p>
+              <div className="hidden md:grid grid-cols-7 gap-1.5">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => <div key={w} className="text-center text-xs uppercase tracking-widest py-1 text-muted-foreground">{w}</div>)}
+                {cells.map((date, k) => (
+                  <div
+                    key={k}
+                    onDragOver={(e) => { if (date) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (overDate !== date) setOverDate(date); } }}
+                    onDragLeave={() => setOverDate((o) => (o === date ? "" : o))}
+                    onDrop={(e) => { e.preventDefault(); const id = dragId || e.dataTransfer.getData("text/plain"); if (date && id) moveTo(id, date); setDragId(""); setOverDate(""); }}
+                    className={`min-h-[110px] rounded-lg p-1.5 border ${date ? (overDate === date ? "border-pink-500 bg-pink-500/10" : "border-border/50") : "border-transparent"}`}
+                  >
+                    {date && <div className="text-xs mb-1 text-muted-foreground">{Number(date.slice(8))}</div>}
+                    {date && (byDate.get(date) ?? []).map(card)}
+                  </div>
+                ))}
+              </div>
+              <div className="md:hidden space-y-2">
+                {[...calPosts].sort((a, b) => a.date.localeCompare(b.date)).map((x) => (
+                  <div key={x.id} className="flex gap-3 items-start">
+                    <div className="w-20 shrink-0 text-xs pt-2 text-muted-foreground">{pretty(x.date)}</div>
+                    <div className="flex-1">{card(x)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
+        {view === "posts" && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {posts.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) ? "border-pink-500" : "border-border/40"}`}>
               <label className="block relative cursor-pointer">
                 <Thumb post={x} brand={brand} photoUrl={photoFor(x)} onDeco={(d) => setDeco(x.id, d)} />
                 <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
-                <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{pretty(x.date)}</span>
+                <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{sched[x.id] ? "Scheduled " : ""}{pretty(x.date)}</span>
               </label>
               {x.nov ? (
                 <div className="text-xs rounded-full bg-pink-500/15 text-pink-300 px-3 py-1 w-fit">Novelty post, one image</div>
@@ -546,7 +679,7 @@ export default function Annual() {
               </div>
             </div>
           ))}
-        </section>
+        </section>}
       </main>
 
       <footer className="text-center text-xs text-muted-foreground py-8">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
