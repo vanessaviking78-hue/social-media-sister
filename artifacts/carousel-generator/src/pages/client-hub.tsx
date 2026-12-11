@@ -35,6 +35,9 @@ const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "sixteen", label: "16 posts", Comp: lazyTab(() => import("./sixteen-clinic-tab")) },
 ];
 
+// Rebecca Webster Hairdressing also gets her own DEC TO FEB tab (38 ready written carousels, 11 Dec to 14 Feb), straight after DECEMBER-NEW.
+const DECFEB_TAB = { id: "decfeb", label: "DEC TO FEB", Comp: lazyTab(() => import("./decfeb-tab")) };
+
 // Social Media Sister (Vanessa herself) has three tabs only: Xmas, Feral and Black Friday. No other client gets them.
 const SMS_TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "sixteen", label: "16 posts", Comp: lazyTab(() => import("./sixteen-sms-tab")) },
@@ -95,7 +98,9 @@ export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }
   const isSms = /social\s*media\s*sis|very\s*vanessa|vanessa|^sms$/i.test(label);
   const isHammered = /hammered/i.test(label);
   const isFreehouse = /free(house|hold)/i.test(label);
-  const tabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : TABS;
+  const isRebecca = /rebecca\s*webster/i.test(label);
+  const clinicTabs = isRebecca ? TABS.flatMap((t) => (t.id === "decembernew" ? [t, DECFEB_TAB] : [t])) : TABS;
+  const tabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : clinicTabs;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
     <div className="min-h-screen bg-[#161616] text-white">

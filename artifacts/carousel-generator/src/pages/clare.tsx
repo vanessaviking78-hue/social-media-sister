@@ -31,7 +31,7 @@ import { downloadSparkleZip, loadSparkleChoice, saveSparkleChoice, sparklePostBo
 import { SUITE_FONTS, injectSuiteFontCss, clientSlug, hasClientStyle, DEFAULT_TITLE_STYLE, readTitleStyle, loadSuiteFont, drawTitle, layoutTitle, titleHeight, type LoadedFont, type TitleStyle } from "@/lib/suite-fonts";
 import { hatcherCss, loadHatcherTitle } from "@/lib/hatcher-title";
 import { clinicTags } from "@/lib/sixteen-posts";
-import { CLARE_SECTIONS, CLARE_SECTION_POSTS, XMAS_SECTIONS, XMAS_POSTS, FERAL_SECTIONS, FERAL_POSTS, SMX_POSTS, HOOK_SECTIONS, HOOK_POSTS, ALL_TREAT_POSTS, sectionsForTreatments, BF_SECTIONS, BF_POSTS, NEWXMAS_SECTIONS, NEWXMAS_POSTS, DECEMBERNEW_SECTIONS, DECEMBERNEW_POSTS, XMASFEELS_SECTIONS, XMASFEELS_POSTS, STATICQ_SECTIONS, STATICQ_POSTS, VOUCHER_SECTIONS, VOUCHER_POSTS, VSTORY_POSTS, S16_SECTIONS, S16_SMS_POSTS, S16_CLINIC_POSTS, CLARE_SECTION_CLINIC, type ClareSectionPost } from "@/lib/clare-sections";
+import { CLARE_SECTIONS, CLARE_SECTION_POSTS, XMAS_SECTIONS, XMAS_POSTS, FERAL_SECTIONS, FERAL_POSTS, SMX_POSTS, HOOK_SECTIONS, HOOK_POSTS, ALL_TREAT_POSTS, sectionsForTreatments, BF_SECTIONS, BF_POSTS, NEWXMAS_SECTIONS, NEWXMAS_POSTS, DECEMBERNEW_SECTIONS, DECEMBERNEW_POSTS, DECFEB_SECTIONS, DECFEB_POSTS, XMASFEELS_SECTIONS, XMASFEELS_POSTS, STATICQ_SECTIONS, STATICQ_POSTS, VOUCHER_SECTIONS, VOUCHER_POSTS, VSTORY_POSTS, S16_SECTIONS, S16_SMS_POSTS, S16_CLINIC_POSTS, CLARE_SECTION_CLINIC, type ClareSectionPost } from "@/lib/clare-sections";
 
 // CLARE CONNOLLY AESTHETICS, Wakefield. Her own page, a copy of the Castle Clinic / Ryder page. Photo first, a soft wash over the bottom third.
 // Black and gold. Hatcher on the cover with a curly first letter only. One section per treatment plus Keeping fit over 40 and GLP1 volume loss, 6 posts each.
@@ -297,7 +297,7 @@ const folderToGroup = (name: string): string | undefined => {
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const TYPE_BY_ID = new Map([...CLARE_SECTION_POSTS, ...ALL_TREAT_POSTS, ...HOOK_POSTS, ...XMAS_POSTS, ...FERAL_POSTS, ...SMX_POSTS, ...BF_POSTS, ...NEWXMAS_POSTS, ...DECEMBERNEW_POSTS, ...XMASFEELS_POSTS, ...STATICQ_POSTS, ...VOUCHER_POSTS, ...VSTORY_POSTS, ...S16_SMS_POSTS, ...S16_CLINIC_POSTS].map((t) => [t.id, t]));
+const TYPE_BY_ID = new Map([...CLARE_SECTION_POSTS, ...ALL_TREAT_POSTS, ...HOOK_POSTS, ...XMAS_POSTS, ...FERAL_POSTS, ...SMX_POSTS, ...BF_POSTS, ...NEWXMAS_POSTS, ...DECEMBERNEW_POSTS, ...DECFEB_POSTS, ...XMASFEELS_POSTS, ...STATICQ_POSTS, ...VOUCHER_POSTS, ...VSTORY_POSTS, ...S16_SMS_POSTS, ...S16_CLINIC_POSTS].map((t) => [t.id, t]));
 let SECS = CLARE_SECTIONS;
 let POSTS = CLARE_SECTION_POSTS;
 
@@ -647,7 +647,7 @@ function brandLook(p: { pageColor?: string; accentColor?: string; overlayColor?:
 }
 
 // Clare's own page uses this as it is. On any other client's page it opens on that client, with its own saved settings and photo library.
-export function ClareOwn({ mode }: { mode?: "xmas" | "smxmas" | "newxmas" | "decembernew" | "xmasfeels" | "staticq" | "vouchers" | "vstories" | "hooks" | "feral" | "blackfriday" | "sms16" | "clinic16" } = {}) {
+export function ClareOwn({ mode }: { mode?: "xmas" | "smxmas" | "newxmas" | "decembernew" | "decfeb" | "xmasfeels" | "staticq" | "vouchers" | "vstories" | "hooks" | "feral" | "blackfriday" | "sms16" | "clinic16" } = {}) {
   const { presets } = usePresets();
   const forced = useForcedClient();
   const preset = useMemo(() => presets.find((p) => (forced?.pattern ?? /clare/i).test(p.name)) ?? null, [presets, forced]);
@@ -657,8 +657,8 @@ export function ClareOwn({ mode }: { mode?: "xmas" | "smxmas" | "newxmas" | "dec
   CLINIC_KEY = isClare ? "clare" : `client-${preset!.id}`;
   CLINIC_NAME = isClare ? CLARE_SECTION_CLINIC.name : preset!.name;
   const own = isClare ? { sections: CLARE_SECTIONS, posts: CLARE_SECTION_POSTS } : sectionsForTreatments(forced?.treatmentIds);
-  SECS = mode === "hooks" ? HOOK_SECTIONS : mode === "xmasfeels" ? XMASFEELS_SECTIONS : mode === "staticq" ? STATICQ_SECTIONS : mode === "vouchers" || mode === "vstories" ? VOUCHER_SECTIONS : mode === "newxmas" ? NEWXMAS_SECTIONS : mode === "decembernew" ? DECEMBERNEW_SECTIONS : mode === "xmas" || mode === "smxmas" ? XMAS_SECTIONS : mode === "feral" ? FERAL_SECTIONS : mode === "blackfriday" ? BF_SECTIONS : mode === "sms16" || mode === "clinic16" ? S16_SECTIONS : own.sections;
-  POSTS = mode === "hooks" ? HOOK_POSTS : mode === "xmasfeels" ? XMASFEELS_POSTS : mode === "staticq" ? STATICQ_POSTS : mode === "vouchers" ? VOUCHER_POSTS : mode === "vstories" ? VSTORY_POSTS : mode === "newxmas" ? NEWXMAS_POSTS : mode === "decembernew" ? DECEMBERNEW_POSTS : mode === "xmas" ? XMAS_POSTS : mode === "smxmas" ? SMX_POSTS : mode === "feral" ? FERAL_POSTS : mode === "blackfriday" ? BF_POSTS : mode === "sms16" ? S16_SMS_POSTS : mode === "clinic16" ? S16_CLINIC_POSTS : own.posts;
+  SECS = mode === "hooks" ? HOOK_SECTIONS : mode === "xmasfeels" ? XMASFEELS_SECTIONS : mode === "staticq" ? STATICQ_SECTIONS : mode === "vouchers" || mode === "vstories" ? VOUCHER_SECTIONS : mode === "newxmas" ? NEWXMAS_SECTIONS : mode === "decembernew" ? DECEMBERNEW_SECTIONS : mode === "decfeb" ? DECFEB_SECTIONS : mode === "xmas" || mode === "smxmas" ? XMAS_SECTIONS : mode === "feral" ? FERAL_SECTIONS : mode === "blackfriday" ? BF_SECTIONS : mode === "sms16" || mode === "clinic16" ? S16_SECTIONS : own.sections;
+  POSTS = mode === "hooks" ? HOOK_POSTS : mode === "xmasfeels" ? XMASFEELS_POSTS : mode === "staticq" ? STATICQ_POSTS : mode === "vouchers" ? VOUCHER_POSTS : mode === "vstories" ? VSTORY_POSTS : mode === "newxmas" ? NEWXMAS_POSTS : mode === "decembernew" ? DECEMBERNEW_POSTS : mode === "decfeb" ? DECFEB_POSTS : mode === "xmas" ? XMAS_POSTS : mode === "smxmas" ? SMX_POSTS : mode === "feral" ? FERAL_POSTS : mode === "blackfriday" ? BF_POSTS : mode === "sms16" ? S16_SMS_POSTS : mode === "clinic16" ? S16_CLINIC_POSTS : own.posts;
   H = mode === "vouchers" ? 1440 : mode === "vstories" ? 1920 : 1350;
   SPARKLE_ON = mode === "xmas" || mode === "smxmas" || mode === "newxmas" || mode === "decembernew" || mode === "xmasfeels" || mode === "staticq";
   LOOK_KEY = `clare-look-v1${sfx}${mode === "staticq" ? "-staticq" : mode === "vouchers" ? "-vouchers" : mode === "vstories" ? "-vstories" : ""}`;
@@ -988,7 +988,7 @@ function ClareOwnInner({ preset, freebie }: { preset: ReturnType<typeof usePrese
   const [ans, setAns] = useState<ColourAnswers>({ text: "#ffffff", box: "#ffffff", outline: "", gradient: "#0d0d0d", bow: "#c1121f" });
   const applyColours = (a: ColourAnswers) => {
     setLook((l) => {
-      const useBox = !!l.box || isVoucher || POSTS === DECEMBERNEW_POSTS;
+      const useBox = !!l.box || isVoucher || POSTS === DECEMBERNEW_POSTS || POSTS === DECFEB_POSTS;
       return { ...l, text: a.text, headline: a.text, wash: a.gradient, ...(useBox ? { box: { ...(l.box ?? DEFAULT_BOX), fill: a.box, outline: a.outline || undefined, tight: true, y: l.box ? l.box.y : 0.5 } } : {}) };
     });
     setBow((b) => { const n = { ...b, color: a.bow }; saveBowChoice(n); return n; });
