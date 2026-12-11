@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPosts, type DatedPost } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
 import { MAX_DECO, NO_DECO, STICKERS, drawDeco, stickerUrl, toggleSticker, type Deco, type Hit, type StickerId } from "@/lib/annual-stickers";
 import { useStore } from "./trp-kit";
@@ -378,6 +378,7 @@ export default function Annual() {
   const { presets, loading } = usePresets();
   const [clientId, setClientId] = useState<number | null>(null);
   const [month, setMonth] = useState(1);
+  const [YEAR, setYear] = useState(DEFAULT_YEAR);
   const [ticked, setTicked] = useState<string[]>([]);
   const [busy, setBusy] = useState<"" | "bank" | "schedule">("");
   const [scheduleItems, setScheduleItems] = useState<SchedulePostPayload[] | null>(null);
@@ -440,8 +441,8 @@ export default function Annual() {
   const moved = brand.dates ?? {};
   const sched = brand.sched ?? {};
   const withDate = (x: DatedPost): DatedPost => ({ ...x, date: moved[x.id] ?? x.date });
-  const posts = useMemo(() => monthPosts(m).map(withDate), [m, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
-  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPosts(mm)).map(withDate), [brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const posts = useMemo(() => monthPosts(m, YEAR).map(withDate), [m, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPosts(mm, YEAR)).map(withDate), [YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
   const calPosts = useMemo(() => yearPosts.filter((x) => x.date.slice(0, 7) === monthKey), [yearPosts, monthKey]);
   const scheduledYear = yearPosts.filter((x) => sched[x.id]).length;
@@ -511,7 +512,7 @@ export default function Annual() {
     const x = yearPosts.find((y) => y.id === id);
     if (!x || x.date === date) return;
     if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
-    const master = MONTHS.flatMap((mm) => monthPosts(mm)).find((y) => y.id === id)?.date;
+    const master = MONTHS.flatMap((mm) => monthPosts(mm, YEAR)).find((y) => y.id === id)?.date;
     const next = { ...moved };
     if (date === master) delete next[id]; else next[id] = date;
     setBrand({ dates: next });
@@ -521,7 +522,7 @@ export default function Annual() {
   function resetMonthDates() {
     const next = { ...moved };
     for (const x of calPosts) if (!sched[x.id]) delete next[x.id];
-    for (const x of monthPosts(m)) if (!sched[x.id]) delete next[x.id];
+    for (const x of monthPosts(m, YEAR)) if (!sched[x.id]) delete next[x.id];
     setBrand({ dates: next });
     toast.success("Back to Monday, Wednesday, Friday and Sunday");
   }
@@ -580,6 +581,11 @@ export default function Annual() {
             </label>
             <label className="text-xs uppercase tracking-widest space-y-1 block">Name on the posts
               <input className={inputCls} value={brand.clinic} disabled={!preset} onChange={(e) => setBrand({ clinic: e.target.value })} />
+            </label>
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Calendar year
+              <select className={inputCls} value={YEAR} onChange={(e) => setYear(Number(e.target.value))}>
+                {[DEFAULT_YEAR, DEFAULT_YEAR + 1].map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
             </label>
             <label className="text-xs uppercase tracking-widest space-y-1 block">Area for the 5 hashtags
               <input className={inputCls} value={brand.area} disabled={!preset} placeholder="Leeds" onChange={(e) => setBrand({ area: e.target.value })} />

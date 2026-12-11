@@ -8,7 +8,7 @@ import { NOVELTY } from "./novelty";
 export type { Post, Month } from "./types";
 
 // The aesthetics content year. Change YEAR to roll the whole calendar forward (seasonal dates such as Easter will need a look).
-export const YEAR = 2027;
+export const YEAR = new Date().getFullYear(); // the default; the page lets her pick another
 
 export const MONTHS: Month[] = [
   { n: 1, name: "January", theme: "New year, winter skin and a fresh start", posts: JAN },
@@ -39,7 +39,8 @@ function withNovelty(m: Month): Post[] {
 }
 
 /** Gives every post in a month a date. Pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
-export function monthPosts(m: Month): DatedPost[] {
+export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
+  const YEAR = YEAR_;
   const list = withNovelty(m);
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
