@@ -834,11 +834,11 @@ async function makePortalMember(name: string, email: string, clientName: string)
   return { id, slug: slugNew, clientLinked: !!preset, existed: false };
 }
 
-// Kelly (ENHANCED), Julie Pawson Aesthetics (JPA), Dermaluxe and Equilibrium collect their work from a portal only page, set up once on the first start after this was added.
+// Kelly (ENHANCED) and Julie Pawson Aesthetics (JPA) collect their work from a portal only page, set up once on the first start after this was added.
 export async function seedPortalMembers(): Promise<void> {
   try {
     await ensureTables();
-    for (const [name, client] of [["Kelly", "ENHANCED"], ["Julie Pawson Aesthetics", "Julie Pawson Aesthetics LTD"], ["Dermaluxe", "Dermaluxe"], ["Equilibrium", "Equilibrium"]] as const) {
+    for (const [name, client] of [["Kelly", "ENHANCED"], ["Julie Pawson Aesthetics", "Julie Pawson Aesthetics LTD"], ["Dermaluxe", "Dermaluxe"]] as const) {
       const r = await makePortalMember(name, "", client);
       logger.info({ name, clientLinked: r.clientLinked, existed: r.existed }, "Portal member ready");
     }
