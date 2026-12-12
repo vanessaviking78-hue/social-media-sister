@@ -159,6 +159,7 @@ import ClientPortalView from "@/pages/client-portal-view";
 import Blog from "@/pages/blog";
 import Broadcasts from "@/pages/broadcasts";
 import Reports from "@/pages/reports";
+import SocialWrapped from "@/pages/social-wrapped";
 import BlogPublic from "@/pages/blog-public";
 import RantPublic from "@/pages/rant-public";
 import TweetMaker from "@/pages/tweet-maker";
@@ -425,6 +426,7 @@ function ProtectedRouter() {
       <Route path="/blog" component={Blog} />
       <Route path="/broadcasts" component={Broadcasts} />
       <Route path="/reports" component={Reports} />
+      <Route path="/social-wrapped" component={SocialWrapped} />
       <Route path="/showcase-builder" component={ShowcaseBuilder} />
       <Route path="/seamless-bulk" component={SeamlessBulk} />
       <Route path="/banner-tool" component={BannerTool} />
