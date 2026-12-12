@@ -39,9 +39,16 @@ export default function SocialWrapped(){
     const s=scenes[idx];
     const g=ctx.createLinearGradient(0,0,canvas.width,canvas.height);g.addColorStop(0,"#060606");g.addColorStop(.52,"#17130a");g.addColorStop(1,"#030303");ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.strokeStyle="rgba(198,163,85,.55)";ctx.lineWidth=2;ctx.strokeRect(66,66,948,1788);ctx.strokeStyle="rgba(224,189,110,.22)";ctx.beginPath();ctx.arc(540,860,265+Math.sin(elapsed/600)*12,0,Math.PI*2);ctx.stroke();
+    const fitLines=(text:string,fontFamily:string,baseSize:number,maxWidth:number,maxLines:number)=>{
+     const words=String(text).trim().split(/\s+/);let size=baseSize,lines:string[]=[];
+     const split=()=>{const result:string[]=[];let line="";for(const word of words){const candidate=line?`${line} ${word}`:word;if(ctx.measureText(candidate).width<=maxWidth){line=candidate;continue}if(line)result.push(line);line="";if(ctx.measureText(word).width<=maxWidth){line=word;continue}let part="";for(const char of word){if(ctx.measureText(part+char).width>maxWidth&&part){result.push(part);part=char}else part+=char}line=part}if(line)result.push(line);return result};
+     do{ctx.font=`bold ${size}px ${fontFamily}`;lines=split();if(lines.length<=maxLines)return{lines,size};size-=2}while(size>=34);
+     return{lines,size:34};
+    };
     ctx.textAlign="center";ctx.globalAlpha=Math.min(1,local*5,(1-local)*5);ctx.fillStyle="#e4c77a";ctx.font="500 34px Arial";ctx.letterSpacing="8px";ctx.fillText("THE CYBER SUITE  ·  SOCIAL WRAPPED",540,330);
-    ctx.fillStyle="#f5e6ba";ctx.font=idx===1?"bold 180px Georgia":"bold 82px Georgia";const title=s.title.length>34?s.title.match(/.{1,30}(?:\s|$)/g)?.slice(0,3)||[s.title]:[s.title];title.forEach((line,i)=>ctx.fillText(line.trim(),540,850+(i-(title.length-1)/2)*110));
-    ctx.font="36px Arial";ctx.fillStyle="#d4c9ad";ctx.fillText(s.sub,540,1170);ctx.font="25px Arial";ctx.fillStyle="#a99562";ctx.fillText(`${monthName(from)} – ${monthName(to)} ${to.slice(0,4)}`,540,1660);ctx.globalAlpha=1;
+    ctx.fillStyle="#f5e6ba";const titleLayout=fitLines(s.title,"Georgia",idx===1?180:82,840,4);ctx.font=`bold ${titleLayout.size}px Georgia`;const titleLineHeight=Math.round(titleLayout.size*1.18);titleLayout.lines.forEach((line,i)=>ctx.fillText(line,540,850+(i-(titleLayout.lines.length-1)/2)*titleLineHeight));
+    ctx.fillStyle="#d4c9ad";const subLayout=fitLines(s.sub,"Arial",36,840,3);ctx.font=`${subLayout.size}px Arial`;const subLineHeight=Math.round(subLayout.size*1.35);subLayout.lines.forEach((line,i)=>ctx.fillText(line,540,1180+(i-(subLayout.lines.length-1)/2)*subLineHeight));
+    ctx.font="25px Arial";ctx.fillStyle="#a99562";ctx.fillText(`${monthName(from)} – ${monthName(to)} ${to.slice(0,4)}`,540,1660);ctx.globalAlpha=1;
    };
    // Paint before capture/recording so the first encoded frame cannot be an empty canvas.
    drawFrame(0);
