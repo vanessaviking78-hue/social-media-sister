@@ -91,8 +91,13 @@ export default function SocialWrapped(){
    rec.start(250);
    const started=performance.now();drawFrame(0);
    await new Promise<void>(resolve=>{const timer=window.setInterval(()=>{const elapsed=performance.now()-started;drawFrame(Math.min(elapsed,duration));if(elapsed>=duration){window.clearInterval(timer);if(rec.state!=="inactive")rec.stop();resolve()}},33)});
-   const blob=await done;if(blob.size<10_000)throw Error("The reel was empty. Please try exporting again in Chrome.");
-   const ext=blob.type.includes("mp4")?"mp4":"webm";const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`${(preset?.name||"client").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-social-wrapped.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast.success(`Reel exported as ${ext.toUpperCase()}. Soft chill-out instrumental included.`)
+   const clip=await done;if(clip.size<10_000)throw Error("The reel was empty. Please try exporting again.");
+   const filename=`${(preset?.name||"client").toLowerCase().replace(/[^a-z0-9]+/g,"-")}-social-wrapped`;
+   const upload=new FormData();upload.append("video",clip,`${filename}.webm`);upload.append("height","1920");
+   const converted=await fetch(`${BASE}api/stylish-reel/convert`,{method:"POST",body:upload});
+   if(!converted.ok){const result=await converted.json().catch(()=>({}));throw Error(result.error||"Could not prepare the MP4 download. Please try again.");}
+   const mp4=await converted.blob();if(!mp4.size)throw Error("The MP4 download was empty. Please try again.");
+   const url=URL.createObjectURL(mp4),a=document.createElement("a");a.href=url;a.download=`${filename}.mp4`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);toast.success("Your MP4 Reel downloaded with its chill-out instrumental.")
   }catch(e:any){toast.error(e?.message||"Couldn't export reel. Try Chrome.")}
   finally{stream?.getTracks().forEach(track=>track.stop());if(audio&&audio.state!=="closed")await audio.close();setExporting(false)}
  };
