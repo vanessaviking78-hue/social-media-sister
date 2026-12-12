@@ -23,6 +23,16 @@ function runFfmpeg(args: string[]): Promise<void> {
   });
 }
 
+function hasAudioStream(path: string): Promise<boolean> {
+  return new Promise(resolve => {
+    const probe = spawn("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_type", "-of", "csv=p=0", path]);
+    let output = "";
+    probe.stdout.on("data", data => { output += data.toString(); });
+    probe.on("error", () => resolve(false));
+    probe.on("close", code => resolve(code === 0 && output.trim().length > 0));
+  });
+}
+
 router.post("/stylish-reel", upload.array("slides", 12), async (req, res) => {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   if (!files.length) { res.status(400).json({ error: "No slides received" }); return; }
@@ -117,23 +127,26 @@ router.post("/stylish-reel/upload", uploadVideo.single("video"), async (req, res
   }
 });
 
-// Turns a short clip recorded in the browser (WebM from MediaRecorder) into a proper H.264 MP4
-// with a silent audio track, and sends it straight back for download. Nothing is stored.
+// Converts browser-recorded WebM or MP4 into a standards-friendly H.264 MP4 and sends it back for download.
+// Preserve its soundtrack when present; use a silent AAC track only when the input has no audio. Nothing is stored.
 router.post("/stylish-reel/convert", uploadVideo.single("video"), async (req, res) => {
   const f = req.file;
   if (!f) { res.status(400).json({ error: "No video received" }); return; }
   const dir = await mkdtemp(join(tmpdir(), "stylish-convert-"));
   try {
-    const inPath = join(dir, "in.webm");
+    const inPath = join(dir, f.mimetype.includes("mp4") ? "in.mp4" : "in.webm");
     const outPath = join(dir, "out.mp4");
     await writeFile(inPath, f.buffer);
+    const inputHasAudio = await hasAudioStream(inPath);
+    const audioInput = inputHasAudio ? [] : ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"];
+    const audioMap = inputHasAudio ? "0:a:0" : "1:a:0";
     // 1440 is the grid shape, 1920 is full screen reel / story shape.
     const outH = req.body?.height === "1920" ? 1920 : 1440;
     await runFfmpeg([
       "-i", inPath,
-      "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+      ...audioInput,
       "-vf", `scale=1080:${outH}:force_original_aspect_ratio=decrease,pad=1080:${outH}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p`,
-      "-map", "0:v:0", "-map", "1:a:0",
+      "-map", "0:v:0", "-map", audioMap,
       "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart",
       "-c:a", "aac", "-b:a", "96k", "-shortest", "-y", outPath,
     ]);
