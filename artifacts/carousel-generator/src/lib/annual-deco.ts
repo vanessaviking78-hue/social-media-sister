@@ -1,5 +1,5 @@
 // Per post layout choices for the Annual tool: which layout, where the floating box or column sits and how big it is, its colour, a black and white photo, and the Overlap and Mono giant looks staying in colour.
-export type AnnualLayout = "gradient" | "box" | "column" | "overlap" | "mono" | "split";
+export type AnnualLayout = "gradient" | "box" | "column" | "overlap" | "mono" | "split" | "recap" | "blocks" | "band" | "sparkle" | "tight";
 export type Deco = {
   box?: { dx: number; dy: number; w?: number; h?: number };
   col?: { dx?: number; w?: number };

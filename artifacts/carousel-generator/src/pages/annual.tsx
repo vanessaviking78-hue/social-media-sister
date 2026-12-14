@@ -25,6 +25,11 @@ const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "overlap", label: "Overlap" },
   { id: "mono", label: "Mono giant" },
   { id: "split", label: "Split column" },
+  { id: "recap", label: "Recap" },
+  { id: "blocks", label: "Highlight blocks" },
+  { id: "band", label: "Title band" },
+  { id: "sparkle", label: "Sparkle title" },
+  { id: "tight", label: "Tight title" },
   { id: "mix", label: "Mix of all" },
 ];
 type Row = { id: number; imageUrl: string; status: string; clientName: string };
@@ -38,11 +43,12 @@ function lum(hex: string): number {
 }
 const onColour = (bg: string) => (lum(bg) > 0.45 ? "#1a1a1a" : "#ffffff");
 // The colour a layout paints with: this post's own pick if she made one, otherwise the client's.
-function panelColour(lay: AnnualLayout, b: { page: string; text: string }, deco?: Deco): string {
+function panelColour(lay: AnnualLayout, b: { page: string; text: string; accent?: string }, deco?: Deco): string {
   if (deco?.bg) return deco.bg;
   if (lay === "split") return lum(b.text) < 0.25 ? b.text : "#2a1c26";
   if (lay === "overlap") return lum(b.text) < 0.2 ? b.text : "#12151c";
   if (lay === "mono") return "#0b0b0c";
+  if (lay === "recap" || lay === "blocks" || lay === "band" || lay === "sparkle" || lay === "tight") return (b as { accent?: string }).accent ?? b.page; // the title, highlight or sparkle colour
   return b.page;
 }
 
@@ -270,6 +276,117 @@ function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay:
   }
 }
 
+// ---- Five more looks: Recap, Highlight blocks, Title band, Sparkle title, Tight title. All use the client's own fonts. ----
+type Tok = { t: string; it: boolean };
+function mixedLines(ctx: CanvasRenderingContext2D, toks: Tok[], size: number, family: string, maxW: number): Tok[][] {
+  const f = (it: boolean) => `${it ? "italic " : ""}${size}px "${family}", sans-serif`;
+  ctx.font = f(false);
+  const sp = ctx.measureText(" ").width;
+  const lines: Tok[][] = [];
+  let cur: Tok[] = [], w = 0;
+  for (const tk of toks) {
+    ctx.font = f(tk.it);
+    const tw = ctx.measureText(tk.t).width;
+    if (cur.length && w + sp + tw > maxW) { lines.push(cur); cur = [tk]; w = tw; } else { w += (cur.length ? sp : 0) + tw; cur.push(tk); }
+  }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+// Fits the words in the space, then draws them. Some words can be italic or a different colour. Returns the height used.
+function mixedBlock(ctx: CanvasRenderingContext2D, toks: Tok[], family: string, o: { w: number; maxH: number; max: number; min: number; lh: number; x: number; top: number | "middle"; align: CanvasTextAlign; colour: (t: Tok) => string; anchorBottom?: number }) {
+  let size = o.max, lines = mixedLines(ctx, toks, size, family, o.w);
+  for (; size >= o.min; size -= 4) { lines = mixedLines(ctx, toks, size, family, o.w); if (lines.length * size * o.lh <= o.maxH) break; }
+  const total = lines.length * size * o.lh;
+  const top = o.anchorBottom !== undefined ? o.anchorBottom - total : o.top === "middle" ? (H - total) / 2 : o.top;
+  let y = top + size * 0.9;
+  for (const ln of lines) {
+    const sp = (ctx.font = `${size}px "${family}", sans-serif`, ctx.measureText(" ").width);
+    const widths = ln.map((tk) => { ctx.font = `${tk.it ? "italic " : ""}${size}px "${family}", sans-serif`; return ctx.measureText(tk.t).width; });
+    const lw = widths.reduce((a, b2) => a + b2, 0) + sp * (ln.length - 1);
+    let x = o.align === "right" ? o.x - lw : o.align === "center" ? o.x - lw / 2 : o.x;
+    ln.forEach((tk, i) => { ctx.font = `${tk.it ? "italic " : ""}${size}px "${family}", sans-serif`; ctx.fillStyle = o.colour(tk); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(tk.t, x, y); x += widths[i] + sp; });
+    y += size * o.lh;
+  }
+  return { top, total, size, lines };
+}
+function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string) {
+  ctx.save(); ctx.fillStyle = colour; ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fill(); ctx.restore();
+}
+const scrimY = (ctx: CanvasRenderingContext2D, y0: number, y1: number, a0: number, a1: number) => {
+  const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(0,0,0,${a0})`); g.addColorStop(1, `rgba(0,0,0,${a1})`);
+  ctx.fillStyle = g; ctx.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0));
+};
+
+function drawStyled(ctx: CanvasRenderingContext2D, lay: "recap" | "blocks" | "band" | "sparkle" | "tight", kind: Kind, text: string, body: boolean, post: DatedPost, b: Brand, hf: string, bf: string, subj: Subj | null, deco: Deco | undefined, fadeTo: string) {
+  const family = body ? bf : hf;
+  const col = deco?.bg ?? b.accent; // the title, highlight or sparkle colour she picks for this post
+  const white = "#ffffff";
+  const words = text.split(/\s+/).filter(Boolean);
+  const plain: Tok[] = words.map((t) => ({ t, it: false }));
+  const cover = kind === 0;
+
+  if (lay === "recap") {
+    ctx.fillStyle = "rgba(0,0,0,0.24)"; ctx.fillRect(0, 0, W, H);
+    // The middle word of the title leans over, like a magazine contents line.
+    const toks: Tok[] = cover && words.length >= 3 ? words.map((t, i) => ({ t, it: i === Math.floor(words.length / 2) })) : plain;
+    mixedBlock(ctx, toks, family, { w: cover ? 600 : 700, maxH: cover ? 760 : 800, max: cover ? 150 : 60, min: cover ? 60 : 36, lh: cover ? 0.98 : 1.4, x: W - 80, top: cover ? 300 : "middle", align: "right", colour: () => (cover || kind === 6 ? col : white) });
+  } else if (lay === "blocks") {
+    const T = text.toUpperCase();
+    const m = measure(ctx, T, family, 800, cover ? 760 : 820, cover ? 118 : 58, cover ? 60 : 36, cover ? 1.2 : 1.34);
+    ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(0, 0, W, H);
+    const top = cover ? 190 : (H - m.total) / 2;
+    ctx.font = `${m.size}px "${family}", sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    m.lines.forEach((ln, i) => {
+      const tw = ctx.measureText(ln).width;
+      const base = top + m.size * 0.9 + i * m.size * m.lh;
+      const rx = 56, ry = base - m.size * 0.88, rw = tw + 44, rh = m.size * 1.08;
+      const filled = i % 2 === 1 || m.lines.length === 1;
+      if (filled) { ctx.fillStyle = col; roundRect(ctx, rx, ry, rw, rh, 6); ctx.fill(); }
+      else { ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3; roundRect(ctx, rx, ry, rw, rh, 10); ctx.stroke(); }
+      ctx.fillStyle = filled ? onColour(col) : white; ctx.fillText(ln, rx + 22, base);
+    });
+  } else if (lay === "band") {
+    const f = (size: number) => `${size}px "${family}", sans-serif`;
+    // Last two words of the cover title lean over in the colour she picks, the rest stay white.
+    const n = words.length;
+    const toks: Tok[] = cover && n >= 3 ? words.map((t, i) => ({ t, it: i >= n - 2 })) : plain.map((x2) => ({ ...x2 }));
+    // measure first so the band can be sized to the words
+    let size = cover ? 130 : 56, lines = mixedLines(ctx, toks, size, family, W - 160);
+    for (; size >= (cover ? 60 : 34); size -= 4) { ctx.font = f(size); lines = mixedLines(ctx, toks, size, family, W - 160); if (lines.length * size * 1.1 <= (cover ? 520 : 700)) break; }
+    const total = lines.length * size * 1.1, bandH = total + 110;
+    let headY = 420;
+    if (subj?.face) { const kk = Math.max(W / subj.cut.naturalWidth, H / subj.cut.naturalHeight); const sx = subj.cut.naturalWidth / subj.ow; headY = (H - subj.cut.naturalHeight * kk) / 2 + (subj.face.y + subj.face.h * 0.3) * sx * kk; }
+    const bandTop = cover ? Math.min(H - bandH - 60, Math.max(60, headY - bandH / 2)) : (H - bandH) / 2;
+    ctx.fillStyle = "rgba(14,14,16,0.94)"; ctx.fillRect(0, bandTop, W, bandH);
+    mixedBlock(ctx, toks, family, { w: W - 160, maxH: cover ? 520 : 700, max: size, min: size, lh: 1.1, x: W / 2, top: bandTop + 55, align: "center", colour: (tk) => (tk.it ? col : white) });
+    // The person goes back on top so the words sit slightly behind her head.
+    if (subj) {
+      const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+      const t2 = tmp.getContext("2d")!;
+      const kk = Math.max(W / subj.cut.naturalWidth, H / subj.cut.naturalHeight);
+      t2.drawImage(subj.cut, (W - subj.cut.naturalWidth * kk) / 2, (H - subj.cut.naturalHeight * kk) / 2, subj.cut.naturalWidth * kk, subj.cut.naturalHeight * kk);
+      if (FADE[kind] > 0) { t2.globalCompositeOperation = "source-atop"; t2.fillStyle = rgba(fadeTo, FADE[kind]); t2.fillRect(0, 0, W, H); }
+      ctx.drawImage(tmp, 0, 0);
+    }
+  } else if (lay === "sparkle") {
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.fillRect(0, 0, W, H);
+    const r = mixedBlock(ctx, plain, family, { w: 880, maxH: cover ? 520 : 760, max: cover ? 150 : 60, min: cover ? 70 : 36, lh: cover ? 1.05 : 1.4, x: W / 2, top: cover ? 220 : "middle", align: "center", colour: () => (cover || kind === 6 ? col : white) });
+    let seed = (post.month * 31 + post.idx * 17 + kind * 7) % 97 + 3;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const count = cover ? 8 : 4;
+    for (let i = 0; i < count; i++) sparkle(ctx, 60 + rnd() * (W - 120), Math.max(70, r.top - 110 + rnd() * (r.total + 220)), 16 + rnd() * 32, col);
+  } else {
+    scrimY(ctx, H * 0.3, H, 0, 0.72);
+    const r = mixedBlock(ctx, plain, family, { w: W - 170, maxH: cover ? 640 : 760, max: cover ? 150 : 62, min: cover ? 64 : 36, lh: cover ? 0.92 : 1.32, x: 80, top: 0, anchorBottom: H - 200, align: "left", colour: () => white });
+    // A short double underline under the last line.
+    const y = r.top + r.total + 14;
+    ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(80, y); ctx.lineTo(80 + 380, y); ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(110, y + 14); ctx.lineTo(110 + 290, y + 14); ctx.stroke();
+  }
+}
+
 type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6];
 // Same photo on every slide, a little more faded each time, and the last slide is the call to action.
@@ -284,7 +401,8 @@ function slideText(post: DatedPost, kind: Kind): { text: string; body: boolean }
 }
 type Lay = AnnualLayout;
 const ALL_LAYS: Lay[] = ["gradient", "box", "column", "overlap", "mono", "split"];
-const needsCut = (l: Lay) => l === "overlap" || l === "mono" || l === "split";
+const needsCut = (l: Lay) => l === "overlap" || l === "mono" || l === "split" || l === "band";
+const STYLED: Lay[] = ["recap", "blocks", "band", "sparkle", "tight"];
 
 function layoutFor(b: Brand, post: DatedPost, deco?: Deco): Lay {
   if (deco?.lay) return deco.lay; // a layout picked on the post itself beats the client's style
@@ -304,7 +422,7 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   ctx.setTransform(k, 0, 0, k, 0, 0);
   delete canvas.dataset.box;
   const lay0 = layoutFor(b, post, deco);
-  if (needsCut(lay0)) {
+  if (needsCut(lay0) && lay0 !== "band") {
     const st = slideText(post, kind);
     drawLook(ctx, canvas, lay0 as "overlap" | "mono" | "split", kind, st.text, st.body, b, hf, bf, photo, subj, deco);
     return;
@@ -326,6 +444,11 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     if (FADE[kind] > 0) { ctx.fillStyle = rgba(fadeTo, FADE[kind]); ctx.fillRect(0, 0, W, H); }
   }
 
+  if (STYLED.includes(lay0)) {
+    const st0 = slideText(post, kind);
+    drawStyled(ctx, lay0 as "recap" | "blocks" | "band" | "sparkle" | "tight", kind, st0.text, st0.body, post, b, hf, bf, subj, deco, fadeTo);
+    return;
+  }
   const lay = lay0;
   const { text, body } = slideText(post, kind);
   const family = body ? bf : hf;
@@ -931,7 +1054,7 @@ export default function Annual() {
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="uppercase tracking-widest text-muted-foreground">This post</span>
-                  {([["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"], ["overlap", "Overlap"], ["mono", "Mono giant"], ["split", "Split column"]] as const).map(([id, label]) => {
+                  {([["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"], ["overlap", "Overlap"], ["mono", "Mono giant"], ["split", "Split column"], ["recap", "Recap"], ["blocks", "Highlight blocks"], ["band", "Title band"], ["sparkle", "Sparkle title"], ["tight", "Tight title"]] as const).map(([id, label]) => {
                     const cur = layoutFor(brand, x, decoOf(x.id));
                     return <button key={id} disabled={!preset} onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: id })} className={`rounded-full border px-2 py-0.5 ${cur === id ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{label}</button>;
                   })}
@@ -945,7 +1068,7 @@ export default function Annual() {
                   const lay = layoutFor(brand, x, decoOf(x.id));
                   const d = decoOf(x.id);
                   const cur = panelColour(lay, brand, d);
-                  const what = lay === "gradient" ? "Gradient colour" : lay === "box" ? "Box colour" : lay === "overlap" || lay === "mono" ? "Background colour" : "Column colour";
+                  const what = lay === "gradient" ? "Gradient colour" : lay === "box" ? "Box colour" : lay === "overlap" || lay === "mono" ? "Background colour" : lay === "blocks" ? "Highlight colour" : lay === "sparkle" ? "Title and sparkle colour" : lay === "recap" || lay === "band" || lay === "tight" ? "Title colour" : "Column colour";
                   const swatches = Array.from(new Set([brand.page, brand.text, brand.accent, "#ffffff", "#111111"].filter((c) => /^#[0-9a-f]{6}$/i.test(c))));
                   return (
                     <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-2">
