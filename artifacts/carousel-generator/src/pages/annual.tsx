@@ -37,6 +37,14 @@ function lum(hex: string): number {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 const onColour = (bg: string) => (lum(bg) > 0.45 ? "#1a1a1a" : "#ffffff");
+// The colour a layout paints with: this post's own pick if she made one, otherwise the client's.
+function panelColour(lay: AnnualLayout, b: { page: string; text: string }, deco?: Deco): string {
+  if (deco?.bg) return deco.bg;
+  if (lay === "split") return lum(b.text) < 0.25 ? b.text : "#2a1c26";
+  if (lay === "overlap") return lum(b.text) < 0.2 ? b.text : "#12151c";
+  if (lay === "mono") return "#0b0b0c";
+  return b.page;
+}
 
 function guessFont(raw: string | null | undefined, fallback: string): string {
   const r = (raw ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -195,8 +203,8 @@ function grain(ctx: CanvasRenderingContext2D, amount: number) {
 }
 
 function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay: "overlap" | "mono" | "split", kind: Kind, text: string, body: boolean, b: Brand, hf: string, bf: string, photo: HTMLImageElement | null, subj: Subj | null, deco?: Deco) {
-  const ink = lum(b.text) < 0.2 ? b.text : "#12151c";
-  const cream = "#f5f0e8";
+  const ink = panelColour(lay, b, deco);
+  const cream = deco?.bg ? onColour(deco.bg) : "#f5f0e8";
   const alpha = SUBJ_FADE[kind];
   const family = body ? bf : hf;
   const put = (img: CanvasImageSource, r: { x: number; y: number; w: number; h: number }, gray: number, bright: number) => {
@@ -218,32 +226,34 @@ function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay:
       if (bsize >= 60) { behind = [words[0].toUpperCase(), words[1].toUpperCase()]; front = words.slice(2).join(" "); }
     }
     if (behind) {
-      ctx.font = `${bsize}px "${hf}", sans-serif`; ctx.fillStyle = "#f1ece4"; ctx.textBaseline = "alphabetic";
+      ctx.font = `${bsize}px "${hf}", sans-serif`; ctx.fillStyle = deco?.bg ? cream : "#f1ece4"; ctx.textBaseline = "alphabetic";
       ctx.textAlign = "left"; ctx.fillText(behind[0], 30, ty + bsize * 0.3);
       ctx.textAlign = "right"; ctx.fillText(behind[1], W - 20, ty + bsize * 0.3);
     }
-    if (subj) put(subj.cut, placeSubject(subj, faceW, tx, ty), 0.8, 0.85);
-    else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, 0.8, 0.7); }
+    const og = deco?.mc ? 0 : 0.8, ob = deco?.mc ? 0.92 : 0.85;
+    if (subj) put(subj.cut, placeSubject(subj, faceW, tx, ty), og, ob);
+    else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, og, deco?.mc ? 0.9 : 0.7); }
     const m = kind === 0 ? measure(ctx, front, family, W - 140, 520, 152, 64, 0.95) : measure(ctx, front, family, 900, 560, 54, 32, 1.3);
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30;
     drawLines(ctx, m, family, 70, kind === 0 ? 740 : 700, cream, "left");
     ctx.restore();
     grain(ctx, 0.14);
   } else if (lay === "mono") {
-    ctx.fillStyle = "#0b0b0c"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = ink; ctx.fillRect(0, 0, W, H);
     const gray = deco?.mc ? 0 : 1, bright = deco?.mc ? 0.85 : 0.78;
     if (subj) put(subj.cut, placeSubject(subj, W * 0.38, W * 0.5, 410), gray, bright);
     else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, gray, bright); }
     const t = kind === 0 ? text.toUpperCase() : text;
     const m = kind === 0 ? measure(ctx, t, family, W - 120, 640, 178, 70, 1.02) : measure(ctx, t, family, 900, 560, 52, 32, 1.32);
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 24;
-    drawLines(ctx, m, family, W / 2, kind === 0 ? 600 : 640, "#f4f2ee", "center");
+    drawLines(ctx, m, family, W / 2, kind === 0 ? 600 : 640, deco?.bg ? cream : "#f4f2ee", "center");
     ctx.restore();
     grain(ctx, 0.12);
   } else {
-    const pw = Math.min(W - 300, Math.max(400, deco?.col?.w ?? 470));
+    const pw = Math.min(W - 300, Math.max(340, deco?.col?.w ?? 470));
     const cx = Math.min(W - pw, Math.max(0, deco?.col?.dx ?? W - pw));
-    const colF = lum(b.text) < 0.25 ? b.text : "#2a1c26";
+    const colF = ink;
+    const pad = pw < 520 ? 40 : 46;
     ctx.fillStyle = b.page; ctx.fillRect(0, 0, W, H);
     const left = cx + pw / 2 > W / 2;
     const ax0 = left ? 0 : cx + pw, aw = left ? cx : W - cx - pw;
@@ -252,9 +262,9 @@ function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay:
     else if (photo) { const k = Math.max(aw / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: ax0 + (aw - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, 0, 1); }
     ctx.restore();
     ctx.fillStyle = colF; ctx.fillRect(cx, 0, pw, H);
-    const m = kind === 0 ? measure(ctx, text, family, pw - 92, 760, 112, 46, 0.98) : measure(ctx, text, family, pw - 92, 840, 44, 28, 1.34);
-    drawLines(ctx, m, family, cx + 46, kind === 0 ? 300 : 260, onColour(colF), "left");
-    canvas.dataset.box = JSON.stringify({ col: true, x: cx, y: 0, w: pw, h: H, x0: W - pw, minX: 0, maxX: W - pw });
+    const m = kind === 0 ? measure(ctx, text, family, pw - pad * 2, 760, 112, 46, 0.98) : measure(ctx, text, family, pw - pad * 2, 840, 44, 28, 1.34);
+    drawLines(ctx, m, family, cx + pad, kind === 0 ? 300 : 260, onColour(colF), "left");
+    canvas.dataset.box = JSON.stringify({ col: true, x: cx, y: 0, w: pw, h: H, x0: W - pw, minX: 0, maxX: W - pw, minW: 340, maxW: W - 300 });
   }
 }
 
@@ -297,6 +307,9 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     drawLook(ctx, canvas, lay0 as "overlap" | "mono" | "split", kind, st.text, st.body, b, hf, bf, photo, subj, deco);
     return;
   }
+  const panel = panelColour(lay0, b, deco); // this post's own colour for the gradient, box or column
+  const ink = deco?.bg ? onColour(deco.bg) : b.text;
+  const fadeTo = lay0 === "gradient" ? panel : b.page;
   ctx.fillStyle = b.page;
   ctx.fillRect(0, 0, W, H);
   if (photo) {
@@ -308,7 +321,7 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
         ctx.putImageData(id, 0, 0);
       } catch { /* a photo the browser will not read stays in colour */ }
     }
-    if (FADE[kind] > 0) { ctx.fillStyle = rgba(b.page, FADE[kind]); ctx.fillRect(0, 0, W, H); }
+    if (FADE[kind] > 0) { ctx.fillStyle = rgba(fadeTo, FADE[kind]); ctx.fillRect(0, 0, W, H); }
   }
 
   const lay = lay0;
@@ -318,8 +331,8 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   const [max, min, lh] = nov ? [128, 64, 1.1] : kind === 0 ? [104, 56, 1.18] : body ? [68, 40, 1.45] : [92, 52, 1.2];
   // A novelty post has a big line and a smaller line under it. Everything else is one block of words.
   const items = (cap: number, maxH: number): Item[] => {
-    const main: Item = { text, family, colour: b.text, max: Math.min(max, cap), min, lh, maxH: nov && post.s ? maxH * 0.7 : maxH };
-    return nov && post.s ? [main, { text: post.s, family: bf, colour: b.text, max: 56, min: 34, lh: 1.3, maxH: maxH * 0.3 }] : [main];
+    const main: Item = { text, family, colour: ink, max: Math.min(max, cap), min, lh, maxH: nov && post.s ? maxH * 0.7 : maxH };
+    return nov && post.s ? [main, { text: post.s, family: bf, colour: ink, max: 56, min: 34, lh: 1.3, maxH: maxH * 0.3 }] : [main];
   };
   const gap = 30;
   const name = (x: number, y: number) => {
@@ -330,8 +343,8 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   if (lay === "gradient") {
     const st = stackMeasure(ctx, items(999, 640), W - 180, gap);
     const grad = ctx.createLinearGradient(0, H * 0.3, 0, H * 0.78);
-    grad.addColorStop(0, rgba(b.page, 0));
-    grad.addColorStop(1, rgba(b.page, 0.97));
+    grad.addColorStop(0, rgba(panel, 0));
+    grad.addColorStop(1, rgba(panel, 0.97));
     ctx.fillStyle = grad;
     ctx.fillRect(0, H * 0.3, W, H * 0.7);
     const bottom = H - 150;
@@ -339,37 +352,52 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     stackDraw(ctx, st, 90, top);
     name(90, H - 90);
   } else if (lay === "box") {
-    const bw = Math.min(W - 40, Math.max(520, deco?.box?.w ?? W - 180));
-    const st = stackMeasure(ctx, items(999, 600), bw - 120, gap);
-    const bh = st.total + 220;
+    const bw = Math.min(W - 40, Math.max(360, deco?.box?.w ?? W - 180));
+    const pad = bw < 600 ? 44 : 60;
+    const st = stackMeasure(ctx, items(999, 600), bw - pad * 2, gap);
+    const auto = st.total + 220; // as tall as its words need, or taller if she has stretched it
+    const bh = Math.min(H - 80, Math.max(auto, deco?.box?.h ?? 0));
     const by = Math.min(H - bh - 40, Math.max(40, (H - bh) / 2 + (deco?.box?.dy ?? 0))); // the box can be dragged, never off the slide
     const bx = Math.min(W - bw - 20, Math.max(20, (W - bw) / 2 + (deco?.box?.dx ?? 0)));
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
-    ctx.fillStyle = rgba(b.page, 0.95);
+    ctx.fillStyle = rgba(panel, 0.95);
     roundRect(ctx, bx, by, bw, bh, 28);
     ctx.fill();
     ctx.restore();
-    stackDraw(ctx, st, bx + 60, by + 110);
-    name(bx + 60, by + bh - 50);
-    canvas.dataset.box = JSON.stringify({ x: bx, y: by, w: bw, h: bh, x0: (W - bw) / 2, minX: 20, maxX: W - bw - 20, y0: (H - bh) / 2, minY: 40, maxY: H - bh - 40 });
+    stackDraw(ctx, st, bx + pad, by + 110 + (bh - auto) / 2);
+    name(bx + pad, by + bh - 50);
+    canvas.dataset.box = JSON.stringify({ x: bx, y: by, w: bw, h: bh, x0: (W - bw) / 2, minX: 20, maxX: W - bw - 20, y0: (H - bh) / 2, minY: 40, maxY: H - bh - 40, minW: 360, maxW: W - 40, minH: auto, maxH: H - 80 });
   } else {
-    const pw = Math.min(W, Math.max(400, deco?.col?.w ?? Math.round(W * 0.58)));
+    const pw = Math.min(W, Math.max(340, deco?.col?.w ?? Math.round(W * 0.58)));
+    const pad = pw < 520 ? 44 : 80;
     const cx = Math.min(W - pw, Math.max(0, deco?.col?.dx ?? 0)); // the column slides left and right
-    ctx.fillStyle = rgba(b.page, 0.96);
+    ctx.fillStyle = rgba(panel, 0.96);
     ctx.fillRect(cx, 0, pw, H);
-    const st = stackMeasure(ctx, items(92, 800), pw - 150, gap);
+    const st = stackMeasure(ctx, items(92, 800), pw - pad * 2, gap);
     const top = (H - st.total) / 2;
-    stackDraw(ctx, st, cx + 80, top);
-    name(cx + 80, H - 90);
-    canvas.dataset.box = JSON.stringify({ col: true, x: cx, y: 0, w: pw, h: H, x0: 0, minX: 0, maxX: W - pw });
+    stackDraw(ctx, st, cx + pad, top);
+    name(cx + pad, H - 90);
+    canvas.dataset.box = JSON.stringify({ col: true, x: cx, y: 0, w: pw, h: H, x0: 0, minX: 0, maxX: W - pw, minW: 340, maxW: W });
   }
 }
 
+type BoxRect = { col?: boolean; x: number; y: number; w: number; h: number; x0: number; minX: number; maxX: number; y0?: number; minY?: number; maxY?: number; minW?: number; maxW?: number; minH?: number; maxH?: number };
+const EDGE = 44; // how close to an edge a press counts as grabbing that edge to resize
+
+// Which edges of the box or column a press is on. A press in the middle picks the whole thing up to move it.
+function edgesAt(p: { x: number; y: number }, bx: BoxRect) {
+  if (bx.col) {
+    const l = bx.x > 0 && Math.abs(p.x - bx.x) < EDGE, r = bx.x + bx.w < W && Math.abs(p.x - (bx.x + bx.w)) < EDGE;
+    return { l, r, t: false, b: false };
+  }
+  return { l: p.x - bx.x < EDGE, r: bx.x + bx.w - p.x < EDGE, t: p.y - bx.y < EDGE, b: bx.y + bx.h - p.y < EDGE };
+}
 function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post: DatedPost; brand: Brand; photoUrl: string; kind?: Kind; width?: number; onDeco?: (d: Deco) => void }) {
   const base = brand.deco[post.id];
   const ref = useRef<HTMLCanvasElement>(null);
-  const grab = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
+  type Grab = { dx: number; dy: number; moved: boolean; size?: { l: boolean; r: boolean; t: boolean; b: boolean; start: BoxRect } };
+  const grab = useRef<Grab | null>(null);
   const [live, setLive] = useState<Deco | null>(null); // the layout while the box or column is being dragged
   const deco = live ?? base;
   const run = useRef(0);
@@ -395,14 +423,15 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   };
   const boxRect = () => {
-    try { return ref.current?.dataset.box ? (JSON.parse(ref.current.dataset.box) as { col?: boolean; x: number; y: number; w: number; h: number; x0: number; minX: number; maxX: number; y0?: number; minY?: number; maxY?: number }) : null; } catch { return null; }
+    try { return ref.current?.dataset.box ? (JSON.parse(ref.current.dataset.box) as BoxRect) : null; } catch { return null; }
   };
   const down = (e: React.PointerEvent) => {
     if (!onDeco) return;
     const p = at(e);
     const bx = boxRect(); // a press on the floating box or the column picks it up
     if (!bx || p.x < bx.x || p.x > bx.x + bx.w || p.y < bx.y || p.y > bx.y + bx.h) return;
-    grab.current = { dx: bx.x - p.x, dy: bx.y - p.y, moved: false };
+    const ed = edgesAt(p, bx);
+    grab.current = { dx: bx.x - p.x, dy: bx.y - p.y, moved: false, size: ed.l || ed.r || ed.t || ed.b ? { ...ed, start: bx } : undefined };
     ref.current!.setPointerCapture(e.pointerId);
     e.preventDefault();
   };
@@ -413,8 +442,22 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     g.moved = true;
     const bx = boxRect();
     if (!bx) return;
+    if (g.size) { // dragging an edge: the opposite edge stays where it was
+      const { l, r, t, b, start: s0 } = g.size;
+      let x1 = s0.x, x2 = s0.x + s0.w, y1 = s0.y, y2 = s0.y + s0.h;
+      const minW = s0.minW ?? 340, maxW = s0.maxW ?? W;
+      if (r) x2 = Math.min(s0.col ? W : W - 20, Math.max(x1 + minW, Math.min(p.x, x1 + maxW)));
+      if (l) x1 = Math.max(s0.col ? 0 : 20, Math.min(x2 - minW, Math.max(p.x, x2 - maxW)));
+      if (s0.col) { setLive({ ...(base ?? NO_DECO), col: { dx: x1, w: x2 - x1 } }); return; }
+      const minH = s0.minH ?? 300;
+      if (b) y2 = Math.min(H - 40, Math.max(y1 + minH, p.y));
+      if (t) y1 = Math.max(40, Math.min(y2 - minH, p.y));
+      const nw = x2 - x1, nh = y2 - y1;
+      setLive({ ...(base ?? NO_DECO), box: { dx: x1 - (W - nw) / 2, dy: y1 - (H - nh) / 2, w: nw, h: nh } });
+      return;
+    }
     const nx = Math.min(bx.maxX, Math.max(bx.minX, p.x + g.dx));
-    if (bx.col) { setLive({ ...(base ?? NO_DECO), col: { ...(base?.col ?? { dx: 0 }), dx: nx } }); return; }
+    if (bx.col) { setLive({ ...(base ?? NO_DECO), col: { ...(base?.col ?? {}), w: base?.col?.w ?? bx.w, dx: nx } }); return; }
     const ny = Math.min(bx.maxY!, Math.max(bx.minY!, p.y + g.dy));
     setLive({ ...(base ?? NO_DECO), box: { ...(base?.box ?? { dx: 0, dy: 0 }), dx: nx - bx.x0, dy: ny - bx.y0! } });
   };
@@ -430,7 +473,12 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     const p = at(e);
     const bx = boxRect();
     const onBox = !!bx && p.x >= bx.x && p.x <= bx.x + bx.w && p.y >= bx.y && p.y <= bx.y + bx.h;
-    ref.current.style.cursor = onBox ? "grab" : "";
+    let cur = "";
+    if (onBox && bx) {
+      const { l, r, t, b } = edgesAt(p, bx);
+      cur = (l || r) && (t || b) ? ((l && t) || (r && b) ? "nwse-resize" : "nesw-resize") : l || r ? "ew-resize" : t || b ? "ns-resize" : "grab";
+    }
+    ref.current.style.cursor = cur;
   };
   return (
     <canvas
@@ -873,19 +921,38 @@ export default function Annual() {
                     return <button key={id} disabled={!preset} onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: id })} className={`rounded-full border px-2 py-0.5 ${cur === id ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{label}</button>;
                   })}
                   {decoOf(x.id).lay && <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: undefined })}>Use client style</button>}
-                  {layoutFor(brand, x, decoOf(x.id)) === "mono"
+                  {(layoutFor(brand, x, decoOf(x.id)) === "mono" || layoutFor(brand, x, decoOf(x.id)) === "overlap")
                     ? <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).mc} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), mc: e.target.checked })} /> Keep the photo in colour</label>
                     : !needsCut(layoutFor(brand, x, decoOf(x.id))) && <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).bw} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), bw: e.target.checked })} /> Black and white photo</label>}
                 </div>
-                {(["box", "column", "split"] as Lay[]).includes(layoutFor(brand, x, decoOf(x.id))) && (() => {
-                  const isBox = layoutFor(brand, x, decoOf(x.id)) === "box";
+                {(() => {
+                  const lay = layoutFor(brand, x, decoOf(x.id));
                   const d = decoOf(x.id);
-                  const w = isBox ? d.box?.w ?? 900 : d.col?.w ?? Math.round(1080 * 0.58);
-                  const setW = (v: number) => setDeco(x.id, isBox ? { ...d, box: { dx: d.box?.dx ?? 0, dy: d.box?.dy ?? 0, w: v } } : { ...d, col: { dx: d.col?.dx ?? 0, w: v } });
+                  const cur = panelColour(lay, brand, d);
+                  const what = lay === "gradient" ? "Gradient colour" : lay === "box" ? "Box colour" : lay === "overlap" || lay === "mono" ? "Background colour" : "Column colour";
+                  const swatches = Array.from(new Set([brand.page, brand.text, brand.accent, "#ffffff", "#111111"].filter((c) => /^#[0-9a-f]{6}$/i.test(c))));
                   return (
                     <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-2">
-                      Drag the {isBox ? "box" : "column"} on the post to move it. Size
-                      <input type="range" min={isBox ? 520 : 400} max={isBox ? 1040 : 1080} step={10} value={w} onChange={(e) => setW(Number(e.target.value))} />
+                      {what}
+                      <input type="color" value={/^#[0-9a-f]{6}$/i.test(cur) ? cur : "#ffffff"} onChange={(e) => setDeco(x.id, { ...d, bg: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-border/50 bg-transparent p-0" />
+                      {swatches.map((c) => <button key={c} title={c} onClick={() => setDeco(x.id, { ...d, bg: c })} className={`h-5 w-5 rounded-full border ${d.bg === c ? "ring-2 ring-pink-500" : "border-border/60"}`} style={{ background: c }} />)}
+                      {d.bg && <button className="underline text-pink-400" onClick={() => setDeco(x.id, { ...d, bg: undefined })}>Back to the client colour</button>}
+                    </div>
+                  );
+                })()}
+                {(["box", "column", "split"] as Lay[]).includes(layoutFor(brand, x, decoOf(x.id))) && (() => {
+                  const lay = layoutFor(brand, x, decoOf(x.id));
+                  const isBox = lay === "box";
+                  const d = decoOf(x.id);
+                  const wMin = isBox ? 360 : 340, wMax = isBox ? 1040 : lay === "split" ? 780 : 1080;
+                  const w = isBox ? d.box?.w ?? 900 : d.col?.w ?? (lay === "split" ? 470 : Math.round(1080 * 0.58));
+                  const setW = (v: number) => setDeco(x.id, isBox ? { ...d, box: { dx: d.box?.dx ?? 0, dy: d.box?.dy ?? 0, h: d.box?.h, w: v } } : { ...d, col: { ...d.col, w: v } });
+                  const setH = (v: number) => setDeco(x.id, { ...d, box: { dx: d.box?.dx ?? 0, dy: d.box?.dy ?? 0, w: d.box?.w, h: v } });
+                  return (
+                    <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-2">
+                      Drag the {isBox ? "box" : "column"} to move it, or pull its {isBox ? "edges and corners" : "edge"} to resize.
+                      <span className="inline-flex items-center gap-1">Width <input type="range" min={wMin} max={wMax} step={10} value={Math.min(wMax, Math.max(wMin, w))} onChange={(e) => setW(Number(e.target.value))} /></span>
+                      {isBox && <span className="inline-flex items-center gap-1">Height <input type="range" min={300} max={1250} step={10} value={Math.min(1250, Math.max(300, d.box?.h ?? 600))} onChange={(e) => setH(Number(e.target.value))} /></span>}
                       {(isBox ? d.box : d.col) && <button className="underline text-pink-400" onClick={() => setDeco(x.id, isBox ? { ...d, box: undefined } : { ...d, col: undefined })}>Put it back</button>}
                     </div>
                   );

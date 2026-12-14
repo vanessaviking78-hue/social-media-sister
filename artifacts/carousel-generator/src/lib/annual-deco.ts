@@ -1,10 +1,11 @@
-// Per post layout choices for the Annual tool: which layout, where the floating box or column sits and how wide it is, a black and white photo, and the Mono giant look staying in colour.
+// Per post layout choices for the Annual tool: which layout, where the floating box or column sits and how big it is, its colour, a black and white photo, and the Overlap and Mono giant looks staying in colour.
 export type AnnualLayout = "gradient" | "box" | "column" | "overlap" | "mono" | "split";
 export type Deco = {
-  box?: { dx: number; dy: number; w?: number };
-  col?: { dx: number; w?: number };
+  box?: { dx: number; dy: number; w?: number; h?: number };
+  col?: { dx?: number; w?: number };
   lay?: AnnualLayout;
   bw?: boolean;
-  mc?: boolean; // Mono giant: keep the photo in colour instead of black and white
+  mc?: boolean; // Overlap and Mono giant: keep the photo in colour instead of toned or black and white
+  bg?: string; // this post's own colour for the gradient, box, column or background, instead of the client's
 };
 export const NO_DECO: Deco = {};
