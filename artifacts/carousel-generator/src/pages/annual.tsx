@@ -400,7 +400,7 @@ function slideText(post: DatedPost, kind: Kind): { text: string; body: boolean }
   return { text: ctaLine(post), body: false };
 }
 type Lay = AnnualLayout;
-const ALL_LAYS: Lay[] = ["gradient", "box", "column", "overlap", "mono", "split"];
+const ALL_LAYS: Lay[] = ["gradient", "box", "column", "overlap", "mono", "split", "recap", "blocks", "band", "sparkle", "tight"];
 const needsCut = (l: Lay) => l === "overlap" || l === "mono" || l === "split" || l === "band";
 const STYLED: Lay[] = ["recap", "blocks", "band", "sparkle", "tight"];
 
