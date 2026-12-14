@@ -4,6 +4,7 @@ import { APR, MAY, JUN } from "./apr-jun";
 import { JUL, AUG, SEP } from "./jul-sep";
 import { OCT, NOV, DEC } from "./oct-dec";
 import { NOVELTY } from "./novelty";
+import { mythsForMonth } from "./myths";
 import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";
@@ -39,10 +40,19 @@ function withNovelty(m: Month): Post[] {
   return m.posts.map((x, i) => { const k = spots.indexOf(i); return k >= 0 ? nov[k] : x; });
 }
 
+/** Two Myths posts a month take the place of two regular ones, on weeks 1 and 3 (never a pinned or novelty post). */
+function withMyths(m: Month, list: Post[]): Post[] {
+  const mine = mythsForMonth(m.n);
+  const out = [...list];
+  const free = (from: number) => { for (let i = Math.min(from, out.length - 1); i < out.length; i++) if (!out[i].pin && !out[i].nov && !out[i].myth) return i; for (let i = out.length - 1; i >= 0; i--) if (!out[i].pin && !out[i].nov && !out[i].myth) return i; return -1; };
+  [1, 8].forEach((at, k) => { const j = free(at); if (mine[k] && j >= 0) out[j] = mine[k]; });
+  return out;
+}
+
 /** Gives every post in a month a date. Pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
 export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
   const YEAR = YEAR_;
-  const list = withNovelty(m);
+  const list = withMyths(m, withNovelty(m));
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
   list.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
