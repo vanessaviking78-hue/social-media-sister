@@ -5,6 +5,7 @@ import { JUL, AUG, SEP } from "./jul-sep";
 import { OCT, NOV, DEC } from "./oct-dec";
 import { NOVELTY } from "./novelty";
 import { mythsForMonth } from "./myths";
+import { EXTRAS } from "./extras";
 import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";
@@ -26,6 +27,18 @@ export const MONTHS: Month[] = [
   { n: 11, name: "November", theme: "Party prep, gifting and winter skin", posts: NOV },
   { n: 12, name: "December", theme: "Christmas, thank yous and a new year plan", posts: DEC },
 ];
+
+/** How many posts a client sends a month. The Myths count towards it. */
+export const QUOTA = 16;
+
+/** The free Monday, Wednesday, Friday and Sunday dates of a month (pinned days left out). */
+export function monthSlots(m: Month, YEAR_: number = YEAR): string[] {
+  const days = new Date(YEAR_, m.n, 0).getDate();
+  const pins = new Set(m.posts.filter((x) => x.pin).map((x) => `${YEAR_}-${x.pin}`));
+  const out: string[] = [];
+  for (let d = 1; d <= days; d++) { const date = `${YEAR_}-${pad(m.n)}-${pad(d)}`; if (POST_DAYS.includes(new Date(YEAR_, m.n - 1, d).getDay()) && !pins.has(date)) out.push(date); }
+  return out;
+}
 
 export type DatedPost = Post & { id: string; month: number; idx: number; date: string };
 
@@ -52,7 +65,8 @@ function withMyths(m: Month, list: Post[]): Post[] {
 /** Gives every post in a month a date. Pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
 export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
   const YEAR = YEAR_;
-  const list = withMyths(m, withNovelty(m));
+  const core = withMyths(m, withNovelty(m));
+  const list = [...core, ...(EXTRAS[m.n - 1] ?? [])]; // the first 16 are the standard month, anything after is the bigger bundle to choose from
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
   list.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
@@ -62,7 +76,7 @@ export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
     if (POST_DAYS.includes(new Date(YEAR, m.n - 1, d).getDay()) && !taken.has(date)) free.push(date);
   }
   let f = 0;
-  return list.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free[f++] ?? `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
+  return list.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free.length ? free[(f++) % free.length] : `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
 }
 
 // Rebecca Webster Hairdressing has her own ready written posts for 11 Dec to 14 Feb. In those months her Annual calendar shows them, on their own dates, in place of the master aesthetics posts.

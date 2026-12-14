@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, type DatedPost } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, type DatedPost } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
@@ -216,7 +216,7 @@ function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay:
     const tx = W * 0.54, ty = 420, faceW = W * 0.3;
     const words = text.split(/\s+/);
     let behind: [string, string] | null = null, bsize = 0, front = text;
-    if (kind === 0 && subj && words.length >= 4 && words[0].length <= 7 && words[1].length <= 7) {
+    if (kind === 0 && subj && !deco?.nc && words.length >= 4 && words[0].length <= 7 && words[1].length <= 7) {
       const half = faceW * 0.8;
       const lMax = tx - half - 30, rMax = W - (tx + half) - 20;
       for (bsize = 140; bsize >= 60; bsize -= 4) {
@@ -231,7 +231,8 @@ function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay:
       ctx.textAlign = "right"; ctx.fillText(behind[1], W - 20, ty + bsize * 0.3);
     }
     const og = deco?.mc ? 0 : 0.8, ob = deco?.mc ? 0.92 : 0.85;
-    if (subj) put(subj.cut, placeSubject(subj, faceW, tx, ty), og, ob);
+    if (deco?.nc) { /* plain colour page, no photo */ }
+    else if (subj) put(subj.cut, placeSubject(subj, faceW, tx, ty), og, ob);
     else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, og, deco?.mc ? 0.9 : 0.7); }
     const m = kind === 0 ? measure(ctx, front, family, W - 140, 520, 152, 64, 0.95) : measure(ctx, front, family, 900, 560, 54, 32, 1.3);
     ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30;
@@ -241,7 +242,8 @@ function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay:
   } else if (lay === "mono") {
     ctx.fillStyle = ink; ctx.fillRect(0, 0, W, H);
     const gray = deco?.mc ? 0 : 1, bright = deco?.mc ? 0.85 : 0.78;
-    if (subj) put(subj.cut, placeSubject(subj, W * 0.38, W * 0.5, 410), gray, bright);
+    if (deco?.nc) { /* plain colour page, no photo */ }
+    else if (subj) put(subj.cut, placeSubject(subj, W * 0.38, W * 0.5, 410), gray, bright);
     else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, gray, bright); }
     const t = kind === 0 ? text.toUpperCase() : text;
     const m = kind === 0 ? measure(ctx, t, family, W - 120, 640, 178, 70, 1.02) : measure(ctx, t, family, 900, 560, 52, 32, 1.32);
@@ -409,7 +411,7 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
       if (ref.current && mine === run.current) {
         await drawSlide(ref.current, kind, post, brand, width, im, deco);
         // The three cut-out looks draw first with the whole photo, then again once she has been lifted out of it.
-        if (im && needsCut(layoutFor(brand, post, deco))) {
+        if (im && needsCut(layoutFor(brand, post, deco)) && !deco?.nc) {
           const sj = await subjectFor(photoUrl, im);
           if (sj && ref.current && mine === run.current) await drawSlide(ref.current, kind, post, brand, width, im, deco, sj);
         }
@@ -508,7 +510,7 @@ async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]
 
 async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, photoUrl: string): Promise<string[]> {
   const im = await loadPhoto(photoUrl);
-  const sj = im && needsCut(layoutFor(brand, post, brand.deco[post.id])) ? await subjectFor(photoUrl, im) : null;
+  const sj = im && needsCut(layoutFor(brand, post, brand.deco[post.id])) && !brand.deco[post.id]?.nc ? await subjectFor(photoUrl, im) : null;
   const shots: string[] = [];
   for (const kind of post.nov ? [0 as Kind] : KINDS) {
     const c = document.createElement("canvas");
@@ -620,11 +622,22 @@ export default function Annual() {
   const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name).map(withDate), [m, YEAR, brand.dates, preset?.name]); // eslint-disable-line react-hooks/exhaustive-deps
   const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name)).map(withDate), [YEAR, brand.dates, preset?.name]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
-  const calPosts = useMemo(() => yearPosts.filter((x) => x.date.slice(0, 7) === monthKey), [yearPosts, monthKey]);
-  const scheduledYear = yearPosts.filter((x) => sched[x.id]).length;
+  // The month's bundle can be bigger than 16 (the standard 16 plus extras). Myths always count towards the 16 a client sends.
+  const std = m.posts.length;
+  const bundle = posts;
+  const picks = useMemo(() => bundle.filter((x) => x.myth || ticked.includes(x.id)), [bundle, ticked]);
+  const customised = bundle.some((x) => !x.myth && ticked.includes(x.id));
+  const stdYear = useMemo(() => yearPosts.filter((x) => x.idx < MONTHS[x.month - 1].posts.length), [yearPosts]);
+  // Once she starts choosing, the month's picks are laid onto the Monday, Wednesday, Friday and Sunday slots in order.
+  const pickedDates = useMemo(() => { const slots = monthSlots(m, YEAR); let f = 0; const o: Record<string, string> = {}; for (const x of picks) o[x.id] = x.pin ? x.date : (moved[x.id] ?? slots[f++ % Math.max(1, slots.length)] ?? x.date); return o; }, [picks, m, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const calPosts = useMemo(() => customised ? picks.map((x) => ({ ...x, date: pickedDates[x.id] ?? x.date })) : stdYear.filter((x) => x.date.slice(0, 7) === monthKey), [customised, picks, pickedDates, stdYear, monthKey]);
+  const scheduledYear = stdYear.filter((x) => sched[x.id]).length;
   const scheduledMonth = calPosts.filter((x) => sched[x.id]).length;
-  const chosen = posts.filter((x) => ticked.includes(x.id));
-  const toggle = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  const chosen = picks.map((x) => ({ ...x, date: customised ? (pickedDates[x.id] ?? x.date) : x.date }));
+  const toggle = (id: string) => {
+    if (!ticked.includes(id) && picks.length >= QUOTA) { toast.error(`That is your ${QUOTA} for ${m.name}. Untick one to swap it.`); return; }
+    setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  };
   const slug = (preset?.name ?? "client").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const captionOf = (x: DatedPost) => buildCaption(x, brand.area);
 
@@ -821,12 +834,13 @@ export default function Annual() {
             <button onClick={() => setView("posts")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "posts" ? "bg-pink-500 text-white" : ""}`}><LayoutGrid className="w-4 h-4" /> Posts</button>
             <button onClick={() => setView("calendar")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "calendar" ? "bg-pink-500 text-white" : ""}`}><CalendarDays className="w-4 h-4" /> Calendar</button>
           </div>
-          <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {yearPosts.length} across the year</span>
-          <button className="text-sm underline" onClick={() => setTicked(chosen.length === posts.length ? [] : posts.map((x) => x.id))}>{chosen.length === posts.length ? "Untick all" : "Tick all 16"}</button>
+          <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {stdYear.length} across the year</span>
+          <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{picks.length} of {QUOTA} picked from {bundle.length}, Myths count as {bundle.filter((x) => x.myth).length}</span>
+          <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : "Fill to 16 for me"}</button>
           <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule {m.name}
           </button>
-          <button disabled={!!busy || !preset} onClick={() => void scheduleMany(yearPosts, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>
+          <button disabled={!!busy || !preset} onClick={() => void scheduleMany(stdYear, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>
           <button disabled={!!busy} onClick={toSchedule} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule ticked
           </button>
@@ -895,10 +909,10 @@ export default function Annual() {
 
         {view === "posts" && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {posts.map((x) => (
-            <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) ? "border-pink-500" : "border-border/40"}`}>
+            <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) || x.myth ? "border-pink-500" : "border-border/40"}`}>
               <label className="block relative cursor-pointer">
                 <Thumb post={x} brand={brand} photoUrl={photoFor(x)} onDeco={(d) => setDeco(x.id, d)} />
-                <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id)} onChange={() => toggle(x.id)} />
+                <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id) || !!x.myth} disabled={!!x.myth} onChange={() => toggle(x.id)} />
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{sched[x.id] ? "Scheduled " : ""}{pretty(x.date)}</span>
               </label>
               {x.myth && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MYTH</div>}
@@ -923,7 +937,8 @@ export default function Annual() {
                   })}
                   {decoOf(x.id).lay && <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: undefined })}>Use client style</button>}
                   {(layoutFor(brand, x, decoOf(x.id)) === "mono" || layoutFor(brand, x, decoOf(x.id)) === "overlap")
-                    ? <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).mc} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), mc: e.target.checked })} /> Keep the photo in colour</label>
+                    ? <><label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).nc} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), nc: e.target.checked })} /> Plain colour page, no cut out</label>
+                      {!decoOf(x.id).nc && <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).mc} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), mc: e.target.checked })} /> Keep the photo in colour</label>}</>
                     : !needsCut(layoutFor(brand, x, decoOf(x.id))) && <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).bw} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), bw: e.target.checked })} /> Black and white photo</label>}
                 </div>
                 {(() => {
