@@ -23,6 +23,7 @@ export type MonthHub = {
   state: HubState;
   bank: BankItem[];
   setState: (fn: (s: HubState) => HubState) => void;
+  setBank?: (fn: (b: BankItem[]) => BankItem[]) => void;
 };
 type View = DatedPost & { sched?: Sched; photo?: string };
 
@@ -59,8 +60,9 @@ function Preview({ post }: { post: View }) {
   return <canvas ref={ref} width={LW} height={LH} className="w-full h-auto rounded-lg" style={{ border: "1.5px solid #bfe6e3" }} />;
 }
 
-export function BankPicker({ bank, current, onPick, onClose }: { bank: BankItem[]; current: string; onPick: (url: string) => void; onClose: () => void }) {
+export function BankPicker({ bank, current, onPick, onClose, onUpload }: { bank: BankItem[]; current: string; onPick: (url: string) => void; onClose: () => void; onUpload?: (files: File[], section: string) => Promise<void> }) {
   const [sec, setSec] = useState("jj");
+  const [up, setUp] = useState(false);
   const shown = bank.filter((b) => (b.section ?? "jj") === sec);
   return (
     <div className="fixed inset-0 z-50 bg-black/50 overflow-auto" onClick={onClose}>
@@ -71,7 +73,13 @@ export function BankPicker({ bank, current, onPick, onClose }: { bank: BankItem[
               {s.name} ({bank.filter((b) => (b.section ?? "jj") === s.id).length})
             </button>
           ))}
-          <button className="ml-auto text-sm underline" onClick={onClose}>Close</button>
+          {onUpload && (
+            <label className="ml-auto text-sm underline cursor-pointer" style={{ color: ACCENT }}>
+              {up ? "Uploading" : "Upload photos here"}
+              <input type="file" accept="image/*" multiple className="hidden" disabled={up} onChange={async (e) => { const fl = Array.from(e.target.files ?? []); e.target.value = ""; if (!fl.length) return; setUp(true); try { await onUpload(fl, sec); } finally { setUp(false); } }} />
+            </label>
+          )}
+          <button className={onUpload ? "text-sm underline" : "ml-auto text-sm underline"} onClick={onClose}>Close</button>
         </div>
         {shown.length === 0 && <p className="text-black/60 text-sm">Nothing in this section yet. Add photos in the Design Suite image bank.</p>}
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
@@ -104,6 +112,20 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
       if (sc && sc.status === "scheduled") next.sched = { ...s.sched, [id]: { ...sc, status: "planned", img: "", imgs: [], story: "" } };
       return next;
     });
+  };
+
+  // A new photo on a scheduled post rebuilds its slides and Story and keeps it scheduled on the same day.
+  const refreshScheduled = async (p: View) => {
+    if (!p.slides || p.slides.length < 5) return;
+    try {
+      setBusy("Updating the scheduled post");
+      const a = await scheduleAssets(p);
+      hub.setState((st) => {
+        const cur = st.sched[p.id] ?? ({} as Sched);
+        return { ...st, sched: { ...st.sched, [p.id]: { ...cur, date: p.date, status: "scheduled", img: a.imgs[0], imgs: a.imgs, story: a.story, at: new Date().toISOString() } } };
+      });
+      toast.success("Photo changed. The scheduled post is updated.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not update the scheduled post"); } finally { setBusy(""); }
   };
 
   const autoImages = () => {
@@ -332,10 +354,23 @@ export default function MonthWorkflow({ hub }: { hub: MonthHub }) {
       </div>
 
       {pick && (
-        <BankPicker bank={hub.bank} current={posts.find((x) => x.id === pick)?.photo ?? ""} onClose={() => setPick("")} onPick={(url) => {
-          const p = posts.find((x) => x.id === pick);
-          patch(pick, p && (p.layout ?? 1) === 1 ? { layout: 4 } : {}, url);
-        }} />
+        <BankPicker bank={hub.bank} current={posts.find((x) => x.id === pick)?.photo ?? ""} onClose={() => setPick("")}
+          onUpload={hub.setBank ? async (files, section) => {
+            const added: BankItem[] = [];
+            for (const f of files) {
+              const url = await uploadPhoto(f, f.name);
+              added.push({ id: `up-${Date.now().toString(36)}-${added.length}`, url, who: "", month: 0, note: f.name, src: "upload", section });
+            }
+            hub.setBank!((b) => [...b, ...added]);
+            toast.success(`${added.length} photo${added.length === 1 ? "" : "s"} added`);
+          } : undefined}
+          onPick={(url) => {
+            const id = pick;
+            const p = posts.find((x) => x.id === id);
+            const wasScheduled = p?.sched?.status === "scheduled";
+            patch(id, p && (p.layout ?? 1) === 1 ? { layout: 4 } : {}, url);
+            if (p && wasScheduled) void refreshScheduled({ ...p, photo: url, layout: (p.layout ?? 1) === 1 ? 4 : p.layout });
+          }} />
       )}
     </div>
   );

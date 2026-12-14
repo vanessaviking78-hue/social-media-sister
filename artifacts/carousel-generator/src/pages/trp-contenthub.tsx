@@ -8,7 +8,7 @@ import type { BankPost } from "./trp-postbank";
 import { renderStory } from "@/lib/trp-layouts";
 import { canvasToBlob, loadFonts, renderPost } from "@/lib/trp-render";
 import { getLogo } from "@/lib/trp-hub";
-import MonthWorkflow, { scheduleAssets } from "./trp-month";
+import MonthWorkflow, { BankPicker, scheduleAssets } from "./trp-month";
 
 const BRAND = "#59c3bd";
 const ACCENT = "#1e6f69";
@@ -18,6 +18,7 @@ type Hub = {
   state: HubState;
   bank: BankItem[];
   setState: (fn: (s: HubState) => HubState) => void;
+  setBank: (fn: (b: BankItem[]) => BankItem[]) => void;
 };
 type View = DatedPost & { sched?: Sched; photo?: string };
 
@@ -98,6 +99,22 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
     const keep = cur.status === "scheduled" && p.t !== "calendar";
     patchSched(id, p, { date, status: keep ? "scheduled" : "planned", img: keep ? cur.img : "" });
     toast.success(`Moved to ${prettyDate(date)}${cur.status === "scheduled" && !keep ? ". Schedule it again to refresh the date on the graphic." : ""}`);
+  };
+
+  const [pickId, setPickId] = useState("");
+  const changePhoto = async (id: string, url: string) => {
+    const p = everyPost.find((x) => x.id === id);
+    if (!p) return;
+    const lay = (p.layout ?? 1) === 1 && p.t === "face" ? 4 : p.layout;
+    hub.setState((st) => ({ ...st, edits: { ...st.edits, [id]: { ...(st.edits[id] ?? {}), ...(lay !== p.layout ? { layout: lay } : {}) } }, photos: { ...st.photos, [id]: url } }));
+    if (p.sched?.status === "scheduled" && p.slides && p.slides.length >= 5) {
+      try {
+        setBusy("Updating the scheduled post");
+        const a = await scheduleAssets({ ...p, photo: url, layout: lay });
+        hub.setState((st) => ({ ...st, sched: { ...st.sched, [id]: { ...(st.sched[id] ?? p.sched!), date: p.date, status: "scheduled", img: a.imgs[0], imgs: a.imgs, story: a.story, at: new Date().toISOString() } } }));
+        toast.success("Photo changed and the scheduled post updated");
+      } catch (e) { toast.error(e instanceof Error ? e.message : "Could not update the post"); } finally { setBusy(""); }
+    } else toast.success("Photo changed");
   };
 
   const scheduleOne = async (p: View, quiet = false) => {
@@ -283,6 +300,14 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
         ))}
       </div>
 
+      {pickId && (
+        <div className="relative z-[60]"><BankPicker bank={hub.bank} current={everyPost.find((x) => x.id === pickId)?.photo ?? ""} onClose={() => setPickId("")} onPick={(url) => void changePhoto(pickId, url)} onUpload={async (files, section) => {
+          const added: BankItem[] = [];
+          for (const f of files) { const u = await uploadPhoto(f, f.name); added.push({ id: `up-${Date.now().toString(36)}-${added.length}`, url: u, who: "", month: 0, note: f.name, src: "upload", section }); }
+          hub.setBank((b) => [...b, ...added]);
+          toast.success(`${added.length} photo${added.length === 1 ? "" : "s"} added`);
+        }} /></div>
+      )}
       {open && (
         <div className="fixed inset-0 z-50 bg-black/60 overflow-auto" onClick={() => setOpenId("")}>
           <div className="max-w-5xl mx-auto my-6 bg-white text-black rounded-2xl border-[3px] border-black p-5" onClick={(e) => e.stopPropagation()}>
@@ -295,7 +320,14 @@ export default function ContentHub({ hub, onOpenDesign }: { hub: Hub; onOpenDesi
             </div>
             <div className="grid md:grid-cols-[360px_1fr] gap-6">
               <div className="space-y-3">
-                <PostCanvas post={{ t: open.t, h: open.h, i: open.i, s: open.s, who: open.who, date: open.date, idx: open.idx, month: open.month, theme: open.theme }} photo={open.photo ?? ""} />
+                {open.sched?.status === "scheduled" && (open.sched.imgs?.length ?? 0) > 0 ? (
+                  <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollSnapType: "x mandatory" }}>
+                    {open.sched.imgs!.map((u, k) => <img key={u} src={u} alt={`Slide ${k + 1}`} className="w-full rounded-lg shrink-0" style={{ scrollSnapAlign: "start", border: "1.5px solid #bfe6e3" }} />)}
+                  </div>
+                ) : (
+                  <PostCanvas post={{ t: open.t, h: open.h, i: open.i, s: open.s, who: open.who, date: open.date, idx: open.idx, month: open.month, theme: open.theme }} photo={open.photo ?? ""} />
+                )}
+                <button className="rounded-full border-2 border-black font-medium px-4 py-1.5 bg-white text-black text-sm" onClick={() => setPickId(open.id)}>{open.photo ? "Change photo" : "Choose photo"}</button>
                 <div className="flex flex-wrap gap-2">
                   <button className="rounded-full border-2 border-black font-medium px-4 py-1.5 bg-white text-black text-sm" onClick={async () => downloadBlob(await renderToBlob(open), `tailored-${open.id}.png`)}>Download PNG</button>
                   <button className="rounded-full border-2 border-black font-medium px-4 py-1.5 bg-white text-black text-sm" onClick={() => { void navigator.clipboard.writeText(caption(open)); toast.success("Caption copied"); }}>Copy caption</button>
