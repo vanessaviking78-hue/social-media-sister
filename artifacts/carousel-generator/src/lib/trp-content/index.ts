@@ -47,12 +47,15 @@ export function postDays(t: Post["t"]): number[] {
   return [0, 3];
 }
 
+// Receipt, boarding pass, sticky note, text thread, translator, list, weather and calendar designs were removed from the plan.
+export const NOVELTY = ["receipt", "boarding", "sticky", "text", "split", "list", "weather", "calendar"];
+
 export function monthPosts(m: Month): DatedPost[] {
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
   const pinned = new Map<number, string>();
   m.posts.forEach((p, idx) => {
-    if (p.pin) { const d = `${YEAR}-${p.pin}`; pinned.set(idx, d); taken.add(d); }
+    if (p.pin && !NOVELTY.includes(p.t)) { const d = `${YEAR}-${p.pin}`; pinned.set(idx, d); taken.add(d); }
   });
   const free: { date: string; dow: number }[] = [];
   for (let d = 1; d <= days; d++) {
@@ -62,16 +65,16 @@ export function monthPosts(m: Month): DatedPost[] {
   }
   const dates = new Map<number, string>();
   m.posts.forEach((p, idx) => {
-    if (pinned.has(idx)) return;
+    if (pinned.has(idx) || NOVELTY.includes(p.t)) return;
     const i = free.findIndex((f) => postDays(p.t).includes(f.dow));
     if (i >= 0) { dates.set(idx, free[i].date); free.splice(i, 1); }
   });
-  m.posts.forEach((_, idx) => {
-    if (pinned.has(idx) || dates.has(idx)) return;
+  m.posts.forEach((p, idx) => {
+    if (pinned.has(idx) || dates.has(idx) || NOVELTY.includes(p.t)) return;
     const f = free.shift();
     if (f) dates.set(idx, f.date);
   });
-  return m.posts.map((p, idx) => {
+  return m.posts.map((p, idx) => ({ p, idx })).filter(({ p }) => !NOVELTY.includes(p.t)).map(({ p, idx }) => {
     const date = pinned.get(idx) ?? dates.get(idx) ?? `${YEAR}-${pad(m.n)}-${pad(days)}`;
     const dow = new Date(`${date}T12:00:00`).getDay();
     // Wednesday text only; Sunday Jill and Jane floating box; Monday split screen; Friday full bleed with a turquoise gradient.
