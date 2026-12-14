@@ -5,6 +5,9 @@ export type Deco = {
   col?: { dx?: number; w?: number };
   lay?: AnnualLayout;
   bw?: boolean;
+  bd?: { ts?: number; by?: number; iz?: number; ix?: number; iy?: number }; // Title band: text size, band up or down, photo zoom and position
+  mt?: "gold" | "rose" | "silver"; mtx?: boolean; mpn?: boolean; // metallic finish, on the text and/or on the bands, panels and backgrounds
+  tx?: { dx: number; dy: number }; // the words moved on any look
   nc?: boolean; // Overlap and Mono giant: a plain colour page with just the words, no photo and no cut out
   mc?: boolean; // Overlap and Mono giant: keep the photo in colour instead of toned or black and white
   bg?: string; // this post's own colour for the gradient, box, column or background, instead of the client's
