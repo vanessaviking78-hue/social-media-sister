@@ -7,21 +7,25 @@ import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-m
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, type DatedPost } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
-import { NO_DECO, type Deco } from "@/lib/annual-deco";
+import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
+import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
 import { useStore } from "./trp-kit";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const W = 1080;
 const H = 1350;
 
-type Layout = "gradient" | "box" | "column" | "mix";
+type Layout = AnnualLayout | "mix";
 type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; own?: string[]; deco: Record<string, Deco>; dates?: Record<string, string>; sched?: Record<string, string> };
 const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "", deco: {}, dates: {}, sched: {} };
 const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "gradient", label: "Gradient" },
   { id: "box", label: "Floating box" },
   { id: "column", label: "Column" },
-  { id: "mix", label: "Mix of all three" },
+  { id: "overlap", label: "Overlap" },
+  { id: "mono", label: "Mono giant" },
+  { id: "split", label: "Split column" },
+  { id: "mix", label: "Mix of all" },
 ];
 type Row = { id: number; imageUrl: string; status: string; clientName: string };
 const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -127,6 +131,133 @@ function drawCover(ctx: CanvasRenderingContext2D, im: HTMLImageElement) {
   ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
 }
 
+
+// ---- The three looks that lift her out of the photo: Overlap, Mono giant, Split column ----
+type Subj = { cut: HTMLImageElement; face: Box | null; ow: number; oh: number };
+const SUBJ_FADE = [1, 0.62, 0.46, 0.34, 0.24, 0.16, 0.09]; // the person fades step by step, slide 7 is nearly clear
+const subjCache = new Map<string, Promise<Subj | null>>();
+function subjectFor(url: string, orig: HTMLImageElement): Promise<Subj | null> {
+  let p = subjCache.get(url);
+  if (!p) {
+    p = (async () => {
+      const abs = url.startsWith("/") ? `${BASE}${url}` : url;
+      const [cu, face] = await Promise.all([cutoutUrl(abs), findFaceBox(abs)]);
+      if (!cu) return null;
+      const cut = await loadPhoto(cu);
+      return cut ? { cut, face, ow: orig.naturalWidth, oh: orig.naturalHeight } : null;
+    })();
+    subjCache.set(url, p);
+  }
+  return p;
+}
+
+// Where the person goes: the face sits at (tx, ty) and is faceW wide; she is never allowed to stop short of the bottom edge.
+function placeSubject(s: Subj, faceW: number, tx: number, ty: number) {
+  const iw = s.cut.naturalWidth, ih = s.cut.naturalHeight;
+  const fx = s.face ? (s.face.x + s.face.w / 2) / s.ow : 0.5;
+  const fy = s.face ? (s.face.y + s.face.h / 2) / s.oh : 0.2;
+  const fw = s.face ? s.face.w / s.ow : 0.3;
+  let sc = (faceW / fw) / iw;
+  sc = Math.max(sc, (H - ty) / (ih * (1 - fy)));
+  return { x: tx - fx * iw * sc, y: ty - fy * ih * sc, w: iw * sc, h: ih * sc };
+}
+
+// Tone a picture by hand (Safari ignores ctx.filter): gray 0 to 1, bright multiplies.
+function toned(im: CanvasImageSource, w: number, h: number, gray: number, bright: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  const x = c.getContext("2d")!;
+  x.drawImage(im, 0, 0, c.width, c.height);
+  try {
+    const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      d[i] = (d[i] + (g - d[i]) * gray) * bright; d[i + 1] = (d[i + 1] + (g - d[i + 1]) * gray) * bright; d[i + 2] = (d[i + 2] + (g - d[i + 2]) * gray) * bright;
+    }
+    x.putImageData(id, 0, 0);
+  } catch { /* a photo the browser will not read stays as it is */ }
+  return c;
+}
+
+let grainTile: HTMLCanvasElement | null = null;
+function grain(ctx: CanvasRenderingContext2D, amount: number) {
+  if (!grainTile) {
+    grainTile = document.createElement("canvas"); grainTile.width = grainTile.height = 160;
+    const g = grainTile.getContext("2d")!, id = g.createImageData(160, 160);
+    for (let i = 0; i < id.data.length; i += 4) { const v = 90 + Math.random() * 90; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+    g.putImageData(id, 0, 0);
+  }
+  ctx.save();
+  ctx.globalAlpha = amount; ctx.globalCompositeOperation = "overlay";
+  ctx.fillStyle = ctx.createPattern(grainTile, "repeat")!;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function drawLook(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, lay: "overlap" | "mono" | "split", kind: Kind, text: string, body: boolean, b: Brand, hf: string, bf: string, photo: HTMLImageElement | null, subj: Subj | null, deco?: Deco) {
+  const ink = lum(b.text) < 0.2 ? b.text : "#12151c";
+  const cream = "#f5f0e8";
+  const alpha = SUBJ_FADE[kind];
+  const family = body ? bf : hf;
+  const put = (img: CanvasImageSource, r: { x: number; y: number; w: number; h: number }, gray: number, bright: number) => {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(toned(img, r.w, r.h, gray, bright), r.x, r.y, r.w, r.h); ctx.restore();
+  };
+
+  if (lay === "overlap") {
+    ctx.fillStyle = ink; ctx.fillRect(0, 0, W, H);
+    const tx = W * 0.54, ty = 420, faceW = W * 0.3;
+    const words = text.split(/\s+/);
+    let behind: [string, string] | null = null, bsize = 0, front = text;
+    if (kind === 0 && subj && words.length >= 4 && words[0].length <= 7 && words[1].length <= 7) {
+      const half = faceW * 0.8;
+      const lMax = tx - half - 30, rMax = W - (tx + half) - 20;
+      for (bsize = 140; bsize >= 60; bsize -= 4) {
+        ctx.font = `${bsize}px "${hf}", sans-serif`;
+        if (ctx.measureText(words[0].toUpperCase()).width <= lMax && ctx.measureText(words[1].toUpperCase()).width <= rMax) break;
+      }
+      if (bsize >= 60) { behind = [words[0].toUpperCase(), words[1].toUpperCase()]; front = words.slice(2).join(" "); }
+    }
+    if (behind) {
+      ctx.font = `${bsize}px "${hf}", sans-serif`; ctx.fillStyle = "#f1ece4"; ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left"; ctx.fillText(behind[0], 30, ty + bsize * 0.3);
+      ctx.textAlign = "right"; ctx.fillText(behind[1], W - 20, ty + bsize * 0.3);
+    }
+    if (subj) put(subj.cut, placeSubject(subj, faceW, tx, ty), 0.8, 0.85);
+    else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, 0.8, 0.7); }
+    const m = kind === 0 ? measure(ctx, front, family, W - 140, 520, 152, 64, 0.95) : measure(ctx, front, family, 900, 560, 54, 32, 1.3);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30;
+    drawLines(ctx, m, family, 70, kind === 0 ? 740 : 700, cream, "left");
+    ctx.restore();
+    grain(ctx, 0.14);
+  } else if (lay === "mono") {
+    ctx.fillStyle = "#0b0b0c"; ctx.fillRect(0, 0, W, H);
+    const gray = deco?.mc ? 0 : 1, bright = deco?.mc ? 0.85 : 0.78;
+    if (subj) put(subj.cut, placeSubject(subj, W * 0.38, W * 0.5, 410), gray, bright);
+    else if (photo) { const k = Math.max(W / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: (W - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, gray, bright); }
+    const t = kind === 0 ? text.toUpperCase() : text;
+    const m = kind === 0 ? measure(ctx, t, family, W - 120, 640, 178, 70, 1.02) : measure(ctx, t, family, 900, 560, 52, 32, 1.32);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 24;
+    drawLines(ctx, m, family, W / 2, kind === 0 ? 600 : 640, "#f4f2ee", "center");
+    ctx.restore();
+    grain(ctx, 0.12);
+  } else {
+    const pw = Math.min(W - 300, Math.max(400, deco?.col?.w ?? 470));
+    const cx = Math.min(W - pw, Math.max(0, deco?.col?.dx ?? W - pw));
+    const colF = lum(b.text) < 0.25 ? b.text : "#2a1c26";
+    ctx.fillStyle = b.page; ctx.fillRect(0, 0, W, H);
+    const left = cx + pw / 2 > W / 2;
+    const ax0 = left ? 0 : cx + pw, aw = left ? cx : W - cx - pw;
+    ctx.save(); ctx.beginPath(); ctx.rect(ax0, 0, aw, H); ctx.clip();
+    if (subj) put(subj.cut, placeSubject(subj, Math.min(300, aw * 0.5), ax0 + aw * 0.5, 400), 0, 1);
+    else if (photo) { const k = Math.max(aw / photo.naturalWidth, H / photo.naturalHeight); put(photo, { x: ax0 + (aw - photo.naturalWidth * k) / 2, y: (H - photo.naturalHeight * k) / 2, w: photo.naturalWidth * k, h: photo.naturalHeight * k }, 0, 1); }
+    ctx.restore();
+    ctx.fillStyle = colF; ctx.fillRect(cx, 0, pw, H);
+    const m = kind === 0 ? measure(ctx, text, family, pw - 92, 760, 112, 46, 0.98) : measure(ctx, text, family, pw - 92, 840, 44, 28, 1.34);
+    drawLines(ctx, m, family, cx + 46, kind === 0 ? 300 : 260, onColour(colF), "left");
+    canvas.dataset.box = JSON.stringify({ col: true, x: cx, y: 0, w: pw, h: H, x0: W - pw, minX: 0, maxX: W - pw });
+  }
+}
+
 type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6];
 // Same photo on every slide, a little more faded each time, and the last slide is the call to action.
@@ -139,16 +270,18 @@ function slideText(post: DatedPost, kind: Kind): { text: string; body: boolean }
   if (kind === 5) return { text: "Save this one for later", body: false };
   return { text: ctaLine(post), body: false };
 }
-type Lay = "gradient" | "box" | "column";
+type Lay = AnnualLayout;
+const ALL_LAYS: Lay[] = ["gradient", "box", "column", "overlap", "mono", "split"];
+const needsCut = (l: Lay) => l === "overlap" || l === "mono" || l === "split";
 
 function layoutFor(b: Brand, post: DatedPost, deco?: Deco): Lay {
   if (deco?.lay) return deco.lay; // a layout picked on the post itself beats the client's style
   if (b.layout !== "mix") return b.layout;
-  return (["gradient", "box", "column"] as Lay[])[(post.month + post.idx) % 3];
+  return ALL_LAYS[(post.month + post.idx) % ALL_LAYS.length];
 }
 
 // One slide: a full bleed photo with the words in a gradient, a floating box or a column.
-async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco): Promise<void> {
+async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco, subj: Subj | null = null): Promise<void> {
   const hf = fontById(b.head).family;
   const bf = fontById(b.body).family;
   try { await Promise.all([document.fonts.load(`60px "${hf}"`), document.fonts.load(`40px "${bf}"`)]); } catch { /* fonts fall back */ }
@@ -157,6 +290,13 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   canvas.height = Math.round(H * k);
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  delete canvas.dataset.box;
+  const lay0 = layoutFor(b, post, deco);
+  if (needsCut(lay0)) {
+    const st = slideText(post, kind);
+    drawLook(ctx, canvas, lay0 as "overlap" | "mono" | "split", kind, st.text, st.body, b, hf, bf, photo, subj, deco);
+    return;
+  }
   ctx.fillStyle = b.page;
   ctx.fillRect(0, 0, W, H);
   if (photo) {
@@ -171,8 +311,7 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     if (FADE[kind] > 0) { ctx.fillStyle = rgba(b.page, FADE[kind]); ctx.fillRect(0, 0, W, H); }
   }
 
-  const lay = layoutFor(b, post, deco);
-  delete canvas.dataset.box;
+  const lay = lay0;
   const { text, body } = slideText(post, kind);
   const family = body ? bf : hf;
   const nov = !!post.nov && kind === 0;
@@ -241,6 +380,11 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
       const im = await loadPhoto(photoUrl);
       if (ref.current && mine === run.current) {
         await drawSlide(ref.current, kind, post, brand, width, im, deco);
+        // The three cut-out looks draw first with the whole photo, then again once she has been lifted out of it.
+        if (im && needsCut(layoutFor(brand, post, deco))) {
+          const sj = await subjectFor(photoUrl, im);
+          if (sj && ref.current && mine === run.current) await drawSlide(ref.current, kind, post, brand, width, im, deco, sj);
+        }
       }
     }, live ? 0 : 120);
     return () => window.clearTimeout(t);
@@ -292,7 +436,7 @@ function Thumb({ post, brand, photoUrl, kind = 0, width = 360, onDeco }: { post:
     <canvas
       ref={ref}
       className="w-full h-auto rounded-md border border-border/40"
-      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && layoutFor(brand, post, base) !== "gradient" ? "none" : undefined }}
+      style={{ aspectRatio: `${W} / ${H}`, touchAction: onDeco && (["box", "column", "split"] as Lay[]).includes(layoutFor(brand, post, base)) ? "none" : undefined }}
       onPointerDown={down}
       onPointerMove={(e) => { move(e); hover(e); }}
       onPointerUp={up}
@@ -316,10 +460,11 @@ async function uploadPngs(dataUrls: string[], names: string[]): Promise<string[]
 
 async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, photoUrl: string): Promise<string[]> {
   const im = await loadPhoto(photoUrl);
+  const sj = im && needsCut(layoutFor(brand, post, brand.deco[post.id])) ? await subjectFor(photoUrl, im) : null;
   const shots: string[] = [];
   for (const kind of post.nov ? [0 as Kind] : KINDS) {
     const c = document.createElement("canvas");
-    await drawSlide(c, kind, post, brand, W, im, brand.deco[post.id]);
+    await drawSlide(c, kind, post, brand, W, im, brand.deco[post.id], sj);
     try { shots.push(c.toDataURL("image/png")); } catch { throw new Error("A photo would not export. Pick a different approved photo."); }
   }
   return uploadPngs(shots, shots.map((_, n) => `annual-${slug}-${post.id}-${n + 1}-${Date.now()}.png`));
@@ -723,14 +868,16 @@ export default function Annual() {
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="uppercase tracking-widest text-muted-foreground">This post</span>
-                  {([["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"]] as const).map(([id, label]) => {
+                  {([["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"], ["overlap", "Overlap"], ["mono", "Mono giant"], ["split", "Split column"]] as const).map(([id, label]) => {
                     const cur = layoutFor(brand, x, decoOf(x.id));
                     return <button key={id} disabled={!preset} onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: id })} className={`rounded-full border px-2 py-0.5 ${cur === id ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{label}</button>;
                   })}
                   {decoOf(x.id).lay && <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: undefined })}>Use client style</button>}
-                  <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).bw} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), bw: e.target.checked })} /> Black and white photo</label>
+                  {layoutFor(brand, x, decoOf(x.id)) === "mono"
+                    ? <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).mc} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), mc: e.target.checked })} /> Keep the photo in colour</label>
+                    : !needsCut(layoutFor(brand, x, decoOf(x.id))) && <label className="inline-flex items-center gap-1 ml-2"><input type="checkbox" checked={!!decoOf(x.id).bw} onChange={(e) => setDeco(x.id, { ...decoOf(x.id), bw: e.target.checked })} /> Black and white photo</label>}
                 </div>
-                {layoutFor(brand, x, decoOf(x.id)) !== "gradient" && (() => {
+                {(["box", "column", "split"] as Lay[]).includes(layoutFor(brand, x, decoOf(x.id))) && (() => {
                   const isBox = layoutFor(brand, x, decoOf(x.id)) === "box";
                   const d = decoOf(x.id);
                   const w = isBox ? d.box?.w ?? 900 : d.col?.w ?? Math.round(1080 * 0.58);
