@@ -7,6 +7,8 @@ import { NOVELTY } from "./novelty";
 import { mythsForMonth } from "./myths";
 import { problemsForMonth } from "./problems";
 import { EXTRAS } from "./extras";
+import { personalForMonth, type PersonalAnswers } from "./personal";
+export { hasPersonal, type PersonalAnswers } from "./personal";
 import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";
@@ -64,10 +66,10 @@ function withMyths(m: Month, list: Post[]): Post[] {
 }
 
 /** Gives every post in a month a date. Pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
-export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
+export function monthPosts(m: Month, YEAR_: number = YEAR, personal?: PersonalAnswers | null): DatedPost[] {
   const YEAR = YEAR_;
   const core = withMyths(m, withNovelty(m));
-  const list = [...core, ...(EXTRAS[m.n - 1] ?? []), ...problemsForMonth(m.n)]; // the first 16 are the standard month, anything after is the bigger bundle to choose from
+  const list = [...core, ...(EXTRAS[m.n - 1] ?? []), ...problemsForMonth(m.n), ...personalForMonth(personal, m.n)]; // the first 16 are the standard month, anything after is the bigger bundle to choose from
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
   list.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
@@ -89,12 +91,12 @@ const REBECCA_POSTS: DatedPost[] = DECFEB_ROWS.map((r, i) => ({
 }));
 
 /** monthPosts, except that a client with her own ready written posts for that month gets those instead. */
-export function monthPostsFor(m: Month, YEAR_: number, clientName?: string): DatedPost[] {
+export function monthPostsFor(m: Month, YEAR_: number, clientName?: string, personal?: PersonalAnswers | null): DatedPost[] {
   if (clientName && REBECCA.test(clientName)) {
     const mine = REBECCA_POSTS.filter((x) => x.month === m.n && x.date.startsWith(`${YEAR_}-`));
     if (mine.length) return mine;
   }
-  return monthPosts(m, YEAR_);
+  return monthPosts(m, YEAR_, personal);
 }
 
 export function allPosts(): DatedPost[] {

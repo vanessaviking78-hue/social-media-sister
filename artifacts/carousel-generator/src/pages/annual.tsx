@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, type DatedPost } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
 import { authHeaders } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
@@ -1019,6 +1019,18 @@ export default function Annual() {
   useEffect(() => { injectSuiteFontCss(); }, []);
 
   const preset = presets.find((p) => p.id === clientId) ?? null;
+  // What the clinician has told us on their Getting to know you form, for the Personal posts. Null until it has loaded.
+  const [personalAns, setPersonalAns] = useState<PersonalAnswers | null>(null);
+  useEffect(() => {
+    setPersonalAns(null);
+    if (!preset?.name) return;
+    let live = true;
+    fetch(`${BASE}/api/client-profiles/${encodeURIComponent(preset.name)}`, { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { answers?: PersonalAnswers } | null) => { if (live) setPersonalAns(d?.answers ?? {}); })
+      .catch(() => { if (live) setPersonalAns({}); });
+    return () => { live = false; };
+  }, [preset?.name]);
   const brand: Brand = useMemo(() => (preset ? { ...startingBrand(preset), ...(store.value[String(preset.id)] ?? {}) } : FALLBACK), [preset, store.value]);
   const setBrand = (patch: Partial<Brand>) => { if (preset) store.set({ ...store.value, [String(preset.id)]: { ...brand, ...patch } }); };
 
@@ -1066,8 +1078,8 @@ export default function Annual() {
   const moved = brand.dates ?? {};
   const sched = brand.sched ?? {};
   const withDate = (x: DatedPost): DatedPost => ({ ...x, date: moved[x.id] ?? x.date });
-  const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name).map(withDate), [m, YEAR, brand.dates, preset?.name]); // eslint-disable-line react-hooks/exhaustive-deps
-  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name)).map(withDate), [YEAR, brand.dates, preset?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name, personalAns).map(withDate), [m, YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns)).map(withDate), [YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
   // The month's bundle can be bigger than 16 (the standard 16 plus extras). Myths always count towards the 16 a client sends.
   const std = m.posts.length;
@@ -1139,7 +1151,7 @@ export default function Annual() {
     const x = yearPosts.find((y) => y.id === id);
     if (!x || x.date === date) return;
     if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
-    const master = MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name)).find((y) => y.id === id)?.date;
+    const master = MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns)).find((y) => y.id === id)?.date;
     const next = { ...moved };
     if (date === master) delete next[id]; else next[id] = date;
     setBrand({ dates: next });
@@ -1149,7 +1161,7 @@ export default function Annual() {
   function resetMonthDates() {
     const next = { ...moved };
     for (const x of calPosts) if (!sched[x.id]) delete next[x.id];
-    for (const x of monthPostsFor(m, YEAR, preset?.name)) if (!sched[x.id]) delete next[x.id];
+    for (const x of monthPostsFor(m, YEAR, preset?.name, personalAns)) if (!sched[x.id]) delete next[x.id];
     setBrand({ dates: next });
     toast.success("Back to Monday, Wednesday, Friday and Sunday");
   }
@@ -1316,7 +1328,7 @@ export default function Annual() {
               className={`rounded-lg p-1.5 mb-1.5 text-[11px] leading-tight select-none ${sched[x.id] ? "border-2 border-pink-500 bg-pink-500/10" : "border-2 border-dashed border-border cursor-grab active:cursor-grabbing"}`}
             >
               <Thumb post={x} brand={brand} photoUrl={photoFor(x)} width={220} />
-              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : x.myth ? "Myth" : x.problem ? "Problem" : "Carousel"}</div>
+              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : x.myth ? "Myth" : x.problem ? "Problem" : x.personal ? "Personal" : "Carousel"}</div>
               <div className="font-medium">{x.h.slice(0, 56)}{x.h.length > 56 ? "..." : ""}</div>
               <div className="flex items-center gap-2 mt-1">
                 <button className="underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}>Copy caption</button>
@@ -1354,6 +1366,11 @@ export default function Annual() {
           );
         })()}
 
+        {preset && personalAns && !hasPersonal(personalAns) && (
+          <div className="rounded-lg border border-pink-500/60 bg-pink-500/10 px-4 py-3 text-sm">
+            <span className="font-semibold">No Personal posts for {preset.name}.</span> Their Getting to know you form has not been filled in yet, so there is nothing personal to write from. Leave them out and remind them to fill the form in.
+          </div>
+        )}
         {view === "posts" && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {posts.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) || x.myth ? "border-pink-500" : "border-border/40"}`}>
@@ -1363,6 +1380,7 @@ export default function Annual() {
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{sched[x.id] ? "Scheduled " : ""}{pretty(x.date)}</span>
               </label>
               {x.myth && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MYTH</div>}
+              {x.personal && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PERSONAL</div>}
               {x.problem && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PROBLEM</div>}
               {x.nov ? (
                 <div className="text-xs rounded-full bg-pink-500/15 text-pink-300 px-3 py-1 w-fit">Novelty post, one image</div>
