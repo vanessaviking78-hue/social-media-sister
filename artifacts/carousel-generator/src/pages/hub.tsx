@@ -1562,6 +1562,18 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 <main className="max-w-5xl mx-auto px-6 py-12">
 <p className="mb-10" style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "clamp(2rem,5vw,3.6rem)", lineHeight: 0.95, textTransform: "uppercase", letterSpacing: "-0.02em", color: "#000" }}>Pick a tool. <span className="" style={{ color: "#ff1f8e", display: "inline-block", transform: "rotate(-2deg)" }}>Make it loud.</span></p>
 
+<Link
+  href="/reels-on-wheels"
+  className="flex items-center gap-3 mb-6 p-4 transition-all duration-200 hover:-translate-y-1"
+  style={{ background: "#ff1f8e", color: "#000", border: "4px solid #000", borderRadius: 4, boxShadow: "6px 6px 0 #000", fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", textDecoration: "none" }}
+>
+  <Clapperboard className="w-7 h-7 shrink-0" />
+  <span style={{ lineHeight: 1 }}>
+    <span style={{ display: "block", fontSize: "1.4rem" }}>Reels on Wheels</span>
+    <span style={{ display: "block", fontSize: "0.8rem", letterSpacing: "0.08em" }}>The take-with-you reel editor</span>
+  </span>
+</Link>
+
 <WhatsAppChatBox />
 
 {/* Group tabs */}
