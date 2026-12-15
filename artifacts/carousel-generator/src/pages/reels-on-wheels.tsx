@@ -122,7 +122,9 @@ const CSS = `
 .row .logo{width:180px;height:auto;align-self:center}
 .row .cam{position:relative;border-radius:22px;background:#1b1b1b;overflow:hidden;aspect-ratio:9/16;max-height:62vh;width:100%}
 .row .cam video{width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none;transform:scaleX(-1)}
-.row .prompt{position:absolute;left:12px;right:12px;top:12px;max-height:40%;overflow:hidden;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.92);font-size:20px;font-weight:700;line-height:1.3}
+.row .prompt{position:absolute;left:8px;right:8px;top:8px;height:46%;overflow:hidden;padding:60px 14px 90px;border-radius:14px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;line-height:1.35;text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.row .pbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.row .pbar input[type=range]{flex:1;min-width:90px;accent-color:#FF2E93}
 .row .rec{width:84px;height:84px;border-radius:42px;border:4px solid #111;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto}
 .row .rec i{display:block;background:#FF2E93}
 .row .look{flex:0 0 148px;scroll-snap-align:center;border-radius:18px;border:3px solid #ddd;padding:8px;background:#fff;text-align:center;font-size:13px;font-weight:700}
@@ -189,8 +191,34 @@ export default function ReelsOnWheels() {
   const [secs, setSecs] = useState(0);
   const [script, setScript] = useState("");
   const [showScript, setShowScript] = useState(false);
+  const [pSpeed, setPSpeed] = useState(40); // pixels per second
+  const [pSize, setPSize] = useState(26);
+  const [pMirror, setPMirror] = useState(false);
+  const [pPaused, setPPaused] = useState(false);
+  const promptRef = useRef<HTMLDivElement>(null);
+  const promptPos = useRef(0);
   const [take, setTake] = useState<File | null>(null);
   const [camError, setCamError] = useState("");
+  // Teleprompter: scrolls while you are recording, tap the words to pause or carry on
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const tick = (t: number) => {
+      const el = promptRef.current;
+      const dt = (t - last) / 1000;
+      last = t;
+      if (el && recording && !pPaused) {
+        promptPos.current += pSpeed * dt;
+        el.scrollTop = promptPos.current;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [recording, pPaused, pSpeed]);
+  useEffect(() => {
+    if (!recording) { promptPos.current = 0; setPPaused(false); if (promptRef.current) promptRef.current.scrollTop = 0; }
+  }, [recording, script, showScript]);
 
   useEffect(() => {
     const link = document.createElement("link");
@@ -495,10 +523,29 @@ export default function ReelsOnWheels() {
           {showScript && !recording && !take && (
             <textarea style={{ minHeight: 90 }} placeholder="Paste or type your script here" value={script} onChange={(e) => setScript(e.target.value)} />
           )}
+          {showScript && !take && (
+            <div className="pbar">
+              <span>Speed</span>
+              <input type="range" min={10} max={120} value={pSpeed} onChange={(e) => setPSpeed(Number(e.target.value))} />
+              <span>Size</span>
+              <input type="range" min={18} max={44} value={pSize} onChange={(e) => setPSize(Number(e.target.value))} />
+              <button className={`chip${pMirror ? " on" : ""}`} onClick={() => setPMirror(!pMirror)}>Mirror</button>
+            </div>
+          )}
+          {showScript && script && recording && <div className="mute" style={{ fontSize: 12 }}>{pPaused ? "Paused. Tap the words to carry on." : "Tap the words to pause."}</div>}
           {!take ? (
             <div className="cam">
               <video ref={camRef} muted playsInline />
-              {showScript && script && <div className="prompt">{script}</div>}
+              {showScript && script && (
+                <div
+                  ref={promptRef}
+                  className="prompt"
+                  onClick={() => recording && setPPaused(!pPaused)}
+                  style={{ fontSize: pSize, transform: pMirror ? "scaleX(-1)" : undefined }}
+                >
+                  {script}
+                </div>
+              )}
             </div>
           ) : (
             <video src={URL.createObjectURL(take)} controls playsInline />
