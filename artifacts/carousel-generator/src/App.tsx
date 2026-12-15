@@ -184,6 +184,7 @@ import ClientBank from "@/pages/client-bank";
 import Annual from "@/pages/annual";
 import Equilibrium from "@/pages/equilibrium";
 import DailyFive from "@/pages/daily-five";
+import ReelsOnWheels from "@/pages/reels-on-wheels";
 import InjectorReels from "@/pages/injector-reels";
 import TenFreePosts from "@/pages/ten-free-posts";
 import HammeredFreebies from "@/pages/hammered-freebies";
@@ -518,6 +519,7 @@ function AppContent() {
     const [isHammeredBf] = useRoute("/hammeredblackfriday");
     const [isHammeredBfAlt] = useRoute("/blackfridayhammered");
     const [isDailyFive] = useRoute("/dailytasks");
+    const [isReelsOnWheels] = useRoute("/reels-on-wheels");
   const [isFounderWelcome] = useRoute("/founder-welcome");
   const [isTrialBundle] = useRoute("/trialbundle");
   const [isContentPreview, contentPreviewParams] = useRoute("/preview/:clientSlug");
@@ -790,6 +792,9 @@ function AppContent() {
     }
     if (isDailyFive) {
           return <DailyFive />;
+    }
+    if (isReelsOnWheels) {
+          return <ReelsOnWheels />;
     }
   if (isFounderWelcome) {
     return <FounderWelcome />;
