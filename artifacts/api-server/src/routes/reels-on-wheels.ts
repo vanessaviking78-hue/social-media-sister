@@ -12,6 +12,8 @@ import { writeCaption } from "../lib/reelsOnWheelsCaption";
 import { keepSegments, buildAss, totalLength, type Range } from "../lib/reelsOnWheelsRender";
 import { planGraph, fxAss, loadEmoji, type Effects } from "../lib/reelsOnWheelsLooks";
 import { findCuts, suggestWallWords, suggestHooks, type Word } from "../lib/reelsOnWheelsAnalyse";
+import { planSmart, smartAss, zoomExpr, makeSfx, fontsDir, type SmartPlan } from "../lib/reelsOnWheelsSmart";
+import { existsSync } from "fs";
 
 const router: IRouter = Router();
 
@@ -158,7 +160,9 @@ router.post("/reels-on-wheels/analyse", upload.single("video"), async (req: Requ
       res.status(422).json({ error: "I could not hear any speech in that video" });
       return;
     }
+    const smart = await planSmart(words).catch(() => ({ emphasis: [], cards: [] }));
     res.json({
+      smart,
       duration: transcription.duration ?? words[words.length - 1].end,
       words,
       cuts: findCuts(words),
@@ -294,6 +298,22 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
       accent,
     };
 
+    const smart = body.smart === "1";
+    let smartPlan: SmartPlan = { emphasis: [], cards: [] };
+    if (smart) {
+      try { smartPlan = JSON.parse(body.smartPlan || "{}"); } catch { /* use an empty plan */ }
+      if (!Array.isArray(smartPlan.emphasis)) smartPlan.emphasis = [];
+      if (!Array.isArray(smartPlan.cards)) smartPlan.cards = [];
+      plan.look = -1;
+      plan.filter = 0;
+      fx = {};
+      plan.hook = "";
+      plan.replyWord = "";
+    }
+    const FONTS = ["League Spartan", "Poppins", "Anton"];
+    const smartFont = FONTS.includes(body.font) ? body.font : "League Spartan";
+    const fontsFolder = fontsDir().split("|").find((d) => existsSync(d)) || "";
+
     const emoji = fx.emoji?.length ? await loadEmoji(fx.emoji) : [];
 
     const parts: string[] = [];
@@ -302,7 +322,16 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
       if (info.hasAudio) parts.push(`[0:a]atrim=start=${s.start.toFixed(3)}:end=${s.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
     });
     const inputs = segs.map((_, i) => `[v${i}]${info.hasAudio ? `[a${i}]` : ""}`).join("");
-    parts.push(`${inputs}concat=n=${segs.length}:v=1:a=${info.hasAudio ? 1 : 0}[cv]${info.hasAudio ? "[ca]" : ""}`);
+    parts.push(`${inputs}concat=n=${segs.length}:v=1:a=${info.hasAudio ? 1 : 0}[${smart ? "cv0" : "cv"}]${info.hasAudio ? "[ca]" : ""}`);
+    let smartOut: { ass: string; times: { cards: number[]; ticks: number[]; zooms: number[] } } | null = null;
+    if (smart) {
+      const ew = Math.floor(info.w / 2) * 2;
+      const eh = Math.floor(info.h / 2) * 2;
+      smartOut = smartAss(words, segs, smartPlan, 1080, Math.max(2, Math.round((1080 * info.h) / info.w / 2) * 2), accent, smartFont);
+      const z = zoomExpr(smartOut.times.zooms);
+      if (z) parts.push(`[cv0]scale=w='trunc(${ew}*${z}/2)*2':h='trunc(${eh}*${z}/2)*2':eval=frame,crop=${ew}:${eh}[cv]`);
+      else parts.push(`[cv0]null[cv]`);
+    }
 
     const g = planGraph(plan, segs, total, { w: info.w, h: info.h });
     const extraFiles: string[] = [];
@@ -317,9 +346,10 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     }
 
     const cap = { style: Number(body.capStyle ?? 0), pos: Number(body.capPos ?? 2), size: Number(body.capSize ?? 1), accent, sparkle } as any;
-    await writeFile(assPath, buildAss(words, segs, cap, g.w, g.h));
+    await writeFile(assPath, smartOut ? smartOut.ass : buildAss(words, segs, cap, g.w, g.h));
     let cur = g.out;
-    parts.push(`${cur}subtitles='${esc(assPath)}'[cap]`);
+    const fd = fontsFolder ? `:fontsdir='${esc(fontsFolder)}'` : "";
+    parts.push(`${cur}subtitles='${esc(assPath)}'${fd}[cap]`);
     cur = "[cap]";
 
     const fxPath = join(tmpdir(), `row-${id}-fx.ass`);
@@ -349,8 +379,29 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     });
     parts.push(`${cur}format=yuv420p[outv]`);
 
+    // sound effects: a whoosh as each card arrives and a pop for each tick and punch-in
+    let audioLabel = "[ca]";
+    if (smartOut && info.hasAudio) {
+      const sfx = await makeSfx(UPLOAD_DIR, run);
+      const events: { file: string; t: number; v: number }[] = [
+        ...smartOut.times.cards.map((t) => ({ file: sfx.whoosh, t, v: 0.5 })),
+        ...smartOut.times.ticks.map((t) => ({ file: sfx.pop, t, v: 0.55 })),
+        ...smartOut.times.zooms.filter((t) => !smartOut!.times.cards.some((c) => Math.abs(c - t) < 0.3)).map((t) => ({ file: sfx.pop, t, v: 0.35 })),
+      ].slice(0, 24);
+      if (events.length) {
+        const sb = base + emoji.length;
+        events.forEach((e, i) => {
+          args.push("-i", e.file);
+          const ms = Math.max(0, Math.round((e.t - 0.04) * 1000));
+          parts.push(`[${sb + i}:a]adelay=${ms}|${ms},volume=${e.v}[sx${i}]`);
+        });
+        parts.push(`[ca]${events.map((_, i) => `[sx${i}]`).join("")}amix=inputs=${events.length + 1}:duration=first:normalize=0[ao]`);
+        audioLabel = "[ao]";
+      }
+    }
+
     args.push("-filter_complex", parts.join(";"), "-map", "[outv]");
-    if (info.hasAudio) args.push("-map", "[ca]", "-c:a", "aac", "-b:a", "160k");
+    if (info.hasAudio) args.push("-map", audioLabel, "-c:a", "aac", "-b:a", "160k");
     args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", fx.grain ? "27" : "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", total.toFixed(2), outPath);
     try {
       await run("ffmpeg", args);

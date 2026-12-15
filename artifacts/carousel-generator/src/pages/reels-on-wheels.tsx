@@ -6,7 +6,7 @@ const PW_KEY = "cybersuite-pw";
 
 type Word = { word: string; start: number; end: number };
 type Cut = { id: string; kind: string; start: number; end: number; label: string; keep: boolean };
-type Analysis = { duration: number; words: Word[]; cuts: Cut[]; wallWords: string[]; hooks: string[] };
+type Analysis = { duration: number; words: Word[]; cuts: Cut[]; wallWords: string[]; hooks: string[]; smart?: { emphasis: number[]; cards: any[] } };
 type Screen = "home" | "film" | "working" | "cut" | "look" | "words" | "caps" | "done";
 
 const CAP_STYLES = ["Word pop", "Karaoke", "Boxed", "Outline", "Bold stack", "Typewriter", "Highlighter", "No captions"];
@@ -361,7 +361,7 @@ export default function ReelsOnWheels() {
     return Math.max(0, analysis.duration - removed);
   }, [analysis, dropped]);
 
-  async function makeIt() {
+  async function makeIt(smartMode = false) {
     if (!uploadId || !analysis) return;
     setError("");
     setWorking("Making your reel. This can take a minute or two");
@@ -382,6 +382,10 @@ export default function ReelsOnWheels() {
       fd.append("hook", hook);
       fd.append("replyWord", replyWord);
       fd.append("effects", JSON.stringify({ ...effects, emoji }));
+      if (smartMode) {
+        fd.append("smart", "1");
+        fd.append("smartPlan", JSON.stringify(analysis.smart || { emphasis: [], cards: [] }));
+      }
       const r = await fetch(`${API}/render`, { method: "POST", headers: authHeaders(), body: fd });
       const first = await readJson(r);
       if (!r.ok) throw new Error(first.error || "Could not make the reel");
@@ -595,7 +599,12 @@ export default function ReelsOnWheels() {
               </div>
             ))}
           </div>
-          <button className="big black" onClick={() => setScreen("look")}>Next</button>
+          <button className="big pink" onClick={() => makeIt(true)}>Smart edit it for me</button>
+          <div className="mute" style={{ fontSize: 12, textAlign: "center" }}>
+            Key words in colour, headline cards and tick lists when you say them, zoom ins and sound effects.
+            {analysis.smart ? ` Found ${analysis.smart.cards.length} cards and ${analysis.smart.emphasis.length} key words.` : ""}
+          </div>
+          <button className="big line" onClick={() => setScreen("look")}>Or pick the looks myself</button>
           {footer}
         </>
       )}
@@ -691,7 +700,7 @@ export default function ReelsOnWheels() {
           <div className="chips">{EMOJIS.map((e) => chip(e.label, emoji.includes(e.code), () => setEmoji(emoji.includes(e.code) ? emoji.filter((c) => c !== e.code) : emoji.length < 4 ? [...emoji, e.code] : emoji)))}</div>
           <div style={{ display: "flex", gap: 10 }}>
             <button className="big line" onClick={() => setScreen("words")}>Back</button>
-            <button className="big pink" onClick={makeIt}>Make it</button>
+            <button className="big pink" onClick={() => makeIt()}>Make it</button>
           </div>
           {footer}
         </>
