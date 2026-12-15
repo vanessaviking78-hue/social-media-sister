@@ -10,6 +10,7 @@ import { authHeaders, sameClientName } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
 import { useStore } from "./trp-kit";
+import { useForcedClient } from "@/lib/forced-client";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const W = 1080;
@@ -1020,6 +1021,13 @@ export default function Annual() {
   useEffect(() => { if (view === "mary" && !(preset && isMaryClient(preset.name))) setView("posts"); }, [view, clientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const preset = presets.find((p) => p.id === clientId) ?? null;
+  // Shown as a tab inside one client's own page (The Ryder Clinic): open on that client and keep it there.
+  const forced = useForcedClient();
+  useEffect(() => {
+    if (!forced || clientId || !presets.length) return;
+    const hit = presets.find((x) => forced.pattern.test(x.name) && !/academy/i.test(x.name));
+    if (hit) setClientId(hit.id);
+  }, [forced, presets, clientId]);
   // What every clinician has told us on their Getting to know you form, for the Personal posts. Null until it has loaded.
   const [profiles, setProfiles] = useState<{ clientName: string; answers: PersonalAnswers }[] | null>(null);
   useEffect(() => {
@@ -1213,20 +1221,20 @@ export default function Annual() {
 
   return (
     <div className="min-h-[100dvh] w-full bg-background text-foreground">
-      <header className="border-b border-border/30 py-4 px-6 flex items-center gap-3">
+      {!forced && <header className="border-b border-border/30 py-4 px-6 flex items-center gap-3">
         <Link href="/hub" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="w-5 h-5" /></Link>
         <CalendarRange className="w-5 h-5 text-pink-400" />
         <h1 className="text-lg font-semibold">Annual</h1>
         <span className="text-sm text-muted-foreground hidden sm:inline">A full year of aesthetics posts, 4 a week, in your client's font and colours</span>
-      </header>
+      </header>}
 
       <main className="max-w-7xl mx-auto p-6 space-y-6">
         <section className="rounded-xl border border-border/40 p-4 space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             <label className="text-xs uppercase tracking-widest space-y-1 block">Client
-              <select className={inputCls} value={clientId ?? ""} onChange={(e) => { setClientId(e.target.value ? Number(e.target.value) : null); setTicked([]); }}>
+              <select className={inputCls} value={clientId ?? ""} disabled={!!forced} onChange={(e) => { setClientId(e.target.value ? Number(e.target.value) : null); setTicked([]); }}>
                 <option value="">{loading ? "Loading clients" : "Choose a client"}</option>
-                {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {(forced ? presets.filter((p) => forced.pattern.test(p.name) && !/academy/i.test(p.name)) : presets).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
             <label className="text-xs uppercase tracking-widest space-y-1 block">Name on the posts

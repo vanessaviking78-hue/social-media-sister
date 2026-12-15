@@ -921,4 +921,4 @@ const doneIn = (g: string) => RYDER_POST_TYPES.filter((t) => t.group === g && sc
   );
 }
 
-export default withAboutTab(RyderPage, /ryder/i, "The Ryder Clinic");
+export default withAboutTab(RyderPage, /ryder/i, "The Ryder Clinic", { annual: true });
