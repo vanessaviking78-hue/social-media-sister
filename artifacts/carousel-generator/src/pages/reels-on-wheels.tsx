@@ -63,11 +63,26 @@ const EMOJIS = [
   { code: "1f4af", label: "100" },
 ];
 
+// Reads a reply safely. Safari throws "the string did not match the expected pattern" when a
+// reply that is not JSON (a timeout or size error page) is read as JSON, so say what happened instead.
+async function readJson(r: Response): Promise<any> {
+  const text = await r.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    if (r.status === 413) throw new Error("That video is too big to send. Try a shorter one or a smaller file.");
+    if (r.status === 502 || r.status === 503 || r.status === 504) throw new Error("The server took too long or was restarting. Wait a minute and try again.");
+    if (r.status === 404) throw new Error("The reel editor is not on the server yet. Give it a couple of minutes and refresh.");
+    throw new Error(`The server sent back something unexpected (code ${r.status}). Try again in a minute.`);
+  }
+}
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function pw(): string {
   try {
-    return localStorage.getItem(PW_KEY) || "";
+    // Safari refuses any header value with odd characters, so keep it to plain visible characters.
+    return (localStorage.getItem(PW_KEY) || "").replace(/[^\x21-\x7E]/g, "");
   } catch {
     return "";
   }
@@ -254,7 +269,7 @@ export default function ReelsOnWheels() {
         setScreen("home");
         return;
       }
-      const j = await r.json();
+      const j = await readJson(r);
       if (!r.ok) throw new Error(j.error || "Something went wrong");
       const a = j as Analysis;
       setAnalysis(a);
@@ -263,7 +278,7 @@ export default function ReelsOnWheels() {
       setHook(a.hooks[0] || "");
       setScreen("cut");
     } catch (e: any) {
-      setError(e.message || "Something went wrong");
+      setError(/pattern|Load failed|network/i.test(e.message || "") ? "I could not reach the server. Check your signal and try again." : e.message || "Something went wrong");
       setScreen("home");
     }
   }
@@ -297,7 +312,7 @@ export default function ReelsOnWheels() {
       fd.append("effects", JSON.stringify({ ...effects, emoji }));
       const r = await fetch(`${API}/render`, { method: "POST", headers: authHeaders(), body: fd });
       if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
+        const j = await readJson(r).catch((e) => ({ error: e.message }));
         throw new Error(j.error || "Could not make the reel");
       }
       const blob = await r.blob();
@@ -321,7 +336,7 @@ export default function ReelsOnWheels() {
         headers: authHeaders(true),
         body: JSON.stringify({ transcript, brand, area, replyWord, businessName }),
       });
-      const j = await r.json();
+      const j = await readJson(r);
       if (!r.ok) throw new Error(j.error || "Could not write the caption");
       setCaption(j.full);
     } catch (e: any) {
