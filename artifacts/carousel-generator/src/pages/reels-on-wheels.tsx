@@ -257,6 +257,11 @@ export default function ReelsOnWheels() {
   async function analyse(f: File) {
     setFile(f);
     setError("");
+    if (f.size > 90 * 1024 * 1024) {
+      setError(`That video is ${Math.round(f.size / 1048576)}MB, which is too big to send from a phone. Keep it under 90MB: film at 1080p instead of 4K, or pick a shorter clip.`);
+      setScreen("home");
+      return;
+    }
     setNeedCode(false);
     setWorking("Listening to your video");
     setScreen("working");
