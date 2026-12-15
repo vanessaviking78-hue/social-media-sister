@@ -16,6 +16,7 @@ import { XMASDECS_PRESETS, buildXmasDecPrompt } from "./xmasdecsPresets";
 import { SELFIES_PRESETS } from "./selfiesPresets";
 import { DSLR_PRESETS } from "./dslrPresets";
 import { STYLISHBW_PRESETS } from "./stylishBwPresets";
+import { JILL_PRESETS } from "./jillPresets";
 import { SUITS_YOU_SIR_PRESETS } from "./suitsYouSirPresets";
 import { SMTH_PRESETS } from "./smthPresets";
 import { STOIC_PRESETS, STOIC_BOOK_NOTE } from "./stoicPresets";
@@ -286,6 +287,7 @@ export async function processPortraitJob(
         DSLR_PRESETS.find((p) => p.id === cfg.id) ??
         VV_SHOOT_PRESETS.find((p) => p.id === cfg.id) ??
         STYLISHBW_PRESETS.find((p) => p.id === cfg.id) ??
+        JILL_PRESETS.find((p) => p.id === cfg.id) ??
         SUITS_YOU_SIR_PRESETS.find((p) => p.id === cfg.id) ??
         SMTH_PRESETS.find((p) => p.id === cfg.id) ??
         STOIC_PRESETS.find((p) => p.id === cfg.id) ??
