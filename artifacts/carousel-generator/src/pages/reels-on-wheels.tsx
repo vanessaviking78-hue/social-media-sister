@@ -7,7 +7,7 @@ const PW_KEY = "cybersuite-pw";
 type Word = { word: string; start: number; end: number };
 type Cut = { id: string; kind: string; start: number; end: number; label: string; keep: boolean };
 type Analysis = { duration: number; words: Word[]; cuts: Cut[]; wallWords: string[]; hooks: string[] };
-type Screen = "home" | "film" | "working" | "cut" | "caps" | "done";
+type Screen = "home" | "film" | "working" | "cut" | "look" | "words" | "caps" | "done";
 
 const CAP_STYLES = ["Word pop", "Karaoke", "Boxed", "Outline", "Bold stack", "Typewriter", "Highlighter", "No captions"];
 const POS = ["Top", "Middle", "Bottom"];
@@ -23,6 +23,44 @@ const ACCENTS = [
   { label: "Teal", hex: "#1FB5A6" },
   { label: "Blue", hex: "#2B4FD8" },
   { label: "White", hex: "#FFFFFF" },
+];
+
+const LOOKS = [
+  { name: "As filmed", bg: "#ffffff", ink: "#111", inset: false },
+  { name: "Word wall", bg: "#111111", ink: "accent", inset: true, wall: true },
+  { name: "Magazine cover", bg: "#F4EEE8", ink: "#111", inset: true, big: true },
+  { name: "Reel wall", bg: "accent", ink: "#111", inset: true, wall: true },
+  { name: "Neon", bg: "#0B0B12", ink: "accent", inset: true, big: true },
+  { name: "Butter yellow", bg: "#FFE98A", ink: "#111", inset: true, big: true },
+  { name: "Polaroid", bg: "#EDE6DC", ink: "#111", inset: true, frame: true },
+  { name: "Colour block", bg: "accent", ink: "#111", inset: true },
+  { name: "Spotlight", bg: "#050505", ink: "#111", inset: false, dark: true },
+  { name: "Blur glow", bg: "#3b2a5e", ink: "#111", inset: true },
+  { name: "Newsflash", bg: "#C4122F", ink: "#111", inset: true, band: true },
+  { name: "Sticker pop", bg: "#FFD6EC", ink: "accent", inset: true, wall: true },
+];
+const FILTERS = ["None", "Soft skin", "Glow", "Smooth+", "Clean bright", "Warm"];
+const EFFECTS: { id: string; label: string }[] = [
+  { id: "confetti", label: "Confetti" },
+  { id: "punch", label: "Punch-in zooms" },
+  { id: "progress", label: "Progress bar" },
+  { id: "endcard", label: "Comment end card" },
+  { id: "hearts", label: "Floating hearts" },
+  { id: "shimmer", label: "Gold shimmer on wall word" },
+  { id: "grain", label: "Film grain" },
+  { id: "leak", label: "Light leaks" },
+  { id: "glitch", label: "Glitch on cuts" },
+  { id: "snow", label: "Snow" },
+];
+const EMOJIS = [
+  { code: "2728", label: "Sparkles" },
+  { code: "2764", label: "Heart" },
+  { code: "1f525", label: "Fire" },
+  { code: "1f929", label: "Star eyes" },
+  { code: "1f496", label: "Sparkle heart" },
+  { code: "1f485", label: "Nails" },
+  { code: "1f389", label: "Party" },
+  { code: "1f4af", label: "100" },
 ];
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -72,6 +110,10 @@ const CSS = `
 .row .prompt{position:absolute;left:12px;right:12px;top:12px;max-height:40%;overflow:hidden;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.92);font-size:20px;font-weight:700;line-height:1.3}
 .row .rec{width:84px;height:84px;border-radius:42px;border:4px solid #111;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto}
 .row .rec i{display:block;background:#FF2E93}
+.row .look{flex:0 0 148px;scroll-snap-align:center;border-radius:18px;border:3px solid #ddd;padding:8px;background:#fff;text-align:center;font-size:13px;font-weight:700}
+.row .look.on{border-color:#111}
+.row .lookbox{height:210px;border-radius:12px;position:relative;overflow:hidden;margin-bottom:6px}
+.row .snap{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px}
 .row .spin{width:44px;height:44px;border-radius:22px;border:4px solid #eee;border-top-color:#FF2E93;animation:rowspin 1s linear infinite;margin:40px auto 12px}
 @keyframes rowspin{to{transform:rotate(360deg)}}
 `;
@@ -105,6 +147,12 @@ export default function ReelsOnWheels() {
   const [capSize, setCapSize] = useState(1);
   const [sparkle, setSparkle] = useState("none");
   const [accent, setAccent] = useState("#FF2E93");
+  const [look, setLook] = useState(1);
+  const [filter, setFilter] = useState(0);
+  const [wallWord, setWallWord] = useState("");
+  const [hook, setHook] = useState("");
+  const [effects, setEffects] = useState<Record<string, boolean>>({ progress: true, endcard: true });
+  const [emoji, setEmoji] = useState<string[]>([]);
 
   const [resultUrl, setResultUrl] = useState("");
 
@@ -211,6 +259,8 @@ export default function ReelsOnWheels() {
       const a = j as Analysis;
       setAnalysis(a);
       setDropped(Object.fromEntries(a.cuts.map((c) => [c.id, true])));
+      setWallWord(a.wallWords[0] || "");
+      setHook(a.hooks[0] || "");
       setScreen("cut");
     } catch (e: any) {
       setError(e.message || "Something went wrong");
@@ -239,6 +289,12 @@ export default function ReelsOnWheels() {
       fd.append("capSize", String(capSize));
       fd.append("sparkle", sparkle);
       fd.append("accent", accent);
+      fd.append("look", String(look === 0 ? -1 : look - 1));
+      fd.append("filter", String(filter));
+      fd.append("wallWord", wallWord);
+      fd.append("hook", hook);
+      fd.append("replyWord", replyWord);
+      fd.append("effects", JSON.stringify({ ...effects, emoji }));
       const r = await fetch(`${API}/render`, { method: "POST", headers: authHeaders(), body: fd });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
@@ -393,7 +449,7 @@ export default function ReelsOnWheels() {
       {screen === "cut" && analysis && (
         <>
           <div>
-            <div className="step">STEP 1 OF 3</div>
+            <div className="step">STEP 1 OF 5</div>
             <h1>Here is what I'd cut</h1>
             <div className="mute">Tap Drop or Keep on anything you want different. The reel will be about {fmt(keptSeconds)}.</div>
           </div>
@@ -413,7 +469,70 @@ export default function ReelsOnWheels() {
               </div>
             ))}
           </div>
-          <button className="big black" onClick={() => setScreen("caps")}>Next</button>
+          <button className="big black" onClick={() => setScreen("look")}>Next</button>
+          {footer}
+        </>
+      )}
+
+      {screen === "look" && analysis && (
+        <>
+          <div>
+            <div className="step">STEP 2 OF 5</div>
+            <h1>Pick your look</h1>
+            <div className="mute">Swipe sideways and tap one. Your word and colour show on the card.</div>
+          </div>
+          <div className="snap">
+            {LOOKS.map((l, i) => {
+              const bg = l.bg === "accent" ? accent : l.bg;
+              const ink = l.ink === "accent" ? accent : l.ink;
+              return (
+                <button key={l.name} className={`look${look === i ? " on" : ""}`} onClick={() => setLook(i)}>
+                  <div className="lookbox" style={{ background: bg }}>
+                    {l.wall && <div style={{ position: "absolute", inset: 0, color: ink, opacity: 0.55, fontSize: 22, fontWeight: 700, lineHeight: 1.05, overflow: "hidden", wordBreak: "break-all" }}>{Array(40).fill(wallWord || "HELLO").join(" ").toUpperCase()}</div>}
+                    {l.big && <div style={{ position: "absolute", top: 6, left: 8, color: ink, fontSize: 30, fontWeight: 700 }}>{(wallWord || "HELLO").toUpperCase()}</div>}
+                    {l.dark && <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle, #6b4aa5 0%, #050505 75%)" }} />}
+                    <div style={{ position: "absolute", left: l.inset ? 22 : 0, right: l.inset ? 22 : 0, top: l.inset ? 22 : 0, bottom: l.inset ? (l.band ? 62 : 22) : 0, background: l.dark ? "transparent" : "#5b3d8c", borderRadius: 6, border: l.frame ? "8px solid #fff" : undefined }} />
+                    {l.band && <div style={{ position: "absolute", left: 0, right: 0, bottom: 14, height: 34, background: "#fff", color: "#C4122F", fontSize: 14, fontWeight: 700, textAlign: "left", padding: "7px 8px" }}>BREAKING</div>}
+                  </div>
+                  {l.name}
+                </button>
+              );
+            })}
+          </div>
+          <div className="lbl">COLOUR</div>
+          <div className="chips">{ACCENTS.map((a) => chip(a.label, a.hex === accent, () => setAccent(a.hex)))}</div>
+          <div className="lbl">FILTER</div>
+          <div className="scroll">{FILTERS.map((n, i) => chip(n, i === filter, () => setFilter(i)))}</div>
+          {filter === 1 || filter === 3 ? (
+            <div className="mute">Smoothing is fine for talking and tips. On treatment result videos it can break advertising rules, so leave it off there.</div>
+          ) : null}
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="big line" onClick={() => setScreen("cut")}>Back</button>
+            <button className="big black" onClick={() => setScreen("words")}>Next</button>
+          </div>
+          {footer}
+        </>
+      )}
+
+      {screen === "words" && analysis && (
+        <>
+          <div>
+            <div className="step">STEP 3 OF 5</div>
+            <h1>Your words</h1>
+            <div className="mute">I pulled these from what you said. Tap one, or type your own.</div>
+          </div>
+          <div className="lbl">WORD ON THE WALL</div>
+          <div className="chips">{analysis.wallWords.map((w) => chip(w, w === wallWord, () => setWallWord(w)))}</div>
+          <input type="text" placeholder="Or type your own word" value={wallWord} maxLength={14} onChange={(e) => setWallWord(e.target.value.toUpperCase())} />
+          <div className="lbl">HOOK AT THE START</div>
+          <div className="chips">{analysis.hooks.map((h) => chip(h.length > 28 ? h.slice(0, 28) + "..." : h, h === hook, () => setHook(h)))}</div>
+          <input type="text" placeholder="Or type your own hook (leave empty for none)" value={hook} maxLength={60} onChange={(e) => setHook(e.target.value.toUpperCase())} />
+          <div className="lbl">REPLY WORD FOR THE END CARD</div>
+          <input type="text" placeholder="For example GLOW" value={replyWord} maxLength={20} onChange={(e) => setReplyWord(e.target.value.toUpperCase())} />
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="big line" onClick={() => setScreen("look")}>Back</button>
+            <button className="big black" onClick={() => setScreen("caps")}>Next</button>
+          </div>
           {footer}
         </>
       )}
@@ -421,8 +540,8 @@ export default function ReelsOnWheels() {
       {screen === "caps" && analysis && (
         <>
           <div>
-            <div className="step">STEP 2 OF 3</div>
-            <h1>Captions and sparkle</h1>
+            <div className="step">STEP 4 OF 5</div>
+            <h1>Captions and extras</h1>
           </div>
           {errBox}
           <div className="preview" style={{ justifyContent: ["flex-start", "center", "flex-end"][capPos] }}>
@@ -440,7 +559,14 @@ export default function ReelsOnWheels() {
           <div className="chips">{ACCENTS.map((a) => chip(a.label, a.hex === accent, () => setAccent(a.hex)))}</div>
           <div className="lbl">SPARKLE OVER THE VIDEO</div>
           <div className="chips">{SPARKLES.map((s) => chip(s.label, s.id === sparkle, () => setSparkle(s.id)))}</div>
-          <button className="big pink" onClick={makeIt}>Make it</button>
+          <div className="lbl">EXTRAS</div>
+          <div className="chips">{EFFECTS.map((e) => chip(e.label, !!effects[e.id], () => setEffects({ ...effects, [e.id]: !effects[e.id] })))}</div>
+          <div className="lbl">BOUNCING STICKERS (PICK UP TO 4)</div>
+          <div className="chips">{EMOJIS.map((e) => chip(e.label, emoji.includes(e.code), () => setEmoji(emoji.includes(e.code) ? emoji.filter((c) => c !== e.code) : emoji.length < 4 ? [...emoji, e.code] : emoji)))}</div>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="big line" onClick={() => setScreen("words")}>Back</button>
+            <button className="big pink" onClick={makeIt}>Make it</button>
+          </div>
           {footer}
         </>
       )}
@@ -448,7 +574,7 @@ export default function ReelsOnWheels() {
       {screen === "done" && (
         <>
           <div>
-            <div className="step">STEP 3 OF 3</div>
+            <div className="step">STEP 5 OF 5</div>
             <h1>Your reel is ready</h1>
           </div>
           <video src={resultUrl} controls playsInline />

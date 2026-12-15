@@ -10,6 +10,7 @@ import { join } from "path";
 import { randomUUID } from "crypto";
 import { writeCaption } from "../lib/reelsOnWheelsCaption";
 import { keepSegments, buildAss, totalLength, type Range } from "../lib/reelsOnWheelsRender";
+import { planGraph, fxAss, loadEmoji, type Effects } from "../lib/reelsOnWheelsLooks";
 import { findCuts, suggestWallWords, suggestHooks, type Word } from "../lib/reelsOnWheelsAnalyse";
 
 const router: IRouter = Router();
@@ -128,19 +129,28 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     const words: Word[] = JSON.parse(body.words || "[]");
     await writeFile(inPath, req.file.buffer);
     const info = await probe(inPath);
-    const outW = 1080;
-    const outH = Math.max(2, Math.round((outW * info.h) / info.w / 2) * 2);
     const segs = keepSegments(info.duration, cuts);
     if (!segs.length) {
       res.status(400).json({ error: "Everything was cut. Keep at least some of the video." });
       return;
     }
+    const total = totalLength(segs);
     const sparkle = ["twinkle", "glitter"].includes(body.sparkle) ? body.sparkle : "none";
     const accent = /^#[0-9a-fA-F]{6}$/.test(body.accent || "") ? body.accent : "#FF2E93";
-    await writeFile(
-      assPath,
-      buildAss(words, segs, { style: Number(body.capStyle ?? 0), pos: Number(body.capPos ?? 2), size: Number(body.capSize ?? 1), accent, sparkle }, outW, outH),
-    );
+    let fx: Effects = {};
+    try { fx = JSON.parse(body.effects || "{}") || {}; } catch { fx = {}; }
+    const clean = (t: unknown, n: number) => String(t ?? "").replace(/[^\p{L}\p{N} '!?&.,-]/gu, "").slice(0, n);
+    const plan = {
+      look: Number.isFinite(Number(body.look)) ? Number(body.look) : -1,
+      filter: Number(body.filter ?? 0) || 0,
+      effects: fx,
+      wallWord: clean(body.wallWord, 14) || "HELLO",
+      hook: clean(body.hook, 60),
+      replyWord: clean(body.replyWord, 20),
+      accent,
+    };
+
+    const emoji = fx.emoji?.length ? await loadEmoji(fx.emoji) : [];
 
     const parts: string[] = [];
     segs.forEach((s, i) => {
@@ -149,13 +159,60 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     });
     const inputs = segs.map((_, i) => `[v${i}]${info.hasAudio ? `[a${i}]` : ""}`).join("");
     parts.push(`${inputs}concat=n=${segs.length}:v=1:a=${info.hasAudio ? 1 : 0}[cv]${info.hasAudio ? "[ca]" : ""}`);
-    const assEsc = assPath.replace(/\\/g, "/").replace(/:/g, "\\:");
-    parts.push(`[cv]scale=${outW}:${outH},subtitles='${assEsc}'[outv]`);
 
-    const args = ["-y", "-i", inPath, "-filter_complex", parts.join(";"), "-map", "[outv]"];
+    const g = planGraph(plan, segs, total, { w: info.w, h: info.h });
+    const extraFiles: string[] = [];
+    const esc = (f: string) => f.replace(/\\/g, "/").replace(/:/g, "\\:");
+    for (const part of g.parts) {
+      if (part.includes("__WALL__")) {
+        const wp = join(tmpdir(), `row-${id}-wall.ass`);
+        await writeFile(wp, g.wallAss || "");
+        extraFiles.push(wp);
+        parts.push(part.replace("__WALL__", esc(wp)));
+      } else parts.push(part);
+    }
+
+    const cap = { style: Number(body.capStyle ?? 0), pos: Number(body.capPos ?? 2), size: Number(body.capSize ?? 1), accent, sparkle } as any;
+    await writeFile(assPath, buildAss(words, segs, cap, g.w, g.h));
+    let cur = g.out;
+    parts.push(`${cur}subtitles='${esc(assPath)}'[cap]`);
+    cur = "[cap]";
+
+    const fxPath = join(tmpdir(), `row-${id}-fx.ass`);
+    const hasFx = !!plan.hook || Object.entries(fx).some(([k, v]) => k !== "emoji" && v) || !!g.look?.band;
+    if (hasFx) {
+      await writeFile(fxPath, fxAss({ total, accent, look: g.look, hook: plan.hook, replyWord: plan.replyWord, effects: fx, segs }));
+      extraFiles.push(fxPath);
+      parts.push(`${cur}subtitles='${esc(fxPath)}'[fxv]`);
+      cur = "[fxv]";
+    }
+
+    const args = ["-y", "-i", inPath];
+    for (const l of g.lavfiInputs) args.push("-f", "lavfi", "-i", l);
+    const emojiFiles: string[] = [];
+    for (const e of emoji) {
+      const ep = join(tmpdir(), `row-${id}-${e.code}.png`);
+      await writeFile(ep, e.png);
+      emojiFiles.push(ep);
+      args.push("-loop", "1", "-framerate", "30", "-t", total.toFixed(2), "-i", ep);
+    }
+    const base = 1 + g.lavfiInputs.length;
+    emoji.forEach((_, k) => {
+      const x = Math.round(80 + (k * (g.w - 330)) / Math.max(1, emoji.length - 1 || 1));
+      const y = `${Math.round(g.h * 0.72)}-abs(sin(t*3.2+${k * 1.3}))*${220 + k * 40}`;
+      parts.push(`${cur}[${base + k}:v]overlay=x=${emoji.length === 1 ? 800 : x}:y='${y}':shortest=1[em${k}]`);
+      cur = `[em${k}]`;
+    });
+    parts.push(`${cur}format=yuv420p[outv]`);
+
+    args.push("-filter_complex", parts.join(";"), "-map", "[outv]");
     if (info.hasAudio) args.push("-map", "[ca]", "-c:a", "aac", "-b:a", "160k");
-    args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", outPath);
-    await run("ffmpeg", args);
+    args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", fx.grain ? "27" : "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", total.toFixed(2), outPath);
+    try {
+      await run("ffmpeg", args);
+    } finally {
+      for (const f of [...extraFiles, ...emojiFiles]) await unlink(f).catch(() => {});
+    }
 
     const buf = await readFile(outPath);
     res.setHeader("Content-Type", "video/mp4");
