@@ -31,6 +31,16 @@ const HIDDEN_TOOLS = new Set<string>([
 
 const TOOLS = [
 {
+href: "/reels-on-wheels",
+group: "today",
+icon: Clapperboard,
+name: "Reels on Wheels",
+description: "The take-with-you reel editor for your phone. Film or upload, drop the ums and pauses, pick a look with a word wall, add captions, sparkle and stickers, then write the caption and hashtags.",
+color: "from-pink-500/20 to-pink-500/5",
+border: "hover:border-pink-500/50",
+iconColor: "text-pink-400",
+},
+{
 href: "/studio",
 group: "today",
 icon: Wand2,
