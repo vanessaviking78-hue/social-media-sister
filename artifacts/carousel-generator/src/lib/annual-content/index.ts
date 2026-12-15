@@ -5,6 +5,7 @@ import { JUL, AUG, SEP } from "./jul-sep";
 import { OCT, NOV, DEC } from "./oct-dec";
 import { NOVELTY } from "./novelty";
 import { mythsForMonth } from "./myths";
+import { problemsForMonth } from "./problems";
 import { EXTRAS } from "./extras";
 import { DECFEB_ROWS } from "../decfeb";
 
@@ -66,7 +67,7 @@ function withMyths(m: Month, list: Post[]): Post[] {
 export function monthPosts(m: Month, YEAR_: number = YEAR): DatedPost[] {
   const YEAR = YEAR_;
   const core = withMyths(m, withNovelty(m));
-  const list = [...core, ...(EXTRAS[m.n - 1] ?? [])]; // the first 16 are the standard month, anything after is the bigger bundle to choose from
+  const list = [...core, ...(EXTRAS[m.n - 1] ?? []), ...problemsForMonth(m.n)]; // the first 16 are the standard month, anything after is the bigger bundle to choose from
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
   list.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });

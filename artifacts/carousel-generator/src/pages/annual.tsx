@@ -1024,7 +1024,7 @@ export default function Annual() {
               className={`rounded-lg p-1.5 mb-1.5 text-[11px] leading-tight select-none ${sched[x.id] ? "border-2 border-pink-500 bg-pink-500/10" : "border-2 border-dashed border-border cursor-grab active:cursor-grabbing"}`}
             >
               <Thumb post={x} brand={brand} photoUrl={photoFor(x)} width={220} />
-              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : x.myth ? "Myth" : "Carousel"}</div>
+              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : x.myth ? "Myth" : x.problem ? "Problem" : "Carousel"}</div>
               <div className="font-medium">{x.h.slice(0, 56)}{x.h.length > 56 ? "..." : ""}</div>
               <div className="flex items-center gap-2 mt-1">
                 <button className="underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}>Copy caption</button>
@@ -1071,6 +1071,7 @@ export default function Annual() {
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{sched[x.id] ? "Scheduled " : ""}{pretty(x.date)}</span>
               </label>
               {x.myth && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MYTH</div>}
+              {x.problem && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PROBLEM</div>}
               {x.nov ? (
                 <div className="text-xs rounded-full bg-pink-500/15 text-pink-300 px-3 py-1 w-fit">Novelty post, one image</div>
               ) : (
