@@ -73,7 +73,7 @@ async function readJson(r: Response): Promise<any> {
     if (r.status === 413) throw new Error("That video is too big to send. Try a shorter one or a smaller file.");
     if (r.status === 502 || r.status === 503 || r.status === 504) throw new Error("The server took too long or was restarting. Wait a minute and try again.");
     if (r.status === 404) throw new Error("The reel editor is not on the server yet. Give it a couple of minutes and refresh.");
-    throw new Error(`The server sent back something unexpected (code ${r.status}). Try again in a minute.`);
+    throw new Error(`The server sent back something unexpected (code ${r.status}): ${text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) || "empty reply"}`);
   }
 }
 
