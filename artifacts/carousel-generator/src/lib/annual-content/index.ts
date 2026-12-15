@@ -9,6 +9,7 @@ import { problemsForMonth } from "./problems";
 import { EXTRAS } from "./extras";
 import { personalForMonth, type PersonalAnswers } from "./personal";
 export { hasPersonal, type PersonalAnswers } from "./personal";
+export { MARY_12_DAYS, isMaryClient, maryPosts } from "./mary-12-days";
 import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";

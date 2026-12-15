@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, isMaryClient, maryPosts, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
 import { authHeaders, sameClientName } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
@@ -1012,11 +1012,12 @@ export default function Annual() {
   const store = useStore<Record<string, Brand>>("annual-brand", {});
   const [rows, setRows] = useState<Row[]>([]);
   const [shift, setShift] = useState<Record<string, number>>({});
-  const [view, setView] = useState<"posts" | "calendar">("posts");
+  const [view, setView] = useState<"posts" | "calendar" | "mary">("posts");
   const [dragId, setDragId] = useState("");
   const [overDate, setOverDate] = useState("");
 
   useEffect(() => { injectSuiteFontCss(); }, []);
+  useEffect(() => { if (view === "mary" && !(preset && isMaryClient(preset.name))) setView("posts"); }, [view, clientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const preset = presets.find((p) => p.id === clientId) ?? null;
   // What every clinician has told us on their Getting to know you form, for the Personal posts. Null until it has loaded.
@@ -1087,6 +1088,9 @@ export default function Annual() {
   const withDate = (x: DatedPost): DatedPost => ({ ...x, date: moved[x.id] ?? x.date });
   const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name, personalAns).map(withDate), [m, YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
   const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns)).map(withDate), [YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showMary = !!preset && isMaryClient(preset.name);
+  const inMary = view === "mary" && showMary;
+  const maryList = useMemo(() => (showMary ? maryPosts(YEAR).map(withDate) : []), [showMary, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
   // The month's bundle can be bigger than 16 (the standard 16 plus extras). Myths always count towards the 16 a client sends.
   const std = m.posts.length;
@@ -1099,9 +1103,9 @@ export default function Annual() {
   const calPosts = useMemo(() => customised ? picks.map((x) => ({ ...x, date: pickedDates[x.id] ?? x.date })) : stdYear.filter((x) => x.date.slice(0, 7) === monthKey), [customised, picks, pickedDates, stdYear, monthKey]);
   const scheduledYear = stdYear.filter((x) => sched[x.id]).length;
   const scheduledMonth = calPosts.filter((x) => sched[x.id]).length;
-  const chosen = picks.map((x) => ({ ...x, date: customised ? (pickedDates[x.id] ?? x.date) : x.date }));
+  const chosen = inMary ? maryList.filter((x) => ticked.includes(x.id)) : picks.map((x) => ({ ...x, date: customised ? (pickedDates[x.id] ?? x.date) : x.date }));
   const toggle = (id: string) => {
-    if (!ticked.includes(id) && picks.length >= QUOTA) { toast.error(`That is your ${QUOTA} for ${m.name}. Untick one to swap it.`); return; }
+    if (!inMary && !ticked.includes(id) && picks.length >= QUOTA) { toast.error(`That is your ${QUOTA} for ${m.name}. Untick one to swap it.`); return; }
     setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   };
   const slug = (preset?.name ?? "client").toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -1155,10 +1159,10 @@ export default function Annual() {
 
 
   function moveTo(id: string, date: string) {
-    const x = yearPosts.find((y) => y.id === id);
+    const x = yearPosts.find((y) => y.id === id) ?? maryList.find((y) => y.id === id);
     if (!x || x.date === date) return;
     if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
-    const master = MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns)).find((y) => y.id === id)?.date;
+    const master = (id.startsWith("mary-") ? maryPosts(YEAR) : MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns))).find((y) => y.id === id)?.date;
     const next = { ...moved };
     if (date === master) delete next[id]; else next[id] = date;
     setBrand({ dates: next });
@@ -1299,14 +1303,17 @@ export default function Annual() {
           <div className="inline-flex rounded-full border border-border/50 p-0.5">
             <button onClick={() => setView("posts")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "posts" ? "bg-pink-500 text-white" : ""}`}><LayoutGrid className="w-4 h-4" /> Posts</button>
             <button onClick={() => setView("calendar")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "calendar" ? "bg-pink-500 text-white" : ""}`}><CalendarDays className="w-4 h-4" /> Calendar</button>
+            {showMary && <button onClick={() => setView("mary")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "mary" ? "bg-pink-500 text-white" : ""}`}><Package className="w-4 h-4" /> MARY 12 days</button>}
           </div>
           <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {stdYear.length} across the year</span>
-          <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{picks.length} of {QUOTA} picked from {bundle.length}, Myths count as {bundle.filter((x) => x.myth).length}</span>
-          <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : "Fill to 16 for me"}</button>
-          <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
+          {inMary ? <span className="text-sm font-semibold rounded-full px-3 py-1 bg-pink-500/15 text-pink-300">{chosen.length} of {maryList.length} ticked, 12 Days of Christmas for Taunton</span> : <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{picks.length} of {QUOTA} picked from {bundle.length}, Myths count as {bundle.filter((x) => x.myth).length}</span>}
+          {inMary && <button className="text-sm underline" onClick={() => setTicked(chosen.length === maryList.length ? [] : maryList.map((x) => x.id))}>{chosen.length === maryList.length ? "Untick all" : "Tick all 12"}</button>}
+          {inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(maryList, "MARY 12 days")} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50"><CalendarClock className="w-4 h-4" /> Schedule all 12</button>}
+          {!inMary && <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : "Fill to 16 for me"}</button>}
+          {!inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule {m.name}
-          </button>
-          <button disabled={!!busy || !preset} onClick={() => void scheduleMany(stdYear, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>
+          </button>}
+          {!inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(stdYear, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>}
           <button disabled={!!busy} onClick={toSchedule} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule ticked
           </button>
@@ -1394,14 +1401,15 @@ export default function Annual() {
             ); })}
           </div>
         </details>
-        {view === "posts" && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {posts.map((x) => (
+        {(view === "posts" || inMary) && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {(inMary ? maryList : posts).map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) || x.myth ? "border-pink-500" : "border-border/40"}`}>
               <label className="block relative cursor-pointer">
                 <Thumb post={x} brand={brand} photoUrl={photoFor(x)} onDeco={(d) => setDeco(x.id, d)} />
                 <input type="checkbox" className="absolute top-2 left-2 w-5 h-5" checked={ticked.includes(x.id) || !!x.myth} disabled={!!x.myth} onChange={() => toggle(x.id)} />
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{sched[x.id] ? "Scheduled " : ""}{pretty(x.date)}</span>
               </label>
+              {x.mary && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MARY 12 DAYS</div>}
               {x.myth && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MYTH</div>}
               {x.personal && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PERSONAL</div>}
               {x.problem && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PROBLEM</div>}
@@ -1415,6 +1423,7 @@ export default function Annual() {
               <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
               <div className="flex flex-wrap gap-3">
                 <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
+                {x.mary && !sched[x.id] && <input type="date" aria-label="Change day" className="rounded border border-border/50 bg-background px-1 text-xs" value={x.date} min={`${YEAR - 1}-12-01`} max={`${YEAR + 1}-01-31`} onChange={(e) => { if (e.target.value) moveTo(x.id, e.target.value); }} />}
                 {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
               </div>
               <div className="space-y-1.5">
