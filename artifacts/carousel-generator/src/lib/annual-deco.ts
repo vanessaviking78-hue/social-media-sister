@@ -1,5 +1,5 @@
 // Per post layout choices for the Annual tool: which layout, where the floating box or column sits and how big it is, its colour, a black and white photo, and the Overlap and Mono giant looks staying in colour.
-export type AnnualLayout = "gradient" | "box" | "column" | "overlap" | "mono" | "split" | "recap" | "blocks" | "band" | "sparkle" | "tight";
+export type AnnualLayout = "gradient" | "box" | "column" | "overlap" | "mono" | "split" | "recap" | "blocks" | "band" | "sparkle" | "tight" | "speech" | "closed" | "linequote" | "silhouette" | "frame" | "serif" | "panel" | "twoblock" | "behind" | "bigword" | "collage" | "sidepanel" | "boldcaps";
 export type Deco = {
   box?: { dx: number; dy: number; w?: number; h?: number };
   col?: { dx?: number; w?: number };
@@ -10,6 +10,8 @@ export type Deco = {
   tx?: { dx: number; dy: number }; // the words moved on any look
   nc?: boolean; // Overlap and Mono giant: a plain colour page with just the words, no photo and no cut out
   mc?: boolean; // Overlap and Mono giant: keep the photo in colour instead of toned or black and white
+  ph?: number; // Colour panel and Side panel: how tall or wide the panel is, as a share of the slide
+  sd?: "l" | "r"; // Side panel: which side
   bg?: string; // this post's own colour for the gradient, box, column or background, instead of the client's
 };
 export const NO_DECO: Deco = {};
