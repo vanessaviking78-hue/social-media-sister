@@ -6,7 +6,7 @@ import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
-import { authHeaders } from "@/lib/use-approval";
+import { authHeaders, sameClientName } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
 import { useStore } from "./trp-kit";
@@ -1019,18 +1019,25 @@ export default function Annual() {
   useEffect(() => { injectSuiteFontCss(); }, []);
 
   const preset = presets.find((p) => p.id === clientId) ?? null;
-  // What the clinician has told us on their Getting to know you form, for the Personal posts. Null until it has loaded.
-  const [personalAns, setPersonalAns] = useState<PersonalAnswers | null>(null);
+  // What every clinician has told us on their Getting to know you form, for the Personal posts. Null until it has loaded.
+  const [profiles, setProfiles] = useState<{ clientName: string; answers: PersonalAnswers }[] | null>(null);
   useEffect(() => {
-    setPersonalAns(null);
-    if (!preset?.name) return;
     let live = true;
-    fetch(`${BASE}/api/client-profiles/${encodeURIComponent(preset.name)}`, { headers: authHeaders() })
+    fetch(`${BASE}/api/client-profiles`, { headers: authHeaders() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { answers?: PersonalAnswers } | null) => { if (live) setPersonalAns(d?.answers ?? {}); })
-      .catch(() => { if (live) setPersonalAns({}); });
+      .then((d: { profiles?: { clientName: string; answers: PersonalAnswers }[] } | null) => { if (live) setProfiles(Array.isArray(d?.profiles) ? d!.profiles! : null); })
+      .catch(() => { if (live) setProfiles(null); });
     return () => { live = false; };
-  }, [preset?.name]);
+  }, []);
+  // Matched by client name, the same way the rest of the tools match a client to their form.
+  const profileOf = (name: string) => profiles?.find((x) => sameClientName(x.clientName, name)) ?? null;
+  const formState = (name: string): "loading" | "none" | "partial" | "ok" => {
+    if (!profiles) return "loading";
+    const f = profileOf(name);
+    if (!f) return "none";
+    return hasPersonal(f.answers) ? "ok" : "partial";
+  };
+  const personalAns: PersonalAnswers | null = useMemo(() => (preset && profiles ? (profileOf(preset.name)?.answers ?? {}) : null), [preset?.name, profiles]); // eslint-disable-line react-hooks/exhaustive-deps
   const brand: Brand = useMemo(() => (preset ? { ...startingBrand(preset), ...(store.value[String(preset.id)] ?? {}) } : FALLBACK), [preset, store.value]);
   const setBrand = (patch: Partial<Brand>) => { if (preset) store.set({ ...store.value, [String(preset.id)]: { ...brand, ...patch } }); };
 
@@ -1366,11 +1373,27 @@ export default function Annual() {
           );
         })()}
 
-        {preset && personalAns && !hasPersonal(personalAns) && (
+        {preset && formState(preset.name) === "none" && (
           <div className="rounded-lg border border-pink-500/60 bg-pink-500/10 px-4 py-3 text-sm">
-            <span className="font-semibold">No Personal posts for {preset.name}.</span> Their Getting to know you form has not been filled in yet, so there is nothing personal to write from. Leave them out and remind them to fill the form in.
+            <span className="font-semibold">No Personal posts for {preset.name}.</span> I cannot find a Getting to know you form saved under this name. Leave them out and remind them to fill it in. If they have filled it in, the name on the form may be spelt differently to the client name.
           </div>
         )}
+        {preset && formState(preset.name) === "partial" && (
+          <div className="rounded-lg border border-pink-500/60 bg-pink-500/10 px-4 py-3 text-sm">
+            <span className="font-semibold">No Personal posts for {preset.name}.</span> Their form is in, but the personal questions are empty (5 facts about you, how they got into aesthetics, favourite treatments, what patients adore, their ideal patient, their worries). Leave them out and ask them to finish the form.
+          </div>
+        )}
+        <details className="rounded-lg border border-border/50 px-4 py-2 text-sm">
+          <summary className="cursor-pointer text-muted-foreground">Who has filled in their Getting to know you form</summary>
+          <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1">
+            {presets.map((c) => { const st = formState(c.name); return (
+              <div key={c.id} className="flex items-center justify-between gap-3">
+                <span>{c.name}</span>
+                <span className={st === "ok" ? "text-green-500" : st === "partial" ? "text-amber-500" : "text-pink-400"}>{st === "ok" ? "Filled in" : st === "partial" ? "Personal questions empty" : st === "none" ? "No form found" : "Loading"}</span>
+              </div>
+            ); })}
+          </div>
+        </details>
         {view === "posts" && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {posts.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) || x.myth ? "border-pink-500" : "border-border/40"}`}>
