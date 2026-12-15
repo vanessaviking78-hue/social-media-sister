@@ -156,6 +156,7 @@ export default function ReelsOnWheels() {
   const [needCode, setNeedCode] = useState(false);
   const [code, setCode] = useState("");
   const [working, setWorking] = useState("");
+  const [uploadId, setUploadId] = useState("");
 
   const [capStyle, setCapStyle] = useState(0);
   const [capPos, setCapPos] = useState(2);
@@ -254,21 +255,54 @@ export default function ReelsOnWheels() {
     return () => clearInterval(t);
   }, [recording]);
 
+  // Sends the video in 6MB pieces so a patchy phone signal or a size limit can never drop the whole thing.
+  async function sendInPieces(f: File): Promise<string> {
+    const start = await fetch(`${API}/upload/start`, { method: "POST", headers: authHeaders(true), body: "{}" });
+    if (start.status === 401) throw new Error("__401__");
+    const sj = await readJson(start);
+    if (!start.ok) throw new Error(sj.error || "Could not start the upload");
+    const id = sj.id as string;
+    const SIZE = 6 * 1024 * 1024;
+    const count = Math.ceil(f.size / SIZE);
+    for (let i = 0; i < count; i++) {
+      setWorking(`Sending your video ${Math.round((i / count) * 100)}%`);
+      const piece = f.slice(i * SIZE, (i + 1) * SIZE);
+      let ok = false;
+      let lastErr = "";
+      for (let attempt = 0; attempt < 4 && !ok; attempt++) {
+        try {
+          const r = await fetch(`${API}/upload/${id}/chunk/${i}`, {
+            method: "POST",
+            headers: { ...authHeaders(), "Content-Type": "application/octet-stream" },
+            body: piece,
+          });
+          if (r.ok) ok = true;
+          else lastErr = (await readJson(r).catch((e) => ({ error: e.message }))).error || `code ${r.status}`;
+        } catch (e: any) {
+          lastErr = e.message || "connection dropped";
+        }
+        if (!ok) await new Promise((res) => setTimeout(res, 1200 * (attempt + 1)));
+      }
+      if (!ok) throw new Error(`Your signal dropped while sending the video (${lastErr}). Move somewhere with better signal and try again.`);
+    }
+    setWorking("Putting your video together");
+    const fin = await fetch(`${API}/upload/${id}/finish`, { method: "POST", headers: authHeaders(true), body: JSON.stringify({ count }) });
+    const fj = await readJson(fin);
+    if (!fin.ok) throw new Error(fj.error || "Could not finish the upload");
+    return id;
+  }
+
   async function analyse(f: File) {
     setFile(f);
     setError("");
-    if (f.size > 90 * 1024 * 1024) {
-      setError(`That video is ${Math.round(f.size / 1048576)}MB, which is too big to send from a phone. Keep it under 90MB: film at 1080p instead of 4K, or pick a shorter clip.`);
-      setScreen("home");
-      return;
-    }
     setNeedCode(false);
-    setWorking("Listening to your video");
+    setWorking("Sending your video 0%");
     setScreen("working");
     try {
-      const fd = new FormData();
-      fd.append("video", f);
-      const r = await fetch(`${API}/analyse`, { method: "POST", headers: authHeaders(), body: fd });
+      const id = await sendInPieces(f);
+      setUploadId(id);
+      setWorking("Listening to your video");
+      const r = await fetch(`${API}/analyse`, { method: "POST", headers: authHeaders(true), body: JSON.stringify({ uploadId: id }) });
       if (r.status === 401) {
         setNeedCode(true);
         setScreen("home");
@@ -283,6 +317,11 @@ export default function ReelsOnWheels() {
       setHook(a.hooks[0] || "");
       setScreen("cut");
     } catch (e: any) {
+      if (e.message === "__401__") {
+        setNeedCode(true);
+        setScreen("home");
+        return;
+      }
       setError(/pattern|Load failed|network/i.test(e.message || "") ? "I could not reach the server. Check your signal and try again." : e.message || "Something went wrong");
       setScreen("home");
     }
@@ -295,13 +334,13 @@ export default function ReelsOnWheels() {
   }, [analysis, dropped]);
 
   async function makeIt() {
-    if (!file || !analysis) return;
+    if (!uploadId || !analysis) return;
     setError("");
     setWorking("Making your reel. This can take a minute or two");
     setScreen("working");
     try {
       const fd = new FormData();
-      fd.append("video", file);
+      fd.append("uploadId", uploadId);
       fd.append("cuts", JSON.stringify(analysis.cuts.filter((c) => dropped[c.id]).map((c) => ({ start: c.start, end: c.end }))));
       fd.append("words", JSON.stringify(analysis.words));
       fd.append("capStyle", String(capStyle));
@@ -316,11 +355,31 @@ export default function ReelsOnWheels() {
       fd.append("replyWord", replyWord);
       fd.append("effects", JSON.stringify({ ...effects, emoji }));
       const r = await fetch(`${API}/render`, { method: "POST", headers: authHeaders(), body: fd });
-      if (!r.ok) {
-        const j = await readJson(r).catch((e) => ({ error: e.message }));
-        throw new Error(j.error || "Could not make the reel");
+      const first = await readJson(r);
+      if (!r.ok) throw new Error(first.error || "Could not make the reel");
+      const jobId = first.jobId as string;
+      let waited = 0;
+      for (;;) {
+        await new Promise((res) => setTimeout(res, 2500));
+        waited += 2.5;
+        const st = await fetch(`${API}/render/${jobId}/status`, { headers: authHeaders() }).catch(() => null);
+        if (!st) {
+          if (waited > 900) throw new Error("I lost the connection while making your reel. Try again.");
+          continue; // a blip in signal: keep checking
+        }
+        const sj = await readJson(st);
+        if (!st.ok) throw new Error(sj.error || "Could not make the reel");
+        if (sj.status === "error") throw new Error(sj.error || "Could not make the reel");
+        if (sj.status === "done") break;
+        setWorking(`Making your reel. ${Math.round(waited)} seconds so far`);
+        if (waited > 1200) throw new Error("That is taking too long. Try a shorter video.");
       }
-      const blob = await r.blob();
+      const fr = await fetch(`${API}/render/${jobId}/file`, { headers: authHeaders() });
+      if (!fr.ok) {
+        const fj = await readJson(fr).catch((e) => ({ error: e.message }));
+        throw new Error(fj.error || "Could not get the reel");
+      }
+      const blob = await fr.blob();
       if (resultUrl) URL.revokeObjectURL(resultUrl);
       setResultUrl(URL.createObjectURL(blob));
       setScreen("done");
