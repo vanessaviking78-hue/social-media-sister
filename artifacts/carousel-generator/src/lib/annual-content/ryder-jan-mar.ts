@@ -1,8 +1,8 @@
 // The Ryder Clinic, January to June. Dr Shilpa Mistry, first person, calm, sincere and exact. No jokes, no prices, no prescription talk.
 // Each month is 16 posts: 14 regular and 2 myths (the myths carry the word MYTH on slide 1).
 // r(hook, three sentences, question, reply word, kind, pin?): kind "t" is about a treatment or a consultation, "a" is everything else.
-import type { RyderRow } from "./ryder";
-import { r, m } from "./ryder";
+import type { RyderRow } from "./ryder-kit";
+import { r, m } from "./ryder-kit";
 
 export const R_JAN: RyderRow[] = [
   r("A considered start to the year.", "January invites resolutions, and the most lasting ones tend to be modest. I would encourage you to begin with a conversation about your skin rather than a long list of products. A first consultation gives us time to understand what matters to you.", "What would you like to understand better about your skin this year?", "CONSULT", "t"),

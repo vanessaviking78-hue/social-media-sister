@@ -1,6 +1,6 @@
 // The Ryder Clinic, April to June. Dr Shilpa Mistry, first person, calm, sincere and exact.
-import type { RyderRow } from "./ryder";
-import { r, m } from "./ryder";
+import type { RyderRow } from "./ryder-kit";
+import { r, m } from "./ryder-kit";
 
 export const R_APR: RyderRow[] = [
   r("Spring is a kind season for the skin.", "Milder weather gives skin a chance to recover from months of cold air and central heating. You may find that a lighter moisturiser now suits you better. A short review of your routine at this time of year is often all that is needed.", "What would you retire from your winter routine?", "SPRING", "a"),

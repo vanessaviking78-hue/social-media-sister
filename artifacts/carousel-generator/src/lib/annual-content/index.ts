@@ -100,7 +100,7 @@ const REBECCA_POSTS: DatedPost[] = DECFEB_ROWS.map((r, i) => ({
 
 /** monthPosts, except that a client with her own ready written posts for that month gets those instead. */
 export function monthPostsFor(m: Month, YEAR_: number, clientName?: string, personal?: PersonalAnswers | null): DatedPost[] {
-  if (clientName && isRyderClient(clientName)) return datePosts(m, ryderMonth(m.n), YEAR_); // The Ryder Clinic has its own highbrow year, written by hand
+  if (clientName && isRyderClient(clientName)) return datePosts(m, ryderMonth(m.n, personal), YEAR_); // The Ryder Clinic has its own highbrow year, written by hand
   if (clientName && REBECCA.test(clientName)) {
     const mine = REBECCA_POSTS.filter((x) => x.month === m.n && x.date.startsWith(`${YEAR_}-`));
     if (mine.length) return mine;

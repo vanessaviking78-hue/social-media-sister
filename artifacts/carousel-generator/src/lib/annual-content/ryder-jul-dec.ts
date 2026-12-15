@@ -1,6 +1,6 @@
 // The Ryder Clinic, July to December. Dr Shilpa Mistry, first person, calm, sincere and exact.
-import type { RyderRow } from "./ryder";
-import { r, m } from "./ryder";
+import type { RyderRow } from "./ryder-kit";
+import { r, m } from "./ryder-kit";
 
 export const R_JUL: RyderRow[] = [
   r("Summer holidays and the skin.", "Long days outdoors, salt water and chlorine all place demands on the skin. A gentle cleanser, a good moisturiser and regular SPF are usually enough. If your skin becomes irritated, simplify rather than add.", "What does your skin do on holiday?", "HOLIDAY", "a"),
