@@ -13,6 +13,7 @@ const lazyTab = (load: () => Promise<{ default: React.ComponentType }>) => lazy(
 const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "new", label: "NEW", Comp: lazyTab(() => import("./new-covers")) },
   { id: "annual", label: "ANNUAL", Comp: lazyTab(() => import("./annual")) },
+  { id: "national", label: "NATIONAL DAYS", Comp: lazyTab(() => import("./national-days-tab")) },
   { id: "hooks", label: "My first hooks", Comp: lazyTab(() => import("./hooks-tab")) },
   { id: "posts", label: "Make 40 posts", Comp: lazyTab(() => import("./clare").then((m) => ({ default: m.ClareOwn }))) },
   { id: "universal", label: "Universal treatments", Comp: lazyTab(() => import("./universal")) },
@@ -40,7 +41,7 @@ const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
 const DECFEB_TAB = { id: "decfeb", label: "DEC TO FEB", Comp: lazyTab(() => import("./decfeb-tab")) };
 
 // The tabs a clinic sees by default. Every other tab is still there, tucked behind "Show old tabs", in case one is needed.
-const KEEP_TABS = new Set(["new", "annual", "hooks", "about"]);
+const KEEP_TABS = new Set(["new", "annual", "national", "hooks", "about"]);
 
 // Social Media Sister (Vanessa herself) has three tabs only: Xmas, Feral and Black Friday. No other client gets them.
 const SMS_TABS: { id: string; label: string; Comp: React.ComponentType }[] = [

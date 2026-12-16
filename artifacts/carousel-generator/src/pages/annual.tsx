@@ -1002,7 +1002,7 @@ function FontPick({ value, onChange, disabled }: { value: string; onChange: (id:
   );
 }
 
-export default function Annual() {
+export default function Annual({ mode }: { mode?: "national"; params?: unknown } = {}) {
   const { presets, loading } = usePresets();
   const [clientId, setClientId] = useState<number | null>(null);
   const [month, setMonth] = useState(1);
@@ -1096,8 +1096,8 @@ export default function Annual() {
   const moved = brand.dates ?? {};
   const sched = brand.sched ?? {};
   const withDate = (x: DatedPost): DatedPost => ({ ...x, date: moved[x.id] ?? x.date });
-  const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name, personalAns).map(withDate), [m, YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
-  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns)).map(withDate), [YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
+  const posts = useMemo(() => monthPostsFor(m, YEAR, preset?.name, personalAns, mode).map(withDate), [m, YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yearPosts = useMemo(() => MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns, mode)).map(withDate), [YEAR, brand.dates, preset?.name, personalAns]); // eslint-disable-line react-hooks/exhaustive-deps
   const showMary = !!preset && isMaryClient(preset.name);
   const inMary = view === "mary" && showMary;
   const maryList = useMemo(() => (showMary ? maryPosts(YEAR).map(withDate) : []), [showMary, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1172,7 +1172,7 @@ export default function Annual() {
     const x = yearPosts.find((y) => y.id === id) ?? maryList.find((y) => y.id === id);
     if (!x || x.date === date) return;
     if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
-    const master = (id.startsWith("mary-") ? maryPosts(YEAR) : MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns))).find((y) => y.id === id)?.date;
+    const master = (id.startsWith("mary-") ? maryPosts(YEAR) : MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns, mode))).find((y) => y.id === id)?.date;
     const next = { ...moved };
     if (date === master) delete next[id]; else next[id] = date;
     setBrand({ dates: next });
@@ -1182,7 +1182,7 @@ export default function Annual() {
   function resetMonthDates() {
     const next = { ...moved };
     for (const x of calPosts) if (!sched[x.id]) delete next[x.id];
-    for (const x of monthPostsFor(m, YEAR, preset?.name, personalAns)) if (!sched[x.id]) delete next[x.id];
+    for (const x of monthPostsFor(m, YEAR, preset?.name, personalAns, mode)) if (!sched[x.id]) delete next[x.id];
     setBrand({ dates: next });
     toast.success("Back to Monday, Wednesday, Friday and Sunday");
   }
@@ -1334,10 +1334,10 @@ export default function Annual() {
             {showMary && <button onClick={() => setView("mary")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "mary" ? "bg-pink-500 text-white" : ""}`}><Package className="w-4 h-4" /> MARY 12 days</button>}
           </div>
           <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {stdYear.length} across the year</span>
-          {inMary ? <span className="text-sm font-semibold rounded-full px-3 py-1 bg-pink-500/15 text-pink-300">{chosen.length} of {maryList.length} ticked, 12 Days of Christmas for Taunton</span> : <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{picks.length} of {QUOTA} picked from {bundle.length}, Myths count as {bundle.filter((x) => x.myth).length}</span>}
+          {inMary ? <span className="text-sm font-semibold rounded-full px-3 py-1 bg-pink-500/15 text-pink-300">{chosen.length} of {maryList.length} ticked, 12 Days of Christmas for Taunton</span> : <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{mode === "national" ? `${picks.length} of ${bundle.length} ticked` : `${picks.length} of ${QUOTA} picked from ${bundle.length}, Myths count as ${bundle.filter((x) => x.myth).length}`}</span>}
           {inMary && <button className="text-sm underline" onClick={() => setTicked(chosen.length === maryList.length ? [] : maryList.map((x) => x.id))}>{chosen.length === maryList.length ? "Untick all" : "Tick all 12"}</button>}
           {inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(maryList, "MARY 12 days")} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50"><CalendarClock className="w-4 h-4" /> Schedule all 12</button>}
-          {!inMary && <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : "Fill to 16 for me"}</button>}
+          {!inMary && <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : mode === "national" ? "Tick both for me" : "Fill to 16 for me"}</button>}
           {!inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule {m.name}
           </button>}
@@ -1370,7 +1370,7 @@ export default function Annual() {
               className={`rounded-lg p-1.5 mb-1.5 text-[11px] leading-tight select-none ${sched[x.id] ? "border-2 border-pink-500 bg-pink-500/10" : "border-2 border-dashed border-border cursor-grab active:cursor-grabbing"}`}
             >
               <Thumb post={x} brand={brand} photoUrl={photoFor(x)} width={220} />
-              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : x.myth ? "Myth" : x.problem ? "Problem" : x.personal ? "Personal" : "Carousel"}</div>
+              <div className="mt-1 uppercase tracking-wider text-[9px] text-muted-foreground">{sched[x.id] ? "Scheduled" : x.nov ? "Novelty" : x.myth ? "Myth" : x.nat ? "National day" : x.problem ? "Problem" : x.personal ? "Personal" : "Carousel"}</div>
               <div className="font-medium">{x.h.slice(0, 56)}{x.h.length > 56 ? "..." : ""}</div>
               <div className="flex items-center gap-2 mt-1">
                 <button className="underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}>Copy caption</button>
@@ -1408,17 +1408,17 @@ export default function Annual() {
           );
         })()}
 
-        {preset && formState(preset.name) === "none" && (
+        {mode !== "national" && preset && formState(preset.name) === "none" && (
           <div className="rounded-lg border border-pink-500/60 bg-pink-500/10 px-4 py-3 text-sm">
             <span className="font-semibold">No Personal posts for {preset.name}.</span> I cannot find a Getting to know you form saved under this name. Leave them out and remind them to fill it in. If they have filled it in, the name on the form may be spelt differently to the client name.
           </div>
         )}
-        {preset && formState(preset.name) === "partial" && (
+        {mode !== "national" && preset && formState(preset.name) === "partial" && (
           <div className="rounded-lg border border-pink-500/60 bg-pink-500/10 px-4 py-3 text-sm">
             <span className="font-semibold">No Personal posts for {preset.name}.</span> Their form is in, but the personal questions are empty (5 facts about you, how they got into aesthetics, favourite treatments, what patients adore, their ideal patient, their worries). Leave them out and ask them to finish the form.
           </div>
         )}
-        <details className="rounded-lg border border-border/50 px-4 py-2 text-sm">
+        {mode !== "national" && <details className="rounded-lg border border-border/50 px-4 py-2 text-sm">
           <summary className="cursor-pointer text-muted-foreground">Who has filled in their Getting to know you form</summary>
           <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1">
             {presets.map((c) => { const st = formState(c.name); return (
@@ -1428,7 +1428,7 @@ export default function Annual() {
               </div>
             ); })}
           </div>
-        </details>
+        </details>}
         {(view === "posts" || inMary) && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {(inMary ? maryList : posts).map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) || x.myth ? "border-pink-500" : "border-border/40"}`}>

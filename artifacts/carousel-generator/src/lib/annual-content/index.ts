@@ -8,6 +8,7 @@ import { mythsForMonth } from "./myths";
 import { problemsForMonth } from "./problems";
 import { EXTRAS } from "./extras";
 import { ryderMonth, isRyderClient } from "./ryder";
+import { nationalMonth } from "./national-days";
 import { personalForMonth, type PersonalAnswers } from "./personal";
 export { hasPersonal, type PersonalAnswers } from "./personal";
 export { isRyderClient } from "./ryder";
@@ -77,7 +78,7 @@ export function monthPosts(m: Month, YEAR_: number = YEAR, personal?: PersonalAn
 }
 
 /** Gives a list of posts their dates for a month: pinned dates stay put, the rest fall on Mon, Wed, Fri and Sun in order. */
-function datePosts(m: Month, list: Post[], YEAR: number): DatedPost[] {
+function datePosts(m: Month, list: Post[], YEAR: number, idPrefix = ""): DatedPost[] {
   const days = new Date(YEAR, m.n, 0).getDate();
   const taken = new Set<string>();
   list.forEach((x) => { if (x.pin) taken.add(`${YEAR}-${x.pin}`); });
@@ -87,7 +88,7 @@ function datePosts(m: Month, list: Post[], YEAR: number): DatedPost[] {
     if (POST_DAYS.includes(new Date(YEAR, m.n - 1, d).getDay()) && !taken.has(date)) free.push(date);
   }
   let f = 0;
-  return list.map((x, idx) => ({ ...x, id: `${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free.length ? free[(f++) % free.length] : `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
+  return list.map((x, idx) => ({ ...x, id: `${idPrefix}${m.n}-${idx}`, month: m.n, idx, date: x.pin ? `${YEAR}-${x.pin}` : (free.length ? free[(f++) % free.length] : `${YEAR}-${pad(m.n)}-${pad(days)}`) }));
 }
 
 // Rebecca Webster Hairdressing has her own ready written posts for 11 Dec to 14 Feb. In those months her Annual calendar shows them, on their own dates, in place of the master aesthetics posts.
@@ -99,7 +100,8 @@ const REBECCA_POSTS: DatedPost[] = DECFEB_ROWS.map((r, i) => ({
 }));
 
 /** monthPosts, except that a client with her own ready written posts for that month gets those instead. */
-export function monthPostsFor(m: Month, YEAR_: number, clientName?: string, personal?: PersonalAnswers | null): DatedPost[] {
+export function monthPostsFor(m: Month, YEAR_: number, clientName?: string, personal?: PersonalAnswers | null, mode?: "national"): DatedPost[] {
+  if (mode === "national") return datePosts(m, nationalMonth(m.n, YEAR_), YEAR_, "nat-"); // the NATIONAL DAYS tab: two posts a month, on their days
   if (clientName && isRyderClient(clientName)) return datePosts(m, ryderMonth(m.n, personal), YEAR_); // The Ryder Clinic has its own highbrow year, written by hand
   if (clientName && REBECCA.test(clientName)) {
     const mine = REBECCA_POSTS.filter((x) => x.month === m.n && x.date.startsWith(`${YEAR_}-`));

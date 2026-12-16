@@ -1867,6 +1867,7 @@ const lazyTab = (load: () => Promise<{ default: React.ComponentType }>) => lazy(
 const CLARE_TABS: { id: string; label: string; Comp: React.ComponentType | null }[] = [
   { id: "new", label: "NEW", Comp: lazyTab(() => import("./new-covers")) },
   { id: "annual", label: "ANNUAL", Comp: lazyTab(() => import("./annual")) },
+  { id: "national", label: "NATIONAL DAYS", Comp: lazyTab(() => import("./national-days-tab")) },
   { id: "own", label: "Clare's treatments", Comp: null },
   { id: "universal", label: "Universal treatments", Comp: lazyTab(() => import("./universal")) },
   { id: "fillers", label: "Fillers", Comp: lazyTab(() => import("./client-extras").then((m) => ({ default: m.FillersTab }))) },
@@ -1887,7 +1888,7 @@ const CLARE_TABS: { id: string; label: string; Comp: React.ComponentType | null 
   { id: "halloween", label: "Halloween", Comp: lazyTab(() => import("./halloween-posts")) },
 ];
 
-const CLARE_KEEP = new Set(["new", "annual", "own", "hooks", "about"]); // the rest sit behind "Show old tabs"
+const CLARE_KEEP = new Set(["new", "annual", "national", "own", "hooks", "about"]); // the rest sit behind "Show old tabs"
 
 export default function ClarePage() {
   const [tab, setTab] = useState("new");
