@@ -19,10 +19,10 @@ export default function VeryVanessaHome() {
     <div className="min-h-screen bg-white text-black flex flex-col">
       <section className="relative w-full overflow-hidden bg-black" style={{ height: "100vh", minHeight: 560 }}>
         <img
-          src={`${BASE}vv-hero.jpg`}
+          src={`${BASE}vv-hero-bw.jpg`}
           alt="Vanessa Wormald at her desk, Very Vanessa Media Group"
           className="absolute inset-0 w-full h-full object-cover"
-          style={{ objectPosition: "70% 30%" }}
+          style={{ objectPosition: "50% 15%" }}
         />
         <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 38%, rgba(0,0,0,0) 65%)" }} />
         <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 md:px-12 py-6">
