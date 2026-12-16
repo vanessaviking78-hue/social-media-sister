@@ -1445,6 +1445,7 @@ return <HubInner variant="vv" />;
 
 function HubInner({ variant }: { variant?: "vv" }) {
 const vv = variant === "vv";
+const { presets } = usePresets();
 const [newCount, setNewCount] = useState(0);
 const [hwCount, setHwCount] = useState(0);
 const [reelCaptionCount, setReelCaptionCount] = useState(0);
@@ -1611,7 +1612,24 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 <main className="max-w-5xl mx-auto px-6 py-12">
 <p className="mb-10" style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "clamp(2rem,5vw,3.6rem)", lineHeight: 0.95, textTransform: "uppercase", letterSpacing: "-0.02em", color: "#000" }}>Pick a tool. <span className="" style={{ color: vv ? "#000" : "#ff1f8e", display: "inline-block", transform: "rotate(-2deg)" }}>{vv ? "Make it count." : "Make it loud."}</span></p>
 
-<div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+{vv && (() => {
+  const vvPreset = presets.find((p) => /very\s*vanessa/i.test(p.name));
+  const vvTiles = [
+    { label: "Annual", sub: "A year of hooks", icon: CalendarRange, onClick: () => { setActiveGroup("annual"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    { label: "Bank", sub: "Parked posts, ready to schedule", icon: Library, href: "/client-bank" },
+    { label: "Schedule", sub: "What goes out and when", icon: CalendarClock, href: vvPreset ? `/scheduler?client=${encodeURIComponent(vvPreset.name)}` : "/scheduler" },
+  ];
+  const tStyle = { background: "#000", color: "#fff", border: "4px solid #000", borderRadius: 4, boxShadow: "6px 6px 0 #ff1493", fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase" as const, textDecoration: "none", textAlign: "left" as const };
+  const inner = (t: typeof vvTiles[number]) => (<><t.icon className="w-8 h-8 shrink-0" /><span style={{ lineHeight: 1 }}><span style={{ display: "block", fontSize: "1.8rem" }}>{t.label}</span><span style={{ display: "block", fontSize: "0.8rem", letterSpacing: "0.08em" }}>{t.sub}</span></span></>);
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+      {vvTiles.map((t) => "href" in t && t.href
+        ? <a key={t.label} href={t.href} className="flex items-center gap-3 p-5 transition-all duration-200 hover:-translate-y-1" style={tStyle}>{inner(t)}</a>
+        : <button key={t.label} type="button" onClick={(t as any).onClick} className="flex items-center gap-3 p-5 transition-all duration-200 hover:-translate-y-1" style={tStyle}>{inner(t)}</button>)}
+    </div>
+  );
+})()}
+<div className={vv ? "hidden" : "grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6"}>
 {[
   { href: "/reels-on-wheels", label: "Reels on Wheels", sub: "The take-with-you reel editor", icon: Clapperboard, bg: "#ff1f8e", fg: "#000" },
   { href: "/client-bank", label: "Client Bank", sub: "Parked posts, ready to schedule", icon: Library, bg: "#000", fg: "#ff1f8e" },
