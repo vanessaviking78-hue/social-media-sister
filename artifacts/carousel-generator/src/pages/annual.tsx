@@ -3,6 +3,8 @@ import { Link } from "wouter";
 import { ArrowLeft, CalendarClock, CalendarDays, CalendarRange, Copy, LayoutGrid, Loader2, Package } from "lucide-react";
 import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
+import { annualSector } from "@/lib/annual-content/sector";
+import { AnnualGate } from "@/components/annual-gate";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
 import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, isMaryClient, maryPosts, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
@@ -1025,7 +1027,7 @@ export default function Annual() {
   const forced = useForcedClient();
   useEffect(() => {
     if (!forced || clientId || !presets.length) return;
-    const hit = presets.find((x) => forced.pattern.test(x.name) && !/academy/i.test(x.name));
+    const hit = presets.find((x) => forced.pattern.test(x.name) && (!/academy/i.test(x.name) || /academy/i.test(forced.pattern.source)));
     if (hit) setClientId(hit.id);
   }, [forced, presets, clientId]);
   // What every clinician has told us on their Getting to know you form, for the Personal posts. Null until it has loaded.
@@ -1219,6 +1221,24 @@ export default function Annual() {
     } finally { setBusy(""); }
   }
 
+  // A dentist, an academy, a recruitment agency or a social media business never gets the aesthetics year.
+  const sector = preset ? annualSector(preset.name) : "aesthetics";
+  if (sector !== "aesthetics") {
+    return (
+      <div className="min-h-[100dvh] w-full bg-background text-foreground">
+        {!forced && (
+          <div className="max-w-xl mx-auto px-6 pt-8">
+            <select className={inputCls} value={clientId ?? ""} onChange={(e) => { setClientId(e.target.value ? Number(e.target.value) : null); setTicked([]); }}>
+              <option value="">Choose a client</option>
+              {presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+        )}
+        <AnnualGate sector={sector} />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[100dvh] w-full bg-background text-foreground">
       {!forced && <header className="border-b border-border/30 py-4 px-6 flex items-center gap-3">
@@ -1234,7 +1254,7 @@ export default function Annual() {
             <label className="text-xs uppercase tracking-widest space-y-1 block">Client
               <select className={inputCls} value={clientId ?? ""} disabled={!!forced} onChange={(e) => { setClientId(e.target.value ? Number(e.target.value) : null); setTicked([]); }}>
                 <option value="">{loading ? "Loading clients" : "Choose a client"}</option>
-                {(forced ? presets.filter((p) => forced.pattern.test(p.name) && !/academy/i.test(p.name)) : presets).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {(forced ? presets.filter((p) => forced.pattern.test(p.name) && (!/academy/i.test(p.name) || /academy/i.test(forced.pattern.source))) : presets).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
             <label className="text-xs uppercase tracking-widest space-y-1 block">Name on the posts

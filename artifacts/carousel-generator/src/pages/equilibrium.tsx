@@ -1,3 +1,4 @@
+import { withAboutTab } from "@/lib/with-about-tab";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, Copy, Download, ImagePlus, Loader2, Flower2 } from "lucide-react";
@@ -167,7 +168,7 @@ const pretty = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-G
 const inputCls = "rounded-md border border-border/50 bg-background px-3 py-2 text-sm w-full";
 const THEMES = ["All", "Christmas", "New Year", "Treatment", "Valentine's"];
 
-export default function Equilibrium() {
+function Equilibrium() {
   const store = useStore<Partial<Brand>>("equilibrium-brand", {});
   const brand: Brand = useMemo(() => ({ ...DEFAULT_BRAND, ...store.value }), [store.value]);
   const setBrand = (patch: Partial<Brand>) => store.set({ ...store.value, ...patch });
@@ -317,3 +318,5 @@ export default function Equilibrium() {
     </div>
   );
 }
+
+export default withAboutTab(Equilibrium, /equilibrium/i, "Equilibrium", { annual: true, start: "own" });

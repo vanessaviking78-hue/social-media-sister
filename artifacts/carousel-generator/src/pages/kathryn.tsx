@@ -1102,4 +1102,4 @@ function KathrynPage() {
   );
 }
 
-export default withAboutTab(KathrynPage, /kathryn/i, "Dr Kathryn");
+export default withAboutTab(KathrynPage, /kathryn/i, "Dr Kathryn", { annual: true });

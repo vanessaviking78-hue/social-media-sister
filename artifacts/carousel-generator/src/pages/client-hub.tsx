@@ -12,6 +12,7 @@ import { clientSlug, readTitleStyle, saveTitleStyle } from "@/lib/suite-fonts";
 const lazyTab = (load: () => Promise<{ default: React.ComponentType }>) => lazy(load);
 const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "new", label: "NEW", Comp: lazyTab(() => import("./new-covers")) },
+  { id: "annual", label: "ANNUAL", Comp: lazyTab(() => import("./annual")) },
   { id: "hooks", label: "My first hooks", Comp: lazyTab(() => import("./hooks-tab")) },
   { id: "posts", label: "Make 40 posts", Comp: lazyTab(() => import("./clare").then((m) => ({ default: m.ClareOwn }))) },
   { id: "universal", label: "Universal treatments", Comp: lazyTab(() => import("./universal")) },
@@ -38,6 +39,9 @@ const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
 // Rebecca Webster Hairdressing also gets her own DEC TO FEB tab (38 ready written carousels, 11 Dec to 14 Feb), straight after DECEMBER-NEW.
 const DECFEB_TAB = { id: "decfeb", label: "DEC TO FEB", Comp: lazyTab(() => import("./decfeb-tab")) };
 
+// The tabs a clinic sees by default. Every other tab is still there, tucked behind "Show old tabs", in case one is needed.
+const KEEP_TABS = new Set(["new", "annual", "hooks", "about"]);
+
 // Social Media Sister (Vanessa herself) has three tabs only: Xmas, Feral and Black Friday. No other client gets them.
 const SMS_TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "sixteen", label: "16 posts", Comp: lazyTab(() => import("./sixteen-sms-tab")) },
@@ -45,6 +49,7 @@ const SMS_TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
   { id: "feral", label: "Feral", Comp: lazyTab(() => import("./feral-tab")) },
   { id: "blackfriday", label: "Black Friday", Comp: lazyTab(() => import("./bf-tab")) },
   { id: "performance", label: "Performance", Comp: lazyTab(() => import("./sms-performance-tab")) },
+  { id: "annual", label: "ANNUAL", Comp: lazyTab(() => import("@/components/annual-gate").then((m) => ({ default: () => <m.AnnualGate sector="social" /> }))) },
 ];
 
 // Hammered (the construction business) has one tool only: the Hammered posts page. None of the clinic tabs belong there.
@@ -62,6 +67,7 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }) {
   const [tab, setTab] = useState(/hammered/i.test(label) ? "hammered" : /free(house|hold)/i.test(label) ? "freehouse" : "new");
   const [ids, setIds] = useState<string[] | undefined>(undefined);
+  const [showOld, setShowOld] = useState(false);
   useEffect(() => {
     let live = true;
     fetch(`${BASE}/api/client-treatments`)
@@ -100,7 +106,9 @@ export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }
   const isFreehouse = /free(house|hold)/i.test(label);
   const isRebecca = /rebecca\s*webster/i.test(label);
   const clinicTabs = isRebecca ? TABS.flatMap((t) => (t.id === "decembernew" ? [t, DECFEB_TAB] : [t])) : TABS;
-  const tabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : clinicTabs;
+  const isClinic = !isHammered && !isFreehouse && !isSms;
+  const allTabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : clinicTabs;
+  const tabs = isClinic && !showOld ? allTabs.filter((t) => KEEP_TABS.has(t.id)) : allTabs;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
     <div className="min-h-screen bg-[#161616] text-white">
@@ -110,6 +118,7 @@ export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }
           {tabs.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3 py-1.5 rounded-full text-sm border ${tab === t.id ? "bg-white text-black border-white" : "border-white/20 text-white/80 hover:bg-white/10"}`}>{t.label}</button>
           ))}
+          {isClinic && <button onClick={() => setShowOld((v) => !v)} className="shrink-0 px-3 py-1.5 rounded-full text-sm border border-dashed border-white/20 text-white/50 hover:bg-white/10">{showOld ? "Hide old tabs" : "Show old tabs"}</button>}
           {<ClientScheduleLink pattern={pattern} label={label} />}
         </div>
       </div>

@@ -1866,6 +1866,7 @@ const ClientInfoByPattern = lazy(() => import("./client-extras").then((m) => ({ 
 const lazyTab = (load: () => Promise<{ default: React.ComponentType }>) => lazy(load);
 const CLARE_TABS: { id: string; label: string; Comp: React.ComponentType | null }[] = [
   { id: "new", label: "NEW", Comp: lazyTab(() => import("./new-covers")) },
+  { id: "annual", label: "ANNUAL", Comp: lazyTab(() => import("./annual")) },
   { id: "own", label: "Clare's treatments", Comp: null },
   { id: "universal", label: "Universal treatments", Comp: lazyTab(() => import("./universal")) },
   { id: "fillers", label: "Fillers", Comp: lazyTab(() => import("./client-extras").then((m) => ({ default: m.FillersTab }))) },
@@ -1886,16 +1887,21 @@ const CLARE_TABS: { id: string; label: string; Comp: React.ComponentType | null 
   { id: "halloween", label: "Halloween", Comp: lazyTab(() => import("./halloween-posts")) },
 ];
 
+const CLARE_KEEP = new Set(["new", "annual", "own", "hooks", "about"]); // the rest sit behind "Show old tabs"
+
 export default function ClarePage() {
   const [tab, setTab] = useState("new");
-  const current = CLARE_TABS.find((t) => t.id === tab) ?? CLARE_TABS[0];
+  const [showOld, setShowOld] = useState(false);
+  const shown = showOld ? CLARE_TABS : CLARE_TABS.filter((t) => CLARE_KEEP.has(t.id));
+  const current = shown.find((t) => t.id === tab) ?? shown[0];
   return (
     <div className="min-h-screen bg-[#161616] text-white">
       <div className="sticky top-0 z-30 bg-[#161616]/95 backdrop-blur border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto">
-          {CLARE_TABS.map((t) => (
+          {shown.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)} className={`shrink-0 px-3 py-1.5 rounded-full text-sm border ${tab === t.id ? "bg-white text-black border-white" : "border-white/20 text-white/80 hover:bg-white/10"}`}>{t.label}</button>
           ))}
+          <button onClick={() => setShowOld((v) => !v)} className="shrink-0 px-3 py-1.5 rounded-full text-sm border border-dashed border-white/20 text-white/50 hover:bg-white/10">{showOld ? "Hide old tabs" : "Show old tabs"}</button>
           <ClientScheduleLink pattern={/clare/i} />
         </div>
       </div>

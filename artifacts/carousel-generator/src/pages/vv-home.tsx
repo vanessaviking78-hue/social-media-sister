@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "wouter";
+import { AnnualGate } from "@/components/annual-gate";
 
 const BASE = import.meta.env.BASE_URL;
 const PINK = "#ff1493";
@@ -7,6 +9,7 @@ const PINK = "#ff1493";
 // A full screen photo of Vanessa with VERY VANESSA in white Anton over the top, high end agency look.
 // The space only for now: an empty Tools tab sits underneath, ready for the pages and tools that follow.
 export default function VeryVanessaHome() {
+  const [tab, setTab] = useState<"tools" | "annual">("tools");
   return (
     <div className="min-h-screen bg-white text-black flex flex-col">
       <section className="relative w-full overflow-hidden bg-black" style={{ height: "100vh", minHeight: 560 }}>
@@ -35,9 +38,11 @@ export default function VeryVanessaHome() {
 
       <section className="max-w-5xl w-full mx-auto px-6 md:px-12 py-14 flex-1" style={{ fontFamily: "'Poppins', sans-serif" }}>
         <div className="flex gap-2">
-          <span className="rounded-full px-6 py-2 text-sm font-semibold uppercase text-white" style={{ background: "#000", letterSpacing: "0.18em" }}>Tools</span>
+          <button onClick={() => setTab("tools")} className={`rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black ${tab === "tools" ? "bg-black text-white" : "text-black hover:bg-black hover:text-white transition-colors"}`} style={{ letterSpacing: "0.18em" }}>Tools</button>
+          <button onClick={() => setTab("annual")} className={`rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black ${tab === "annual" ? "bg-black text-white" : "text-black hover:bg-black hover:text-white transition-colors"}`} style={{ letterSpacing: "0.18em" }}>Annual</button>
           <Link href="/vvaudits" className="rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black text-black hover:bg-black hover:text-white transition-colors" style={{ letterSpacing: "0.18em" }}>Audits</Link>
         </div>
+        {tab === "annual" && <div className="text-black"><AnnualGate sector="social" /></div>}
         <p className="mt-6 text-black/55 text-sm">veryvanessamedia.co.uk</p>
       </section>
 

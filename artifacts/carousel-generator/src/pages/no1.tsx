@@ -709,4 +709,4 @@ function No1Page() {
   );
 }
 
-export default withAboutTab(No1Page, /no ?1|no1/i, "NO 1 carousels");
+export default withAboutTab(No1Page, /no ?1|no1/i, "NO 1 carousels", { annual: true });

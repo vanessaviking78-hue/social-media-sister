@@ -1091,4 +1091,4 @@ function CastlePage() {
   );
 }
 
-export default withAboutTab(CastlePage, /castle/i, "Castle Clinic");
+export default withAboutTab(CastlePage, /castle/i, "Castle Clinic", { annual: "dental" });

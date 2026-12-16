@@ -888,4 +888,4 @@ const doneIn = (g: string) => LISA_POST_TYPES.filter((t) => t.group === g && sch
   );
 }
 
-export default withAboutTab(LisaPage, /lisa.*academy|academy.*lisa/i, "Dr Lisa Academy");
+export default withAboutTab(LisaPage, /lisa.*academy|academy.*lisa/i, "Dr Lisa Academy", { annual: "academy" });
