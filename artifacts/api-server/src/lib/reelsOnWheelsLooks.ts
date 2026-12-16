@@ -36,9 +36,9 @@ type Look = {
 
 // word "USER" means the word chosen on the Words step
 export const LOOKS: Look[] = [
-  { name: "Word wall", bg: "#111111", wall: { mode: "grid", colour: "accent", alpha: 0x70, word: "USER" }, inset: { scale: 0.8, cy: 0.5 } },
+  { name: "Word wall", bg: "#111111", wall: { mode: "grid", colour: "accent", alpha: 0x14, word: "USER" }, inset: { scale: 0.8, cy: 0.5 } },
   { name: "Magazine cover", bg: "#F4EEE8", wall: { mode: "big", colour: "#111111", alpha: 0, word: "USER" }, inset: { scale: 0.86, cy: 0.58 } },
-  { name: "Reel wall", bg: "accent", wall: { mode: "grid", colour: "#111111", alpha: 0x80, word: "REEL" }, inset: { scale: 0.74, cy: 0.5 } },
+  { name: "Reel wall", bg: "accent", wall: { mode: "grid", colour: "#111111", alpha: 0x38, word: "REEL" }, inset: { scale: 0.74, cy: 0.5 } },
   { name: "Neon", bg: "#0B0B12", wall: { mode: "big", colour: "accent", alpha: 0, word: "USER" }, inset: { scale: 0.8, cy: 0.58, border: { px: 8, colour: "accent" } } },
   { name: "Butter yellow", bg: "#FFE98A", wall: { mode: "big", colour: "#111111", alpha: 0, word: "HELLO" }, inset: { scale: 0.82, cy: 0.58 } },
   { name: "Polaroid", bg: "#EDE6DC", inset: { scale: 0.76, cy: 0.5, border: { px: 36, colour: "#FFFFFF", bottom: 120 } } },
@@ -46,7 +46,7 @@ export const LOOKS: Look[] = [
   { name: "Spotlight", bg: "#050505", vignette: true },
   { name: "Blur glow", bg: "blur", inset: { scale: 0.78, cy: 0.5 } },
   { name: "Newsflash", bg: "#C4122F", inset: { scale: 0.8, cy: 0.46 }, band: { text: "BREAKING", bg: "#FFFFFF", fg: "#C4122F" } },
-  { name: "Sticker pop", bg: "#FFD6EC", wall: { mode: "grid", colour: "accent", alpha: 0xA0, word: "USER", size: 150 }, inset: { scale: 0.78, cy: 0.5, border: { px: 14, colour: "#FFFFFF" } } },
+  { name: "Sticker pop", bg: "#FFD6EC", wall: { mode: "grid", colour: "accent", alpha: 0x40, word: "USER", size: 150 }, inset: { scale: 0.78, cy: 0.5, border: { px: 14, colour: "#FFFFFF" } } },
 ];
 
 export const FILTER_NAMES = ["None", "Soft skin", "Glow", "Smooth+", "Clean bright", "Warm"];
@@ -99,9 +99,9 @@ const header = (extraStyles: string[]) =>
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
   ];
 
-const WALL_STYLE = "Style: Wall,DejaVu Sans,190,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1";
-const HOOK_STYLE = "Style: Hook,DejaVu Sans,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,9,0,8,90,90,0,1";
-const END_STYLE = "Style: End,DejaVu Sans,96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,6,0,5,90,90,0,1";
+const WALL_STYLE = "Style: Wall,League Spartan,190,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1";
+const HOOK_STYLE = "Style: Hook,League Spartan,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,9,0,8,90,90,0,1";
+const END_STYLE = "Style: End,League Spartan,96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,6,0,5,90,90,0,1";
 
 const safeText = (t: string) => t.replace(/[{}\\]/g, "").replace(/\n/g, " ").trim();
 
@@ -124,11 +124,17 @@ export function buildWallAss(look: Look, wallWord: string, accent: string, total
     const size = w.size ?? 190;
     const pitch = Math.round(size * 1.12);
     const unit = (word.length + 3) * 0.7 * size;
-    const reps = Math.ceil((W + 2 * size) / unit) + 1;
+    const speed = 110; // pixels a second, rows alternate direction
+    const travel = Math.round(Math.min(total, 90) * speed);
+    const reps = Math.ceil((W + travel + 4 * size) / unit) + 1;
     const row = Array.from({ length: reps }, () => word).join("   ");
+    const endMs = Math.round(total * 1000);
     for (let r = 0, y = -20; y < H; r++, y += pitch) {
-      const x = r % 2 ? -Math.round(size * 2.2) : -40;
-      lines.push(`Dialogue: 0,${tm(0)},${tm(total)},Wall,,0,0,0,,${common(x, y, size)}${row}`);
+      const off = r % 2 ? Math.round(size * 2.2) : 40;
+      const x1 = r % 2 ? -(travel + off) : -off;
+      const x2 = r % 2 ? -off : -(travel + off);
+      const tags = common(x1, y, size).replace(/\\pos\([^)]*\)/, `\\move(${x1},${y},${x2},${y},0,${endMs})`);
+      lines.push(`Dialogue: 0,${tm(0)},${tm(total)},Wall,,0,0,0,,${tags}${row}`);
     }
   }
   return lines.join("\n") + "\n";
@@ -233,6 +239,9 @@ export type RenderPlan = {
   hook: string;
   replyWord: string;
   accent: string;
+  cutout?: boolean; // person matte available: the speaker sits in front of the wall
+  matte?: string; // filter label of the matte video, already cut to the same pieces
+  lavfiBase?: number; // input number of the first generated colour source
 };
 
 export function fxAss(f: FxInput): string {
@@ -271,10 +280,10 @@ export function planGraph(p: RenderPlan, segs: Seg[], total: number, src: { w: n
   }
 
   let outW = W;
-  let outH = Math.max(2, Math.round((W * src.h) / src.w / 2) * 2);
+  let outH = H; // always 9:16, whatever the phone filmed
 
   if (!look) {
-    parts.push(`${cur}scale=${W}:${outH}[sc]`);
+    parts.push(`${cur}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},unsharp=5:5:0.45:5:5:0[sc]`);
     cur = "[sc]";
   } else {
     outH = H;
@@ -289,8 +298,16 @@ export function planGraph(p: RenderPlan, segs: Seg[], total: number, src: { w: n
         bw = Math.round((bh * src.w) / src.h / 2) * 2;
       }
     }
-    if (full) parts.push(`${cur}scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}[sc]`);
-    else parts.push(`${cur}scale=${bw}:${bh}[sc]`);
+    const cut = !!(p.cutout && p.matte && look.inset && !look.inset.border && !look.band && look.bg !== "blur");
+    if (cut) {
+      // the speaker fills the frame and the matte lifts her off the background, so the wall sits behind her
+      bw = W;
+      bh = H;
+      parts.push(`${cur}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},unsharp=5:5:0.45:5:5:0,format=yuva420p[sv]`);
+      parts.push(`${p.matte}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=bicubic,crop=${W}:${H},format=gray[mk]`);
+      parts.push(`[sv][mk]alphamerge[sc]`);
+    } else if (full) parts.push(`${cur}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},unsharp=5:5:0.45:5:5:0[sc]`);
+    else parts.push(`${cur}scale=${bw}:${bh}:flags=lanczos,unsharp=5:5:0.45:5:5:0[sc]`);
     cur = "[sc]";
 
     if (p.effects.punch) {
@@ -303,7 +320,7 @@ export function planGraph(p: RenderPlan, segs: Seg[], total: number, src: { w: n
       cur = "[vg]";
     }
     if (!full) {
-      const b = look.inset!.border;
+      const b = cut ? undefined : look.inset!.border;
       if (b) {
         const col = hex(b.colour, accent);
         parts.push(`${cur}pad=${bw + 2 * b.px}:${bh + 2 * b.px + (b.bottom ?? 0)}:${b.px}:${b.px}:color=0x${col}[pd]`);
@@ -314,9 +331,10 @@ export function planGraph(p: RenderPlan, segs: Seg[], total: number, src: { w: n
       } else {
         lavfiInputs.push(`color=c=0x${hex(look.bg, accent)}:s=${W}x${H}:r=30:d=${total.toFixed(2)}`);
         wallAss = buildWallAss(look, p.wallWord, accent, total, !!p.effects.shimmer);
-        parts.push(wallAss ? `[1:v]subtitles='__WALL__'[bg]` : `[1:v]null[bg]`);
+        const li = p.lavfiBase ?? 1;
+        parts.push(wallAss ? `[${li}:v]subtitles='__WALL__':fontsdir='__FONTS__'[bg]` : `[${li}:v]null[bg]`);
       }
-      parts.push(`[bg]${cur}overlay=x=(main_w-overlay_w)/2:y=main_h*${look.inset!.cy}-overlay_h/2:shortest=1[comp]`);
+      parts.push(cut ? `[bg][sc]overlay=0:0:shortest=1:format=auto[comp]` : `[bg]${cur}overlay=x=(main_w-overlay_w)/2:y=main_h*${look.inset!.cy}-overlay_h/2:shortest=1[comp]`);
       cur = "[comp]";
     }
   }

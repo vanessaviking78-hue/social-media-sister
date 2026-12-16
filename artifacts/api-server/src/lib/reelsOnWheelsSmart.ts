@@ -10,6 +10,7 @@ import type { Word } from "./reelsOnWheelsAnalyse";
 
 export type SmartCard =
   | { type: "headline"; at: number; text: string }
+  | { type: "question"; at: number; text: string }
   | { type: "checklist"; title?: string; items: { at: number; text: string }[] };
 
 export type SmartPlan = {
@@ -39,7 +40,7 @@ function fallback(words: Word[]): SmartPlan {
 export async function planSmart(words: Word[]): Promise<SmartPlan> {
   if (words.length < 6) return EMPTY;
   const dur = words[words.length - 1].end;
-  const maxCards = Math.max(1, Math.min(6, Math.floor(dur / 9)));
+  const maxCards = Math.max(2, Math.min(8, Math.floor(dur / 7)));
   const numbered = words.map((w, i) => `${i}:${w.word.trim()}@${w.start.toFixed(1)}`).join(" ");
   try {
     const r = await openai.chat.completions.create({
@@ -54,6 +55,7 @@ export async function planSmart(words: Word[]): Promise<SmartPlan> {
             "Plan the on-screen edit. Reply with JSON only: {\"emphasis\":[word indexes],\"cards\":[...]}. " +
             "emphasis: the single words that carry the meaning (a result, a feeling, a number, the surprising word). About one word in ten, never two next to each other, never filler words. " +
             "cards: graphics shown when the idea is said. Use either {\"type\":\"headline\",\"wordIndex\":n,\"text\":\"2 to 5 words\"} for the one big idea, or " +
+            "{\"type\":\"question\",\"wordIndex\":n,\"text\":\"a question to the viewer, under 9 words\"} for a moment worth asking the viewer something (use the speaker's own question when they ask one), or " +
             "{\"type\":\"checklist\",\"title\":\"2 to 4 words\",\"items\":[{\"wordIndex\":n,\"text\":\"1 to 4 words\"}]} when the speaker lists 2 to 4 things. " +
             `At most ${maxCards} cards in total, spaced well apart, wordIndex must be where the idea is spoken. ` +
             "UK English. No emojis. No dashes. Text in plain words the speaker actually said or a tight version of them.",
@@ -81,6 +83,12 @@ export async function planSmart(words: Word[]): Promise<SmartPlan> {
         const text = clean(c.text, 40);
         if (t === null || !text || t - lastAt < 4) continue;
         cards.push({ type: "headline", at: t, text });
+        lastAt = t;
+      } else if (c?.type === "question") {
+        const t = at(c.wordIndex);
+        const text = clean(c.text, 60);
+        if (t === null || !text || t - lastAt < 4) continue;
+        cards.push({ type: "question", at: t, text });
         lastAt = t;
       } else if (c?.type === "checklist" && Array.isArray(c.items)) {
         const items = c.items
@@ -113,7 +121,10 @@ const assC = (hex: string) => {
   return `&H00${h.slice(4, 6)}${h.slice(2, 4)}${h.slice(0, 2)}`.toUpperCase();
 };
 const safe = (t: string) => t.replace(/[{}\\]/g, "").replace(/\n/g, " ");
-function wrap(text: string, per: number) {
+function wrap(text: string, per0: number) {
+  // even lines, so a single word is never left on its own
+  const n = Math.max(1, Math.ceil(text.length / per0));
+  const per = Math.ceil(text.length / n) + 2;
   const out: string[] = [];
   let line = "";
   for (const w of text.split(" ")) {
@@ -210,6 +221,15 @@ export function smartAss(
       lines.push(
         `Dialogue: 3,${tm(s)},${tm(e)},Head,,0,0,0,,{\\fad(60,140)\\fscx55\\fscy55\\t(0,170,\\fscx106\\fscy106)\\t(170,260,\\fscx100\\fscy100)}${wrap(safe(c.text).toUpperCase(), 14)}`,
       );
+    } else if (c.type === "question") {
+      const s = mapT(c.at);
+      if (s === null) continue;
+      const e = Math.min(total, s + 3.2);
+      cardTimes.push(s);
+      zoomTimes.push(s);
+      const x0 = P(110);
+      lines.push(`Dialogue: 3,${tm(s)},${tm(e)},CardT,,0,0,0,,{\\pos(${x0},${P(300)})\\fad(60,140)\\fscx60\\fscy60\\t(0,160,\\fscx100\\fscy100)}QUESTION FOR YOU`);
+      lines.push(`Dialogue: 3,${tm(s + 0.12)},${tm(e)},Card,,0,0,0,,{\\pos(${x0},${P(400)})\\fad(60,140)\\fscx80\\fscy80\\t(0,200,\\fscx100\\fscy100)}${wrap(safe(c.text), 18)}`);
     } else {
       const items = c.items.map((it) => ({ s: mapT(it.at), text: it.text })).filter((it) => it.s !== null) as { s: number; text: string }[];
       if (items.length < 2) continue;

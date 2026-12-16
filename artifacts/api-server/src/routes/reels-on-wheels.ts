@@ -10,10 +10,11 @@ import { join } from "path";
 import { randomUUID } from "crypto";
 import { writeCaption } from "../lib/reelsOnWheelsCaption";
 import { keepSegments, buildAss, totalLength, type Range } from "../lib/reelsOnWheelsRender";
-import { planGraph, fxAss, loadEmoji, type Effects } from "../lib/reelsOnWheelsLooks";
+import { planGraph, fxAss, loadEmoji, LOOKS, type Effects } from "../lib/reelsOnWheelsLooks";
 import { findCuts, suggestWallWords, suggestHooks, type Word } from "../lib/reelsOnWheelsAnalyse";
 import { planSmart, smartAss, zoomExpr, makeSfx, fontsDir, type SmartPlan } from "../lib/reelsOnWheelsSmart";
 import { existsSync } from "fs";
+import { fileURLToPath } from "url";
 
 const router: IRouter = Router();
 
@@ -197,6 +198,23 @@ router.post("/reels-on-wheels/caption", async (req: Request, res: Response) => {
   }
 });
 
+// Lifts the speaker off the background: a black and white video, white where she is. If the matte
+// tools are not on this machine the render carries on without the cutout.
+async function makeMatte(src: string, out: string): Promise<boolean> {
+  const here = fileURLToPath(new URL(".", import.meta.url));
+  const roots = [here, join(here, ".."), join(here, "../.."), join(process.cwd(), "artifacts/api-server")];
+  const script = roots.map((r) => join(r, "scripts/person_matte.py")).find((f) => existsSync(f));
+  const model = roots.map((r) => join(r, "assets/selfie_segmentation.tflite")).find((f) => existsSync(f));
+  if (!script || !model) return false;
+  try {
+    await run("python3", [script, src, model, out]);
+    return existsSync(out);
+  } catch (err) {
+    logger.warn({ err }, "Reels on Wheels matte unavailable, carrying on without the cutout");
+    return false;
+  }
+}
+
 function run(cmd: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args);
@@ -314,6 +332,11 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     const smartFont = FONTS.includes(body.font) ? body.font : "League Spartan";
     const fontsFolder = fontsDir().split("|").find((d) => existsSync(d)) || "";
 
+    const lookDef = plan.look >= 0 ? LOOKS[plan.look] : null;
+    const wantCut = body.cutout === "1" && !smart && !!lookDef?.inset && !lookDef.inset.border && !lookDef.band && lookDef.bg !== "blur";
+    const mattePath = join(UPLOAD_DIR, `matte-${id}.mp4`);
+    const haveMatte = wantCut ? await makeMatte(src.path, mattePath) : false;
+
     const emoji = fx.emoji?.length ? await loadEmoji(fx.emoji) : [];
 
     const parts: string[] = [];
@@ -327,13 +350,17 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     if (smart) {
       const ew = Math.floor(info.w / 2) * 2;
       const eh = Math.floor(info.h / 2) * 2;
-      smartOut = smartAss(words, segs, smartPlan, 1080, Math.max(2, Math.round((1080 * info.h) / info.w / 2) * 2), accent, smartFont);
+      smartOut = smartAss(words, segs, smartPlan, 1080, 1920, accent, smartFont);
       const z = zoomExpr(smartOut.times.zooms);
       if (z) parts.push(`[cv0]scale=w='trunc(${ew}*${z}/2)*2':h='trunc(${eh}*${z}/2)*2':eval=frame,crop=${ew}:${eh}[cv]`);
       else parts.push(`[cv0]null[cv]`);
     }
 
-    const g = planGraph(plan, segs, total, { w: info.w, h: info.h });
+    if (haveMatte) {
+      segs.forEach((sg, i) => parts.push(`[1:v]trim=start=${sg.start.toFixed(3)}:end=${sg.end.toFixed(3)},setpts=PTS-STARTPTS[m${i}]`));
+      parts.push(`${segs.map((_, i) => `[m${i}]`).join("")}concat=n=${segs.length}:v=1:a=0[mt]`);
+    }
+    const g = planGraph({ ...plan, cutout: haveMatte, matte: haveMatte ? "[mt]" : undefined, lavfiBase: haveMatte ? 2 : 1 }, segs, total, { w: info.w, h: info.h });
     const extraFiles: string[] = [];
     const esc = (f: string) => f.replace(/\\/g, "/").replace(/:/g, "\\:");
     for (const part of g.parts) {
@@ -341,7 +368,7 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
         const wp = join(tmpdir(), `row-${id}-wall.ass`);
         await writeFile(wp, g.wallAss || "");
         extraFiles.push(wp);
-        parts.push(part.replace("__WALL__", esc(wp)));
+        parts.push(part.replace("__WALL__", esc(wp)).replace("__FONTS__", esc(fontsFolder)));
       } else parts.push(part);
     }
 
@@ -357,11 +384,12 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     if (hasFx) {
       await writeFile(fxPath, fxAss({ total, accent, look: g.look, hook: plan.hook, replyWord: plan.replyWord, effects: fx, segs }));
       extraFiles.push(fxPath);
-      parts.push(`${cur}subtitles='${esc(fxPath)}'[fxv]`);
+      parts.push(`${cur}subtitles='${esc(fxPath)}'${fd}[fxv]`);
       cur = "[fxv]";
     }
 
     const args = ["-y", "-i", src.path];
+    if (haveMatte) args.push("-i", mattePath);
     for (const l of g.lavfiInputs) args.push("-f", "lavfi", "-i", l);
     const emojiFiles: string[] = [];
     for (const e of emoji) {
@@ -370,7 +398,7 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
       emojiFiles.push(ep);
       args.push("-loop", "1", "-framerate", "30", "-t", total.toFixed(2), "-i", ep);
     }
-    const base = 1 + g.lavfiInputs.length;
+    const base = 1 + (haveMatte ? 1 : 0) + g.lavfiInputs.length;
     emoji.forEach((_, k) => {
       const x = Math.round(80 + (k * (g.w - 330)) / Math.max(1, emoji.length - 1 || 1));
       const y = `${Math.round(g.h * 0.72)}-abs(sin(t*3.2+${k * 1.3}))*${220 + k * 40}`;
@@ -402,11 +430,11 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
 
     args.push("-filter_complex", parts.join(";"), "-map", "[outv]");
     if (info.hasAudio) args.push("-map", audioLabel, "-c:a", "aac", "-b:a", "160k");
-    args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", fx.grain ? "27" : "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", total.toFixed(2), outPath);
+    args.push("-c:v", "libx264", "-preset", "fast", "-crf", fx.grain ? "23" : "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", total.toFixed(2), outPath);
     try {
       await run("ffmpeg", args);
     } finally {
-      for (const f of [...extraFiles, ...emojiFiles]) await unlink(f).catch(() => {});
+      for (const f of [...extraFiles, ...emojiFiles, mattePath]) await unlink(f).catch(() => {});
     }
 
     jobs.set(id, { status: "done", path: outPath, seconds: Number(total.toFixed(1)), at: Date.now() });

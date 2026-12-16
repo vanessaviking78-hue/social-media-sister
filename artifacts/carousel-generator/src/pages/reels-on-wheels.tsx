@@ -191,6 +191,8 @@ export default function ReelsOnWheels() {
   const [secs, setSecs] = useState(0);
   const [script, setScript] = useState("");
   const [showScript, setShowScript] = useState(false);
+  const [cutout, setCutout] = useState(true);
+  const [cardKinds, setCardKinds] = useState<Record<string, boolean>>({ headline: true, checklist: true, question: true });
   const [pSpeed, setPSpeed] = useState(40); // pixels per second
   const [pSize, setPSize] = useState(26);
   const [pMirror, setPMirror] = useState(false);
@@ -243,7 +245,7 @@ export default function ReelsOnWheels() {
     setScreen("film");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 1080 }, height: { ideal: 1920 } },
+        video: { facingMode: "user", width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } },
         audio: true,
       });
       streamRef.current = stream;
@@ -382,9 +384,11 @@ export default function ReelsOnWheels() {
       fd.append("hook", hook);
       fd.append("replyWord", replyWord);
       fd.append("effects", JSON.stringify({ ...effects, emoji }));
+      if (cutout) fd.append("cutout", "1");
       if (smartMode) {
         fd.append("smart", "1");
-        fd.append("smartPlan", JSON.stringify(analysis.smart || { emphasis: [], cards: [] }));
+        const sp = analysis.smart || { emphasis: [], cards: [] };
+        fd.append("smartPlan", JSON.stringify({ ...sp, cards: sp.cards.filter((c: any) => cardKinds[c.type]) }));
       }
       const r = await fetch(`${API}/render`, { method: "POST", headers: authHeaders(), body: fd });
       const first = await readJson(r);
@@ -599,6 +603,12 @@ export default function ReelsOnWheels() {
               </div>
             ))}
           </div>
+          <div className="lbl">ON SCREEN GRAPHICS</div>
+          <div className="chips">
+            {chip("Headline", !!cardKinds.headline, () => setCardKinds({ ...cardKinds, headline: !cardKinds.headline }))}
+            {chip("Tick list", !!cardKinds.checklist, () => setCardKinds({ ...cardKinds, checklist: !cardKinds.checklist }))}
+            {chip("Question box", !!cardKinds.question, () => setCardKinds({ ...cardKinds, question: !cardKinds.question }))}
+          </div>
           <button className="big pink" onClick={() => makeIt(true)}>Smart edit it for me</button>
           <div className="mute" style={{ fontSize: 12, textAlign: "center" }}>
             Key words in colour, headline cards and tick lists when you say them, zoom ins and sound effects.
@@ -634,6 +644,9 @@ export default function ReelsOnWheels() {
               );
             })}
           </div>
+          <div className="lbl">BACKGROUND</div>
+          <div className="chips">{chip("Cut me out of the background", cutout, () => setCutout(!cutout))}</div>
+          <div className="mute">Puts you in front of the word wall. It works on the wall, colour and magazine looks, and leaves framed looks as they are.</div>
           <div className="lbl">COLOUR</div>
           <div className="chips">{ACCENTS.map((a) => chip(a.label, a.hex === accent, () => setAccent(a.hex)))}</div>
           <div className="lbl">FILTER</div>

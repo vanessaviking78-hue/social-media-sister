@@ -1,8 +1,11 @@
 [phases.setup]
-aptPkgs = ["...", "ffmpeg"]
+aptPkgs = ["...", "ffmpeg", "python3", "python3-pip", "libgl1", "libglib2.0-0"]
 
 [phases.install]
-cmds = ["unset NODE_ENV && pnpm install --no-frozen-lockfile"]
+cmds = [
+  "unset NODE_ENV && pnpm install --no-frozen-lockfile",
+  "(pip3 install --break-system-packages --no-cache-dir ai-edge-litert numpy opencv-python-headless || pip3 install --no-cache-dir ai-edge-litert numpy opencv-python-headless || true)"
+]
 
 [phases.build]
 cmds = ["pnpm --filter @workspace/api-server run build"]
