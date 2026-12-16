@@ -1,3 +1,4 @@
+import { VvHooksBody } from "@/pages/vv-hooks";
 import type { Sector } from "@/lib/annual-content/sector";
 
 // The ANNUAL tab for a business that is not an aesthetics clinic. The year of posts is aesthetics, so nothing from it appears here until that sector's own year has been written.
@@ -21,6 +22,15 @@ const WORDS: Record<Exclude<Sector, "aesthetics">, { title: string; body: string
 };
 
 export function AnnualGate({ sector }: { sector: Exclude<Sector, "aesthetics"> }) {
+  if (sector === "social") {
+    return (
+      <div className="max-w-4xl mx-auto px-6 py-10">
+        <div className="text-xs uppercase tracking-widest opacity-50">Annual</div>
+        <h2 className="text-2xl font-semibold mt-1 mb-4">The social media year of hooks</h2>
+        <VvHooksBody />
+      </div>
+    );
+  }
   const w = WORDS[sector];
   return (
     <div className="max-w-2xl mx-auto px-6 py-16 text-center space-y-3">
