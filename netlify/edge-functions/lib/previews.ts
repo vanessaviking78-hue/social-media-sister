@@ -1,6 +1,14 @@
 // Made by scripts/make-link-previews.py. Titles and descriptions for the link previews of every client facing link.
 export const PREVIEWS: { id: string; paths: string[]; title: string; desc: string; img?: string }[] = [
  {
+  "id": "reel",
+  "paths": [
+   "/reel/*"
+  ],
+  "title": "Plan your next reel",
+  "desc": "Pick your goal and get a hook, a script for the teleprompter, a caption and hashtags."
+ },
+ {
   "id": "know-me",
   "paths": [
    "/know-me",

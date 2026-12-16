@@ -146,6 +146,8 @@ import ClientTreatments from "@/pages/client-treatments";
 import EditorialPosts from "@/pages/editorial-posts";
 import ContentPreview from "@/pages/content-preview";
 import ClientBankView from "@/pages/client-bank-view";
+import ReelPlanner from "@/pages/reel-planner";
+import ReelReview from "@/pages/reel-review";
 import PreviewIndex from "@/pages/preview-index";
 import Settings from "@/pages/settings";
 import CanvaOAuthResult from "@/pages/canva-oauth-result";
@@ -454,6 +456,7 @@ function ProtectedRouter() {
       <Route path="/reels-challenge-admin" component={ReelsChallengeAdmin} />
       <Route path="/bonus-content" component={BonusContent} />
 <Route path="/client-bank" component={ClientBank} />
+      <Route path="/reel-review" component={ReelReview} />
       <Route path="/annual" component={Annual} />
       <Route path="/equilibrium" component={Equilibrium} />
       <Route component={NotFound} />
@@ -524,6 +527,7 @@ function AppContent() {
   const [isTrialBundle] = useRoute("/trialbundle");
   const [isContentPreview, contentPreviewParams] = useRoute("/preview/:clientSlug");
   const [isClientBankView, clientBankViewParams] = useRoute("/bank/:clientSlug");
+  const [isReelPlanner, reelPlannerParams] = useRoute("/reel/:clientSlug");
   const [isSamplePublic, samplePublicParams] = useRoute("/sample/:slug");
   const [isSampleRequest] = useRoute("/getmysample");
   const [isPackPublic, packPublicParams] = useRoute("/pack/:slug");
@@ -807,6 +811,9 @@ function AppContent() {
   }
   if (isClientBankView && clientBankViewParams?.clientSlug) {
     return <ClientBankView clientSlug={clientBankViewParams.clientSlug} />;
+  }
+  if (isReelPlanner && reelPlannerParams?.clientSlug) {
+    return <ReelPlanner clientSlug={reelPlannerParams.clientSlug} />;
   }
   if (isNo1Client) {
     return <PackPublic slug="no1-body-sculpting-posts" />;

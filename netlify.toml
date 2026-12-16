@@ -321,6 +321,10 @@
   function = "link-og"
 
 [[edge_functions]]
+  path = "/reel/*"
+  function = "link-og"
+
+[[edge_functions]]
   path = "/bank/*"
   function = "link-og"
 

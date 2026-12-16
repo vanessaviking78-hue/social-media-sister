@@ -51,6 +51,7 @@ L = [
  ("bank", ["/bank/*"], ["YOUR CONTENT"], "BANK", "EVERYTHING I HAVE MADE FOR YOU", "Your content bank", "Everything I have made for your clinic."),
  ("preview", ["/preview/*"], ["YOUR CONTENT"], "PREVIEW", "HAVE A LOOK AT WHAT IS COMING", "Your content preview", "Have a look at what is coming for your clinic."),
  ("showcase", ["/showcase/*"], ["YOUR"], "SHOWCASE", "TAP TO WATCH", "Your showcase", "Tap to watch."),
+ ("reel", ["/reel/*"], ["PLAN YOUR"], "NEXT REEL", "PICK YOUR GOAL AND I WILL WRITE IT FOR YOU", "Plan your next reel", "Pick your goal and get a hook, a script for the teleprompter, a caption and hashtags."),
  ("no1", ["/no1bodypostsready", "/no1feed"], ["YOUR POSTS"], "ARE READY", "NO 1 BODY SCULPTING", "Your posts are ready", "Tap to see and download your posts."),
 ]
 
