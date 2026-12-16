@@ -200,18 +200,21 @@ router.post("/reels-on-wheels/caption", async (req: Request, res: Response) => {
 
 // Lifts the speaker off the background: a black and white video, white where she is. If the matte
 // tools are not on this machine the render carries on without the cutout.
-async function makeMatte(src: string, out: string): Promise<boolean> {
+async function makeMatte(src: string, out: string): Promise<{ ok: boolean; why?: string }> {
   const here = fileURLToPath(new URL(".", import.meta.url));
   const roots = [here, join(here, ".."), join(here, "../.."), join(process.cwd(), "artifacts/api-server")];
   const script = roots.map((r) => join(r, "scripts/person_matte.py")).find((f) => existsSync(f));
   const model = roots.map((r) => join(r, "assets/selfie_segmentation.tflite")).find((f) => existsSync(f));
-  if (!script || !model) return false;
+  if (!script || !model) {
+    logger.warn({ roots, haveScript: !!script, haveModel: !!model, cwd: process.cwd() }, "Reels on Wheels matte files not found");
+    return { ok: false, why: `cut-out files missing on the server (${!script ? "script" : "model"})` };
+  }
   try {
     await run("python3", [script, src, model, out]);
-    return existsSync(out);
-  } catch (err) {
-    logger.warn({ err }, "Reels on Wheels matte unavailable, carrying on without the cutout");
-    return false;
+    return existsSync(out) ? { ok: true } : { ok: false, why: "the cut-out video was not made" };
+  } catch (err: any) {
+    logger.warn({ err }, "Reels on Wheels matte failed, carrying on without the cutout");
+    return { ok: false, why: String(err?.message || err).slice(-160) };
   }
 }
 
@@ -244,7 +247,7 @@ async function probe(path: string) {
 
 // Renders take a while, and Cloudflare gives up on a request after about 100 seconds. So the render
 // runs in the background: the request returns a job id at once and the page checks on it.
-type Job = { status: "working" | "done" | "error"; error?: string; path?: string; seconds?: number; at: number };
+type Job = { status: "working" | "done" | "error"; error?: string; path?: string; seconds?: number; cutNote?: string; at: number };
 const jobs = new Map<string, Job>();
 
 router.get("/reels-on-wheels/render/:id/status", (req: Request, res: Response) => {
@@ -253,7 +256,7 @@ router.get("/reels-on-wheels/render/:id/status", (req: Request, res: Response) =
     res.status(404).json({ error: "I lost track of that reel. Please make it again." });
     return;
   }
-  res.json({ status: j.status, error: j.error, seconds: j.seconds });
+  res.json({ status: j.status, error: j.error, seconds: j.seconds, cutNote: j.cutNote });
 });
 
 router.get("/reels-on-wheels/render/:id/file", async (req: Request, res: Response) => {
@@ -335,7 +338,13 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     const lookDef = plan.look >= 0 ? LOOKS[plan.look] : null;
     const wantCut = body.cutout === "1" && !smart && !!lookDef?.inset && !lookDef.inset.border && !lookDef.band && lookDef.bg !== "blur";
     const mattePath = join(UPLOAD_DIR, `matte-${id}.mp4`);
-    const haveMatte = wantCut ? await makeMatte(src.path, mattePath) : false;
+    const matteRes = wantCut ? await makeMatte(src.path, mattePath) : { ok: false, why: undefined as string | undefined };
+    const haveMatte = matteRes.ok;
+    let cutNote: string | undefined;
+    if (body.cutout === "1" && !haveMatte) {
+      cutNote = wantCut ? `I could not cut you out: ${matteRes.why || "unknown reason"}.` : "This look cannot cut you out. Try Word wall, Magazine cover, Reel wall, Butter yellow or Colour block.";
+      logger.warn({ wantCut, why: matteRes.why, look: lookDef?.name, smart }, "Reels on Wheels cutout skipped");
+    }
 
     const emoji = fx.emoji?.length ? await loadEmoji(fx.emoji) : [];
 
@@ -438,7 +447,7 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
       for (const f of [...extraFiles, ...emojiFiles, mattePath]) await unlink(f).catch(() => {});
     }
 
-    jobs.set(id, { status: "done", path: outPath, seconds: Number(total.toFixed(1)), at: Date.now() });
+    jobs.set(id, { status: "done", path: outPath, seconds: Number(total.toFixed(1)), cutNote, at: Date.now() });
     ok = true;
   } catch (err: any) {
     logger.error({ err }, "Reels on Wheels render failed");

@@ -173,6 +173,7 @@ export default function ReelsOnWheels() {
   const [emoji, setEmoji] = useState<string[]>([]);
 
   const [resultUrl, setResultUrl] = useState("");
+  const [cutNote, setCutNote] = useState("");
 
   const [brand, setBrand] = useState<"clinic" | "sms">("sms");
   const [area, setArea] = useState("");
@@ -406,7 +407,7 @@ export default function ReelsOnWheels() {
         const sj = await readJson(st);
         if (!st.ok) throw new Error(sj.error || "Could not make the reel");
         if (sj.status === "error") throw new Error(sj.error || "Could not make the reel");
-        if (sj.status === "done") break;
+        if (sj.status === "done") { setCutNote(sj.cutNote || ""); break; }
         setWorking(`Making your reel. ${Math.round(waited)} seconds so far`);
         if (waited > 1200) throw new Error("That is taking too long. Try a shorter video.");
       }
@@ -726,6 +727,7 @@ export default function ReelsOnWheels() {
             <h1>Your reel is ready</h1>
           </div>
           <video src={resultUrl} controls playsInline />
+          {cutNote ? <p style={{ background: "#FFE98A", color: "#111", padding: "10px 12px", borderRadius: 8, fontSize: "0.9rem", margin: "10px 0" }}>{cutNote}</p> : null}
           <a className="big pink" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} href={resultUrl} download="reel.mp4">Save to your phone</a>
           <button className="big line" onClick={share}>Share</button>
 
