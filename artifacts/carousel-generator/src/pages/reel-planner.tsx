@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Send, CheckCircle2, Play, Pause, RotateCcw, X, FlipHorizontal, Users, MessageCircle, Bookmark, Send as SendIcon, Sparkles } from "lucide-react";
+import { Loader2, Send, CheckCircle2, Play, Pause, RotateCcw, X, FlipHorizontal, Users, MessageCircle, Bookmark, Send as SendIcon, Sparkles, Video, SwitchCamera, Download, Share2, Wand2 } from "lucide-react";
+import { useLocation } from "wouter";
 import { toast } from "sonner";
 
 const BASE = import.meta.env.BASE_URL || "/";
@@ -104,6 +105,208 @@ function Teleprompter({ plan, lengthSecs, onClose }: { plan: Plan; lengthSecs: n
   );
 }
 
+
+// ---------- Camera with the teleprompter on screen ----------
+function CameraStudio({ plan, lengthSecs, accent, onClose }: { plan: Plan; lengthSecs: number; accent: string; onClose: () => void }) {
+  const [, navigate] = useLocation();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [facing, setFacing] = useState<"user" | "environment">("user");
+  const [camError, setCamError] = useState("");
+  const [countdown, setCountdown] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const [take, setTake] = useState<File | null>(null);
+  const [takeUrl, setTakeUrl] = useState("");
+  const [teleOn, setTeleOn] = useState(true);
+  const [size, setSize] = useState(30);
+  const [pace, setPace] = useState(1);
+  const [mirrorText, setMirrorText] = useState(false);
+
+  const script = useMemo(() => plan.beats.map((b) => b.say).join("\n\n"), [plan]);
+
+  const stopStream = () => { streamRef.current?.getTracks().forEach((t) => t.stop()); streamRef.current = null; };
+
+  const openCamera = async (f: "user" | "environment") => {
+    setCamError("");
+    stopStream();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: f, width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } },
+        audio: true,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play().catch(() => {}); }
+    } catch {
+      setCamError("I could not open the camera. Tap the camera icon in the address bar and choose Allow for the camera and microphone, then try again.");
+    }
+  };
+
+  useEffect(() => { if (!take) openCamera(facing); return stopStream; /* eslint-disable-next-line */ }, [facing, take]);
+  useEffect(() => () => { if (takeUrl) URL.revokeObjectURL(takeUrl); }, [takeUrl]);
+
+  // the script scrolls over the length of the reel while recording; tap it to pause
+  useEffect(() => {
+    if (!recording || paused) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (t: number) => {
+      const el = boxRef.current;
+      const dt = (t - last) / 1000;
+      last = t;
+      if (el) {
+        const total = el.scrollHeight - el.clientHeight;
+        el.scrollTop = Math.min(total, el.scrollTop + (total / (lengthSecs / pace)) * dt);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [recording, paused, lengthSecs, pace]);
+
+  useEffect(() => {
+    if (!recording) return;
+    const t = setInterval(() => setSecs((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [recording]);
+
+  const begin = () => {
+    if (!streamRef.current) return;
+    if (boxRef.current) boxRef.current.scrollTop = 0;
+    setCountdown(3);
+    let n = 3;
+    const t = setInterval(() => {
+      n -= 1;
+      if (n > 0) { setCountdown(n); return; }
+      clearInterval(t);
+      setCountdown(0);
+      chunksRef.current = [];
+      const types = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+      const mimeType = types.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m));
+      const rec = new MediaRecorder(streamRef.current!, mimeType ? { mimeType } : undefined);
+      rec.ondataavailable = (e) => e.data.size && chunksRef.current.push(e.data);
+      rec.onstop = () => {
+        const type = rec.mimeType || "video/mp4";
+        const f = new File([new Blob(chunksRef.current, { type })], `reel.${type.includes("mp4") ? "mp4" : "webm"}`, { type });
+        setTake(f);
+        setTakeUrl(URL.createObjectURL(f));
+      };
+      rec.start(500);
+      recRef.current = rec;
+      setSecs(0);
+      setPaused(false);
+      setRecording(true);
+    }, 1000);
+  };
+  const stop = () => { recRef.current?.stop(); setRecording(false); stopStream(); };
+  const again = () => { if (takeUrl) URL.revokeObjectURL(takeUrl); setTake(null); setTakeUrl(""); setSecs(0); };
+
+  const share = async () => {
+    if (!take) return;
+    try {
+      if ((navigator as any).canShare?.({ files: [take] })) await (navigator as any).share({ files: [take], title: "My reel" });
+      else toast.message("Sharing is not available here. Use Save instead.");
+    } catch { /* cancelled */ }
+  };
+  const edit = () => {
+    if (!take) return;
+    (window as any).__rowIncoming = { file: take, script };
+    navigate("/reels-on-wheels");
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black text-white flex flex-col">
+      <div className="flex items-center justify-between px-4 py-3 text-sm">
+        <button onClick={() => { stopStream(); onClose(); }} aria-label="Close camera" className="p-1"><X className="w-6 h-6" /></button>
+        <span className="font-bold tabular-nums">{recording ? <span style={{ color: accent }}>REC </span> : null}{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
+        {!take ? (
+          <button
+            onClick={() => setTeleOn((v) => !v)}
+            className="rounded-full px-4 py-1.5 font-bold border-2"
+            style={{ borderColor: teleOn ? accent : "#ffffff55", background: teleOn ? accent : "transparent" }}
+          >
+            Teleprompter {teleOn ? "on" : "off"}
+          </button>
+        ) : <span className="w-6" />}
+      </div>
+
+      <div className="relative flex-1 min-h-0 mx-auto w-full" style={{ maxWidth: 520 }}>
+        {!take ? (
+          <>
+            <video ref={videoRef} muted playsInline className="absolute inset-0 w-full h-full object-cover" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} />
+            {teleOn && (
+              <div
+                ref={boxRef}
+                onClick={() => recording && setPaused((p) => !p)}
+                className="absolute left-3 right-3 top-3 overflow-hidden rounded-2xl text-center font-bold leading-snug"
+                style={{
+                  height: "52%",
+                  background: "rgba(0,0,0,.55)",
+                  padding: "40px 16px 60px",
+                  fontSize: size,
+                  transform: mirrorText ? "scaleX(-1)" : undefined,
+                  WebkitMaskImage: "linear-gradient(transparent,#000 14%,#000 82%,transparent)",
+                  maskImage: "linear-gradient(transparent,#000 14%,#000 82%,transparent)",
+                }}
+              >
+                {plan.beats.map((b, i) => (
+                  <p key={i} className="mb-6" style={{ color: i === 0 ? accent : "#fff" }}>{b.say}</p>
+                ))}
+                <div style={{ height: "40vh" }} />
+              </div>
+            )}
+            {teleOn && recording && (
+              <div className="absolute left-0 right-0 text-center text-xs text-white/80" style={{ top: "calc(52% + 18px)" }}>{paused ? "Paused. Tap the words to carry on." : "Tap the words to pause."}</div>
+            )}
+            {countdown > 0 && <div className="absolute inset-0 flex items-center justify-center text-8xl font-black" style={{ color: accent, textShadow: "0 2px 12px #000" }}>{countdown}</div>}
+            {camError && <div className="absolute inset-x-4 top-1/3 rounded-2xl bg-white text-black p-4 text-sm">{camError}</div>}
+          </>
+        ) : (
+          <video src={takeUrl} controls playsInline className="absolute inset-0 w-full h-full object-contain bg-black" />
+        )}
+      </div>
+
+      {!take ? (
+        <div className="px-4 pt-3 pb-5 space-y-3">
+          {teleOn && !recording && (
+            <div className="flex flex-wrap items-center justify-center gap-4 text-sm">
+              <label className="flex items-center gap-2">Text <input type="range" min={20} max={48} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>
+              <label className="flex items-center gap-2">Pace <input type="range" min={0.6} max={1.6} step={0.1} value={pace} onChange={(e) => setPace(Number(e.target.value))} /></label>
+              <button onClick={() => setMirrorText((m) => !m)} className={`rounded-full border px-3 py-1 ${mirrorText ? "border-pink-400 text-pink-300" : "border-white/30"}`}>Mirror words</button>
+            </div>
+          )}
+          <div className="flex items-center justify-center gap-8">
+            <button onClick={() => !recording && setFacing((f) => (f === "user" ? "environment" : "user"))} disabled={recording} aria-label="Flip camera" className="p-3 rounded-full border border-white/30 disabled:opacity-30"><SwitchCamera className="w-6 h-6" /></button>
+            <button
+              onClick={recording ? stop : begin}
+              disabled={countdown > 0 || !!camError}
+              aria-label={recording ? "Stop" : "Record"}
+              className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center disabled:opacity-40"
+            >
+              <span style={{ display: "block", background: accent, width: recording ? 28 : 56, height: recording ? 28 : 56, borderRadius: recording ? 6 : 28 }} />
+            </button>
+            <span className="w-12" />
+          </div>
+        </div>
+      ) : (
+        <div className="px-4 pt-3 pb-5 space-y-2 mx-auto w-full" style={{ maxWidth: 520 }}>
+          <button onClick={edit} className="w-full rounded-full py-3 font-black flex items-center justify-center gap-2" style={{ background: accent }}><Wand2 className="w-5 h-5" /> Make it look amazing</button>
+          <div className="grid grid-cols-3 gap-2 text-sm font-bold">
+            <a href={takeUrl} download={take.name} className="rounded-full border-2 border-white/40 py-2.5 flex items-center justify-center gap-1"><Download className="w-4 h-4" /> Save</a>
+            <button onClick={share} className="rounded-full border-2 border-white/40 py-2.5 flex items-center justify-center gap-1"><Share2 className="w-4 h-4" /> Share</button>
+            <button onClick={again} className="rounded-full border-2 border-white/40 py-2.5 flex items-center justify-center gap-1"><RotateCcw className="w-4 h-4" /> Again</button>
+          </div>
+          <p className="text-center text-xs text-white/60">Make it look amazing adds cuts, looks, captions and sparkle in Reels on Wheels.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---------- The page ----------
 export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
   const [client, setClient] = useState<ClientInfo | null>(null);
@@ -119,6 +322,7 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [prompter, setPrompter] = useState(false);
+  const [camera, setCamera] = useState(false);
 
   useEffect(() => {
     fetch(`${BASE}api/reel-planner/client/${clientSlug}`)
@@ -202,7 +406,8 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
             <h2 className="text-2xl font-black mb-2">Sent to Vanessa</h2>
             <p className="text-black/70 mb-5">I will give it a tweak and get it sorted for you. Film it now while it is fresh, the teleprompter is still here if you need it.</p>
             <div className="flex flex-wrap gap-3 justify-center">
-              <button onClick={() => setPrompter(true)} className="rounded-full px-5 py-2 font-bold text-white" style={{ background: accent }}>Open teleprompter</button>
+              <button onClick={() => setCamera(true)} className="rounded-full px-5 py-2 font-bold text-white" style={{ background: accent }}>Film it now</button>
+              <button onClick={() => setPrompter(true)} className="rounded-full px-5 py-2 font-bold border-2 border-black">Teleprompter only</button>
               <button onClick={() => { setPlan(null); setSent(false); setPurpose(""); setTopic(""); setNote(""); }} className="rounded-full px-5 py-2 font-bold border-2 border-black">Plan another</button>
             </div>
           </div>
@@ -306,8 +511,11 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
                   </div>
                 ))}
               </div>
-              <button onClick={() => setPrompter(true)} className="mt-3 w-full rounded-full py-3 font-black border-2 border-black flex items-center justify-center gap-2">
-                <Play className="w-4 h-4" /> Open teleprompter
+              <button onClick={() => setCamera(true)} className="mt-3 w-full rounded-full py-3 font-black text-white flex items-center justify-center gap-2" style={{ background: accent }}>
+                <Video className="w-5 h-5" /> Film it now with the teleprompter
+              </button>
+              <button onClick={() => setPrompter(true)} className="mt-2 w-full rounded-full py-3 font-black border-2 border-black flex items-center justify-center gap-2">
+                <Play className="w-4 h-4" /> Teleprompter only
               </button>
             </div>
 
@@ -342,6 +550,7 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
         )}
       </main>
       <footer className="text-center text-xs text-black/50 py-6 border-t border-black/10">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
+      {camera && plan && <CameraStudio plan={plan} lengthSecs={lengthSecs} accent={accent} onClose={() => setCamera(false)} />}
       {prompter && plan && <Teleprompter plan={plan} lengthSecs={lengthSecs} onClose={() => setPrompter(false)} />}
     </div>
   );

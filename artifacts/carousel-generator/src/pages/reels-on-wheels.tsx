@@ -240,6 +240,19 @@ export default function ReelsOnWheels() {
   }, []);
   useEffect(() => stopCamera, [stopCamera]);
 
+  // A take filmed in the Reel Planner arrives here with its script, ready to edit.
+  const incomingDone = useRef(false);
+  useEffect(() => {
+    if (incomingDone.current) return;
+    const inc = (window as any).__rowIncoming as { file: File; script?: string } | undefined;
+    if (!inc?.file) return;
+    incomingDone.current = true;
+    (window as any).__rowIncoming = undefined;
+    if (inc.script) { setScript(inc.script); setShowScript(true); }
+    analyse(inc.file);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function openCamera() {
     setCamError("");
     setTake(null);
