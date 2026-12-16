@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { AnnualGate } from "@/components/annual-gate";
 import { usePresets } from "@/lib/use-presets";
@@ -10,6 +10,10 @@ const PINK = "#ff1493";
 // A full screen photo of Vanessa with VERY VANESSA in white Anton over the top, high end agency look.
 // The space only for now: an empty Tools tab sits underneath, ready for the pages and tools that follow.
 export default function VeryVanessaHome() {
+  useEffect(() => {
+    document.documentElement.classList.add("cs-hub");
+    return () => document.documentElement.classList.remove("cs-hub");
+  }, []);
   const [tab, setTab] = useState<"tools" | "annual">("tools");
   // The Very Vanessa Media Group client page and scheduler come from the preset of that name (same as Hammered's home).
   const { presets, loading } = usePresets();

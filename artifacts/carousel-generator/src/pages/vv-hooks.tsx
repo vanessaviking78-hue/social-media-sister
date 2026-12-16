@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { ArrowLeft, Check, Copy } from "lucide-react";
@@ -57,6 +57,10 @@ export function VvHooksBody() {
 }
 
 export default function VvHooksPage() {
+  useEffect(() => {
+    document.documentElement.classList.add("cs-hub");
+    return () => document.documentElement.classList.remove("cs-hub");
+  }, []);
   return (
     <div className="min-h-screen bg-white text-black flex flex-col" style={{ fontFamily: "'Poppins', sans-serif" }}>
       <div className="max-w-4xl w-full mx-auto px-6 py-10 flex-1">
