@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { usePresets } from "@/lib/use-presets";
 import { NotesWorkspace } from "@/pages/notes";
 import { WhatsAppChatBox } from "@/components/whatsapp-chat-box";
+import { AnnualGate } from "@/components/annual-gate";
 import { useEffect, useState } from "react";
 import { Users, Image as ImageIcon, User, Grid, BookOpen, Film, Play, Palette, MessageSquareText, Library, CalendarDays, BarChart3, ShieldCheck, ImagePlus, Sparkles, Bot, Wand2, MessageSquare, ScrollText, Package, Inbox, UploadCloud, Layers, CalendarRange, TableProperties, Eye, Send, FileText, CalendarClock, Twitter, TrendingUp, Newspaper, Camera, Sun, ListChecks, AlertTriangle, Target, Activity, Gift, Smartphone, PenSquare, Megaphone, BookImage, Video, Clapperboard, Captions, Trophy, Rows3, RotateCw, Search, ClipboardCheck, Grid3x3, Mail, Star, Heart, CalendarCheck, PackageOpen, BatteryCharging } from "lucide-react";
 import { Flower2, Crown, Gem, LogOut, TreePine, Scissors, LayoutTemplate, Flame, Ghost, Syringe } from "lucide-react";
@@ -1456,7 +1457,7 @@ const [creditLow, setCreditLow] = useState(false);
 const [, navigate] = useLocation();
 const [query, setQuery] = useState("");
 const [showTucked, setShowTucked] = useState(false);
-const [activeGroup, setActiveGroup] = useState<"notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">("notes");
+const [activeGroup, setActiveGroup] = useState<"annual" | "notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">(vv ? "annual" : "notes");
 useEffect(() => {
 const pw = localStorage.getItem("cybersuite-pw") || "";
 if (!pw) return;
@@ -1638,6 +1639,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 {/* Group tabs */}
 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
 {[
+{ key: "annual", label: "Annual", icon: CalendarRange },
 { key: "notes", label: "Notes", icon: FileText },
 { key: "studio", label: "Studio", icon: Wand2, href: "/studio" },
 { key: "today", label: "Today & Clients" },
@@ -1649,7 +1651,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 { key: "xmasshoot", label: "Xmas Shoot", icon: TreePine },
 { key: "decbundle", label: "December Bundle", icon: Gift },
 { key: "photoshop", label: "Photo Shop", icon: Camera, href: "/photoshop" },
-].filter((tab) => !(vv && VV_HIDDEN_TABS.includes(tab.key))).map((tab) => {
+].filter((tab) => !(vv && VV_HIDDEN_TABS.includes(tab.key)) && !(!vv && tab.key === "annual")).map((tab) => {
 const on = activeGroup === tab.key;
 return (
 <button
@@ -1668,10 +1670,11 @@ style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), co
 })}
 </div>
 
+{activeGroup === "annual" && <div className="text-black"><AnnualGate sector="social" /></div>}
 {activeGroup === "notes" && <NotesWorkspace />}
 
 {/* Search */}
-{activeGroup !== "notes" && <input
+{activeGroup !== "notes" && activeGroup !== "annual" && <input
   value={query}
   onChange={(e) => setQuery(e.target.value)}
   placeholder="Search every tool..."
@@ -1680,7 +1683,7 @@ style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), co
 />}
 
 {/* Filtered grid */}
-{activeGroup !== "notes" && (() => {
+{activeGroup !== "notes" && activeGroup !== "annual" && (() => {
   const q = query.trim().toLowerCase();
   const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/reel-review" ? reelPlanCount : tool.href === "/client-chat" ? chatCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
   if (q) {
