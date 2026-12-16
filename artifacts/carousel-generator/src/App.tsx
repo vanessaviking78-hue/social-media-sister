@@ -140,6 +140,7 @@ import TailoredHome from "@/pages/trp-home";
 import VeryVanessaHome from "@/pages/vv-home";
 import VvAuditRequest from "@/pages/vv-audit-request";
 import VvAuditsPage from "@/pages/vv-audits";
+import VvHooksPage from "@/pages/vv-hooks";
 import TrpForm from "@/pages/trp-form";
 import LtbhPerson from "@/pages/ltbh-person";
 import ClientTreatments from "@/pages/client-treatments";
@@ -299,6 +300,7 @@ function ProtectedRouter() {
       <Route path="/hub" component={Hub} />
       <Route path="/crmpage" component={CrmPage} />
       <Route path="/vvaudits" component={VvAuditsPage} />
+      <Route path="/vvhooks" component={VvHooksPage} />
       <Route path="/suitscrm" component={SuitsCrmPage} />
       <Route path="/blackfriday26/stats" component={BlackFriday26Stats} />
       <Route path="/smskirsty/stats" component={SmsKirstyStats} />

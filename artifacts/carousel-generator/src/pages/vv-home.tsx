@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { AnnualGate } from "@/components/annual-gate";
+import { usePresets } from "@/lib/use-presets";
 
 const BASE = import.meta.env.BASE_URL;
 const PINK = "#ff1493";
@@ -10,6 +11,10 @@ const PINK = "#ff1493";
 // The space only for now: an empty Tools tab sits underneath, ready for the pages and tools that follow.
 export default function VeryVanessaHome() {
   const [tab, setTab] = useState<"tools" | "annual">("tools");
+  // The Very Vanessa Media Group client page and scheduler come from the preset of that name (same as Hammered's home).
+  const { presets, loading } = usePresets();
+  const preset = presets.find((p) => /very\s*vanessa/i.test(p.name));
+  const tileClass = "block rounded-lg border border-black p-6 text-black hover:bg-black hover:text-white transition-colors";
   return (
     <div className="min-h-screen bg-white text-black flex flex-col">
       <section className="relative w-full overflow-hidden bg-black" style={{ height: "100vh", minHeight: 560 }}>
@@ -43,6 +48,32 @@ export default function VeryVanessaHome() {
           <Link href="/vvaudits" className="rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black text-black hover:bg-black hover:text-white transition-colors" style={{ letterSpacing: "0.18em" }}>Audits</Link>
         </div>
         {tab === "annual" && <div className="text-black"><AnnualGate sector="social" /></div>}
+        {tab === "tools" && (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {preset ? (
+              <Link href={`/client/${preset.id}`} className={tileClass}>
+                <div className="text-xl font-semibold uppercase" style={{ fontFamily: "'Anton', 'Impact', sans-serif", fontWeight: 400, letterSpacing: "0.04em" }}>Posts and tools</div>
+                <p className="mt-2 text-sm opacity-70">The Very Vanessa Media Group client page: build posts, tick the ones you want, schedule them or add them to the Client Bank.</p>
+              </Link>
+            ) : (
+              <div className="rounded-lg border border-dashed border-black/40 p-6 text-sm text-black/60">{loading ? "Loading Very Vanessa..." : "I cannot find a preset called Very Vanessa"}</div>
+            )}
+            {preset && (
+              <a href={`/scheduler?client=${encodeURIComponent(preset.name)}`} className={tileClass}>
+                <div className="text-xl font-semibold uppercase" style={{ fontFamily: "'Anton', 'Impact', sans-serif", fontWeight: 400, letterSpacing: "0.04em" }}>Scheduler</div>
+                <p className="mt-2 text-sm opacity-70">The Client Bank and the calendar for Very Vanessa only.</p>
+              </a>
+            )}
+            <Link href="/vvhooks" className={tileClass}>
+              <div className="text-xl font-semibold uppercase" style={{ fontFamily: "'Anton', 'Impact', sans-serif", fontWeight: 400, letterSpacing: "0.04em" }}>Hook bank</div>
+              <p className="mt-2 text-sm opacity-70">126 hooks in my own voice for VVMG: the jobs, why I am good at this, feral, savage and likeable. Tap to copy.</p>
+            </Link>
+            <Link href="/vvaudits" className={tileClass}>
+              <div className="text-xl font-semibold uppercase" style={{ fontFamily: "'Anton', 'Impact', sans-serif", fontWeight: 400, letterSpacing: "0.04em" }}>Audits</div>
+              <p className="mt-2 text-sm opacity-70">The free audit requests and the VVMG branded audit tool.</p>
+            </Link>
+          </div>
+        )}
         <p className="mt-6 text-black/55 text-sm">veryvanessamedia.co.uk</p>
       </section>
 
