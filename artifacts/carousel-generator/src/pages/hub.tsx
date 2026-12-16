@@ -29,6 +29,17 @@ const HIDDEN_TOOLS = new Set<string>([
 "The Ryder Clinic",
 ]);
 
+// Tools that only make sense for aesthetic clinics. The Very Vanessa hub (/vvhub) leaves these out; the Social Media Sister hub is unchanged.
+const AESTHETICS_ONLY = new Set<string>([
+"Castle Clinic","Dr Kathryn Bell","Dr Lisa Academy","Clare Connolly","The Ryder Clinic",
+"NO 1 Body Sculpting","NO 1 BODY SCULPTING STATIC","NO 1 Sections",
+"BASIC posts","Treatments","Unique","Empower","Men","Client treatments","Injector Reel Tracker","Universal","Equilibrium",
+"Bundle Requests","Trial Bundle","10 Free Posts","10 Free Tracker","Free Sample","Sample Showcase",
+"DECEMBER-NEW","DECEMBER-NEW Inbox","DECEMBER-NEW Order Form","December Bundle Inbox","December Bundle","Xmas Shoot Inbox","Xmas Shoot Page",
+"Club Build","Members and Billing","Welcome Page","Member Portals","Invitation Page",
+]);
+const VV_HIDDEN_TABS = ["clients", "club", "xmasshoot", "decbundle"];
+
 const TOOLS = [
 {
 href: "/reels-on-wheels",
@@ -1412,6 +1423,16 @@ iconColor: "text-pink-400",
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function Hub() {
+return <HubInner />;
+}
+
+// The Very Vanessa Media Group menu: the same hub, in white and black, without the aesthetics only tools.
+export function VvHub() {
+return <HubInner variant="vv" />;
+}
+
+function HubInner({ variant }: { variant?: "vv" }) {
+const vv = variant === "vv";
 const [newCount, setNewCount] = useState(0);
 const [hwCount, setHwCount] = useState(0);
 const [reelCaptionCount, setReelCaptionCount] = useState(0);
@@ -1551,13 +1572,14 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 </div>
 )}
 {/* Header */}
-<header className="py-6 px-8 flex items-center gap-4" style={{ background: "#000", borderBottom: "8px solid #ff1f8e" }}>
-<img src="/sms-logo.png" alt="Social Media Sister" className="h-9 w-auto object-contain" />
+<header className="py-6 px-8 flex items-center gap-4" style={{ background: vv ? "#fff" : "#000", borderBottom: vv ? "8px solid #000" : "8px solid #ff1f8e" }}>
+{!vv && <img src="/sms-logo.png" alt="Social Media Sister" className="h-9 w-auto object-contain" />}
 <div>
-<span style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "2.4rem", lineHeight: 0.9, letterSpacing: "-0.02em", textTransform: "uppercase", color: "#fff", display: "block", transform: "rotate(-1.5deg)" }}>The Cyber<span style={{ color: "#ff1f8e" }}>Suite</span></span>
-<span style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.3em", textTransform: "uppercase", color: "#ff1f8e" }}>Social Media Sister</span>
+<span style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "2.4rem", lineHeight: 0.9, letterSpacing: "-0.02em", textTransform: "uppercase", color: vv ? "#000" : "#fff", display: "block", transform: "rotate(-1.5deg)" }}>The Cyber<span style={{ color: vv ? "#000" : "#ff1f8e" }}>Suite</span></span>
+<span style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 800, fontSize: "0.8rem", letterSpacing: "0.3em", textTransform: "uppercase", color: vv ? "#000" : "#ff1f8e" }}>{vv ? "Very Vanessa Media Group" : "Social Media Sister"}</span>
 </div>
 
+  {vv && <Link href="/veryvanessa" className="ml-auto text-sm" style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", border: "3px solid #000", color: "#000", padding: "8px 16px", borderRadius: 999 }}>Very Vanessa</Link>}
   <button
     type="button"
     onClick={() => {
@@ -1565,8 +1587,8 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
       localStorage.removeItem("cybersuite-pw");
       window.location.href = "/";
     }}
-    className="ml-auto flex items-center gap-2 text-sm transition-colors"
-    style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", background: "#ff1f8e", color: "#000", padding: "10px 18px", borderRadius: 999 }}
+    className={`${vv ? "" : "ml-auto "}flex items-center gap-2 text-sm transition-colors`}
+    style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", background: vv ? "#000" : "#ff1f8e", color: vv ? "#fff" : "#000", padding: "10px 18px", borderRadius: 999 }}
     >
   <LogOut className="w-4 h-4" />
   Log out
@@ -1575,7 +1597,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 
 {/* Grid */}
 <main className="max-w-5xl mx-auto px-6 py-12">
-<p className="mb-10" style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "clamp(2rem,5vw,3.6rem)", lineHeight: 0.95, textTransform: "uppercase", letterSpacing: "-0.02em", color: "#000" }}>Pick a tool. <span className="" style={{ color: "#ff1f8e", display: "inline-block", transform: "rotate(-2deg)" }}>Make it loud.</span></p>
+<p className="mb-10" style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "clamp(2rem,5vw,3.6rem)", lineHeight: 0.95, textTransform: "uppercase", letterSpacing: "-0.02em", color: "#000" }}>Pick a tool. <span className="" style={{ color: vv ? "#000" : "#ff1f8e", display: "inline-block", transform: "rotate(-2deg)" }}>{vv ? "Make it count." : "Make it loud."}</span></p>
 
 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
 {[
@@ -1589,7 +1611,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
     key={t.href}
     href={t.href}
     className="flex items-center gap-3 p-4 transition-all duration-200 hover:-translate-y-1"
-    style={{ background: t.bg, color: t.fg, border: "4px solid #000", borderRadius: 4, boxShadow: t.bg === "#000" ? "6px 6px 0 #ff1f8e" : "6px 6px 0 #000", fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", textDecoration: "none" }}
+    style={{ background: vv ? (t.bg === "#000" ? "#000" : "#fff") : t.bg, color: vv ? (t.bg === "#000" ? "#fff" : "#000") : t.fg, border: "4px solid #000", borderRadius: 4, boxShadow: vv ? "6px 6px 0 #000" : (t.bg === "#000" ? "6px 6px 0 #ff1f8e" : "6px 6px 0 #000"), fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", textDecoration: "none" }}
   >
     <t.icon className="w-7 h-7 shrink-0" />
     <span style={{ lineHeight: 1 }}>
@@ -1600,7 +1622,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 ))}
 </div>
 
-<WhatsAppChatBox />
+{!vv && <WhatsAppChatBox />}
 
 {/* Group tabs */}
 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
@@ -1616,7 +1638,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 { key: "xmasshoot", label: "Xmas Shoot", icon: TreePine },
 { key: "decbundle", label: "December Bundle", icon: Gift },
 { key: "photoshop", label: "Photo Shop", icon: Camera, href: "/photoshop" },
-].map((tab) => {
+].filter((tab) => !(vv && VV_HIDDEN_TABS.includes(tab.key))).map((tab) => {
 const on = activeGroup === tab.key;
 return (
 <button
@@ -1624,7 +1646,7 @@ key={tab.key}
 type="button"
 onClick={() => { if ("href" in tab && tab.href) { navigate(tab.href); return; } setActiveGroup(tab.key as typeof activeGroup); }}
 className="p-4 text-left transition-all duration-200 hover:-translate-y-1"
-style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", border: "4px solid #000", borderRadius: 4, boxShadow: on ? "6px 6px 0 #000" : "6px 6px 0 #ff1f8e", fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: "1rem", }}
+style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), color: vv ? (on ? "#000" : "#fff") : (on ? "#000" : "#ff1f8e"), border: "4px solid #000", borderRadius: 4, boxShadow: vv ? "6px 6px 0 #000" : (on ? "6px 6px 0 #000" : "6px 6px 0 #ff1f8e"), fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase", fontSize: "1rem", }}
 >
 <span className="flex items-center gap-2">
 {"icon" in tab && tab.icon ? <tab.icon className="w-5 h-5 shrink-0" /> : null}
@@ -1651,21 +1673,21 @@ style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", bo
   const q = query.trim().toLowerCase();
   const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/reel-review" ? reelPlanCount : tool.href === "/client-chat" ? chatCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
   if (q) {
-    const found = TOOLS.filter((t) => !HIDDEN_TOOLS.has(t.name) && (t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)));
-    return found.length ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{found.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} />)}</div> : <p style={{ fontWeight: 800 }}>Nothing matches that.</p>;
+    const found = TOOLS.filter((t) => !HIDDEN_TOOLS.has(t.name) && !(vv && AESTHETICS_ONLY.has(t.name)) && (t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)));
+    return found.length ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{found.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} vv={vv} />)}</div> : <p style={{ fontWeight: 800 }}>Nothing matches that.</p>;
   }
   if (activeGroup === "clients") return <ClientsGrid />;
-  const inGroup = TOOLS.filter((tool) => tool.group === activeGroup);
+  const inGroup = TOOLS.filter((tool) => tool.group === activeGroup && !(vv && AESTHETICS_ONLY.has(tool.name)));
   const live = inGroup.filter((tool) => !HIDDEN_TOOLS.has(tool.name));
   const tucked = inGroup.filter((tool) => HIDDEN_TOOLS.has(tool.name));
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{live.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} />)}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{live.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} vv={vv} />)}</div>
       {activeGroup === "club" && <ClubMemberTiles />}
       {tucked.length > 0 && (
         <div className="mt-10">
           <button type="button" onClick={() => setShowTucked((v) => !v)} className="px-4 py-2" style={{ border: "3px solid #000", borderRadius: 4, fontFamily: "'League Spartan', sans-serif", fontWeight: 900, textTransform: "uppercase" }}>{showTucked ? "Hide" : "Show"} tucked away ({tucked.length})</button>
-          {showTucked && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 mt-5">{tucked.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} />)}</div>}
+          {showTucked && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 mt-5">{tucked.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} vv={vv} />)}</div>}
         </div>
       )}
     </>
@@ -1673,11 +1695,12 @@ style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", bo
 })()}
 </main>
 
-<footer className="mt-8 px-8 py-5 flex justify-center gap-6 text-xs" style={{ color: "#000", borderTop: "4px solid #ff1f8e" }}>
+<footer className="mt-8 px-8 py-5 flex justify-center gap-6 text-xs" style={{ color: "#000", borderTop: vv ? "4px solid #000" : "4px solid #ff1f8e" }}>
 <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
 <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
 <Link href="/data-deletion" className="hover:text-foreground transition-colors">Data Deletion</Link>
 <Link href="/settings" className="hover:text-foreground transition-colors">Settings</Link>
+{vv && <span className="opacity-60">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</span>}
 </footer>
 </div>
 );
@@ -1685,13 +1708,13 @@ style={{ background: on ? "#ff1f8e" : "#000", color: on ? "#000" : "#ff1f8e", bo
 
 type Tool = typeof TOOLS[number];
 
-function ToolCard({ tool, badge = 0, idx = 0 }: { tool: Tool; badge?: number; idx?: number }) {
+function ToolCard({ tool, badge = 0, idx = 0, vv = false }: { tool: Tool; badge?: number; idx?: number; vv?: boolean }) {
 const Icon = tool.icon;
 const dark = idx % 2 === 0;
-const bg = dark ? "#000" : "#ff1f8e";
-const fg = dark ? "#ff1f8e" : "#000";
+const bg = vv ? (dark ? "#000" : "#fff") : (dark ? "#000" : "#ff1f8e");
+const fg = vv ? (dark ? "#fff" : "#000") : (dark ? "#ff1f8e" : "#000");
 const cardBody = (
-<div className="group relative p-5 cursor-pointer transition-all duration-200 hover:-translate-y-1 h-full" style={{ background: bg, color: fg, border: "4px solid #000", borderRadius: 4, boxShadow: `6px 6px 0 ${dark ? "#ff1f8e" : "#000"}`, }}>
+<div className="group relative p-5 cursor-pointer transition-all duration-200 hover:-translate-y-1 h-full" style={{ background: bg, color: fg, border: "4px solid #000", borderRadius: 4, boxShadow: `6px 6px 0 ${vv ? "#000" : dark ? "#ff1f8e" : "#000"}`, }}>
 {badge > 0 && (
 <span className="absolute -top-3 -right-3 z-10 min-w-[26px] h-[26px] px-1.5 flex items-center justify-center rounded-full text-xs font-black" style={{ background: "#fff", color: "#000", border: "3px solid #000" }}>
 {badge > 99 ? "99+" : badge}

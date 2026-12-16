@@ -18,6 +18,7 @@ export default function VeryVanessaHome() {
   return (
     <div className="min-h-screen bg-white text-black flex flex-col">
       <section className="relative w-full overflow-hidden" style={{ height: "100vh", minHeight: 560, background: "#e1e1e1" }}>
+        <Link href="/vvhub" className="absolute top-5 right-5 z-20 rounded-full px-7 py-3 text-sm font-semibold uppercase bg-black text-white hover:bg-[#ff1493] transition-colors" style={{ letterSpacing: "0.22em", fontFamily: "'Poppins', sans-serif" }}>Menu</Link>
         <img
           src={`${BASE}vv-hero-drums.jpg`}
           alt="Vanessa Wormald sitting on a bass drum checking her phone, Very Vanessa Media Group"
@@ -47,7 +48,8 @@ export default function VeryVanessaHome() {
       </section>
 
       <section className="max-w-5xl w-full mx-auto px-6 md:px-12 py-14 flex-1" style={{ fontFamily: "'Poppins', sans-serif" }}>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/vvhub" className="rounded-full px-6 py-2 text-sm font-semibold uppercase border border-[#ff1493] bg-[#ff1493] text-white hover:bg-black hover:border-black transition-colors" style={{ letterSpacing: "0.18em" }}>Menu</Link>
           <button onClick={() => setTab("tools")} className={`rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black ${tab === "tools" ? "bg-black text-white" : "text-black hover:bg-black hover:text-white transition-colors"}`} style={{ letterSpacing: "0.18em" }}>Tools</button>
           <button onClick={() => setTab("annual")} className={`rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black ${tab === "annual" ? "bg-black text-white" : "text-black hover:bg-black hover:text-white transition-colors"}`} style={{ letterSpacing: "0.18em" }}>Annual</button>
           <Link href="/vvaudits" className="rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black text-black hover:bg-black hover:text-white transition-colors" style={{ letterSpacing: "0.18em" }}>Audits</Link>

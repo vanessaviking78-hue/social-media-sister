@@ -44,7 +44,7 @@ import Lux from "@/pages/lux";
 import HalloweenPosts from "@/pages/halloween-posts";
 import VouchersPage from "@/pages/vouchers";
 import YetToPost from "@/pages/yet-to-post";
-import Hub from "@/pages/hub";
+import Hub, { VvHub } from "@/pages/hub";
 import Home from "@/pages/home";
 import SingleImage from "@/pages/single-image";
 import Stories from "@/pages/stories";
@@ -298,6 +298,7 @@ function ProtectedRouter() {
   return (
     <Switch>
       <Route path="/hub" component={Hub} />
+      <Route path="/vvhub" component={VvHub} />
       <Route path="/crmpage" component={CrmPage} />
       <Route path="/vvaudits" component={VvAuditsPage} />
       <Route path="/vvhooks" component={VvHooksPage} />
