@@ -18,7 +18,6 @@ export default function VeryVanessaHome() {
   return (
     <div className="min-h-screen bg-white text-black flex flex-col">
       <section className="relative w-full overflow-hidden" style={{ height: "100vh", minHeight: 560, background: "#e1e1e1" }}>
-        <Link href="/vvhub" className="absolute top-5 right-5 z-20 rounded-full px-7 py-3 text-sm font-semibold uppercase bg-black text-white hover:bg-[#ff1493] transition-colors" style={{ letterSpacing: "0.22em", fontFamily: "'Poppins', sans-serif" }}>Menu</Link>
         <img
           src={`${BASE}vv-hero-drums.jpg`}
           alt="Vanessa Wormald sitting on a bass drum checking her phone, Very Vanessa Media Group"
@@ -36,6 +35,7 @@ export default function VeryVanessaHome() {
           <span className="text-[11px] font-semibold uppercase text-black/70" style={{ letterSpacing: "0.32em", fontFamily: "'Poppins', sans-serif" }}>Business nine</span>
         </div>
         <div className="absolute left-0 bottom-0 px-6 md:px-12 pb-10 md:pb-14">
+          <Link href="/vvhub" className="inline-block mb-10 rounded-full px-10 py-4 text-sm md:text-base font-semibold uppercase text-white hover:bg-black transition-colors" style={{ background: PINK, letterSpacing: "0.25em", fontFamily: "'Poppins', sans-serif" }}>Enter the menu</Link>
           <div className="h-[3px] w-20 mb-6" style={{ background: PINK }} />
           <h1
             className="text-black uppercase m-0"
