@@ -974,26 +974,74 @@ const pretty = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-G
 const inputCls = "rounded-md border border-border/50 bg-background px-3 py-2 text-sm w-full";
 
 // A font list where every name is written in its own font, so she can see what she is choosing.
+// Works without a mouse: arrows, Page Up/Down, Home/End, typing a letter, Enter to pick, Escape to close.
 function FontPick({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const typed = useRef({ text: "", at: 0 });
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
     return () => document.removeEventListener("mousedown", away);
   }, [open]);
+  // Start on the current font and put the keyboard focus in the list.
+  useEffect(() => {
+    if (!open) return;
+    setActive(Math.max(0, SUITE_FONTS.findIndex((f) => f.id === value)));
+    list.current?.focus();
+  }, [open]);
+  // Keep the highlighted font in view as she moves through the list.
+  useEffect(() => {
+    if (!open) return;
+    list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+  const close = () => { setOpen(false); btn.current?.focus(); };
+  const pick = (i: number) => { onChange(SUITE_FONTS[i].id); close(); };
+  const last = SUITE_FONTS.length - 1;
+  const onListKey = (e: React.KeyboardEvent) => {
+    const k = e.key;
+    if (k === "ArrowDown") setActive((a) => Math.min(last, a + 1));
+    else if (k === "ArrowUp") setActive((a) => Math.max(0, a - 1));
+    else if (k === "PageDown") setActive((a) => Math.min(last, a + 8));
+    else if (k === "PageUp") setActive((a) => Math.max(0, a - 8));
+    else if (k === "Home") setActive(0);
+    else if (k === "End") setActive(last);
+    else if (k === "Enter" || (k === " " && Date.now() - typed.current.at > 700)) pick(active);
+    else if (k === "Escape") close();
+    else if (k === "Tab") { setOpen(false); return; }
+    else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const now = Date.now();
+      typed.current.text = now - typed.current.at > 700 ? k.toLowerCase() : typed.current.text + k.toLowerCase();
+      typed.current.at = now;
+      const t = typed.current.text;
+      const from = t.length === 1 ? active + 1 : active;
+      const order = [...SUITE_FONTS.keys()].map((n) => (n + from) % SUITE_FONTS.length);
+      const hit = order.find((n) => SUITE_FONTS[n].name.toLowerCase().startsWith(t));
+      if (hit !== undefined) setActive(hit);
+    } else return;
+    e.preventDefault();
+  };
   const cur = fontById(value);
   return (
     <div ref={box} className="relative normal-case tracking-normal">
-      <button type="button" disabled={disabled} onClick={() => setOpen(!open)} className={`${inputCls} text-left flex items-center justify-between`} style={{ fontFamily: `"${cur.family}", sans-serif`, fontSize: 18 }}>
+      <button ref={btn} type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => { if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); setOpen(true); } }}
+        className={`${inputCls} text-left flex items-center justify-between`} style={{ fontFamily: `"${cur.family}", sans-serif`, fontSize: 18 }}>
         <span className="truncate">{cur.name}</span><span className="text-xs text-muted-foreground ml-2">&#9662;</span>
       </button>
       {open && (
-        <ul className="absolute z-50 mt-1 w-full max-h-80 overflow-y-auto rounded-md border border-border/60 bg-background shadow-lg">
-          {SUITE_FONTS.map((f) => (
-            <li key={f.id}>
-              <button type="button" onClick={() => { onChange(f.id); setOpen(false); }} className={`w-full text-left px-3 py-1.5 hover:bg-pink-500/10 ${f.id === value ? "bg-pink-500/15" : ""}`} style={{ fontFamily: `"${f.family}", sans-serif`, fontSize: 20 }}>{f.name}</button>
+        <ul ref={list} role="listbox" tabIndex={0} aria-activedescendant={`fp-${active}`} onKeyDown={onListKey}
+          className="absolute z-50 mt-1 w-full max-h-80 overflow-y-auto rounded-md border border-border/60 bg-background shadow-lg outline-none focus:ring-2 focus:ring-pink-500/40">
+          {SUITE_FONTS.map((f, i) => (
+            <li key={f.id} id={`fp-${i}`} data-i={i} role="option" aria-selected={f.id === value}>
+              <button type="button" tabIndex={-1} onMouseEnter={() => setActive(i)} onClick={() => pick(i)}
+                className={`w-full text-left px-3 py-1.5 hover:bg-pink-500/10 ${f.id === value ? "bg-pink-500/15" : ""} ${i === active ? "bg-pink-500/25 ring-1 ring-inset ring-pink-500/50" : ""}`}
+                style={{ fontFamily: `"${f.family}", sans-serif`, fontSize: 20 }}>{f.name}</button>
             </li>
           ))}
         </ul>
