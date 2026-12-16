@@ -351,6 +351,8 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
     const matteRes = wantCut ? await makeMatte(src.path, mattePath) : { ok: false, why: undefined as string | undefined };
     const haveMatte = matteRes.ok;
     let cutNote: string | undefined;
+    if (body.cutout !== "1") cutNote = "Cut-out was switched off for this one.";
+    else if (haveMatte) cutNote = "Cut-out applied.";
     if (body.cutout === "1" && !haveMatte) {
       cutNote = wantCut ? `I could not cut you out: ${matteRes.why || "unknown reason"}.` : "This look cannot cut you out. Try Word wall, Magazine cover, Reel wall, Butter yellow or Colour block.";
       logger.warn({ wantCut, why: matteRes.why, look: lookDef?.name, smart }, "Reels on Wheels cutout skipped");
