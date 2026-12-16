@@ -1,4 +1,9 @@
-import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import express, { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { randomUUID } from "crypto";
+import { tmpdir } from "os";
+import { join } from "path";
+import { mkdir, writeFile, readFile, readdir, rm, stat } from "fs/promises";
+import { objectStorageClient } from "../lib/objectStorage";
 import { db } from "@workspace/db";
 import { clientPresetsTable, scheduledPostsTable } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
@@ -235,24 +240,129 @@ router.post("/reel-planner/client/:slug/generate", async (req: Request, res: Res
   }
 });
 
+
+// ---------- Client video upload (public, scoped to a client link) ----------
+// A phone sends the film in small pieces so a patchy signal cannot drop the whole thing. The pieces are
+// joined, checked to be a real video, and saved to permanent storage. Nothing is edited on the client side.
+
+const UP_DIR = join(tmpdir(), "reel-planner-uploads");
+const ID_RE = /^[0-9a-f-]{36}$/;
+const MAX_VIDEO = 100 * 1024 * 1024;
+const MAX_PIECES = 40;
+const RAW_URL_RE = /^\/api\/media\/reel-planner\/[0-9a-f-]{36}\.(mp4|mov|webm)$/;
+let activeUploads = 0;
+
+async function sweepUploads() {
+  try {
+    for (const n of await readdir(UP_DIR)) {
+      const p = join(UP_DIR, n);
+      const st = await stat(p).catch(() => null);
+      if (st && Date.now() - st.mtimeMs > 2 * 3600 * 1000) await rm(p, { recursive: true, force: true }).catch(() => {});
+    }
+  } catch { /* nothing uploaded yet */ }
+}
+
+function videoKind(b: Buffer): "mp4" | "mov" | "webm" | null {
+  if (b.length > 12 && b.subarray(4, 8).toString("latin1") === "ftyp") {
+    return b.subarray(8, 12).toString("latin1").startsWith("qt") ? "mov" : "mp4";
+  }
+  if (b.length > 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webm";
+  return null;
+}
+
+router.post("/reel-planner/client/:slug/upload/start", async (req: Request, res: Response) => {
+  try {
+    const preset = await findPreset(String(req.params.slug));
+    if (!preset) { res.status(404).json({ error: "This link has not been set up yet." }); return; }
+    if (activeUploads >= 8) { res.status(429).json({ error: "A lot of videos are arriving right now. Please try again in a few minutes." }); return; }
+    void sweepUploads();
+    const id = randomUUID();
+    await mkdir(join(UP_DIR, id), { recursive: true });
+    res.json({ id });
+  } catch (err) {
+    logger.error({ err }, "reel-planner: upload start failed");
+    res.status(500).json({ error: "Could not start the upload. Please try again." });
+  }
+});
+
+router.post(
+  "/reel-planner/client/:slug/upload/:id/chunk/:n",
+  express.raw({ type: () => true, limit: "8mb" }),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id);
+      const n = Number(req.params.n);
+      if (!ID_RE.test(id) || !Number.isInteger(n) || n < 0 || n >= MAX_PIECES) { res.status(400).json({ error: "Bad upload piece" }); return; }
+      if (!(await findPreset(String(req.params.slug)))) { res.status(404).json({ error: "This link has not been set up yet." }); return; }
+      if (!Buffer.isBuffer(req.body) || !req.body.length) { res.status(400).json({ error: "Empty upload piece" }); return; }
+      const dir = join(UP_DIR, id);
+      if (!(await stat(dir).catch(() => null))) { res.status(400).json({ error: "That upload has expired. Please pick the video again." }); return; }
+      await writeFile(join(dir, `${String(n).padStart(4, "0")}.part`), req.body);
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error({ err }, "reel-planner: upload piece failed");
+      res.status(500).json({ error: "Could not save that piece. Please try again." });
+    }
+  },
+);
+
+router.post("/reel-planner/client/:slug/upload/:id/finish", async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const dir = join(UP_DIR, id);
+  activeUploads++;
+  try {
+    const count = Number(req.body?.count);
+    if (!ID_RE.test(id) || !Number.isInteger(count) || count < 1 || count > MAX_PIECES) { res.status(400).json({ error: "Bad upload" }); return; }
+    if (!(await findPreset(String(req.params.slug)))) { res.status(404).json({ error: "This link has not been set up yet." }); return; }
+    const parts: Buffer[] = [];
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      const b = await readFile(join(dir, `${String(i).padStart(4, "0")}.part`)).catch(() => null);
+      if (!b) { res.status(400).json({ error: `Piece ${i + 1} of ${count} did not arrive. Please try again.` }); return; }
+      total += b.length;
+      if (total > MAX_VIDEO) { res.status(413).json({ error: "That video is over 100MB. Try filming a slightly shorter one." }); return; }
+      parts.push(b);
+    }
+    const buf = Buffer.concat(parts);
+    const kind = videoKind(buf);
+    if (!kind) { res.status(400).json({ error: "That does not look like a video. Please pick the film from your camera roll." }); return; }
+    const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+    if (!bucketId) { res.status(500).json({ error: "Video storage is not set up yet. Please tell Vanessa." }); return; }
+    const key = `reel-planner/${randomUUID()}.${kind}`;
+    await objectStorageClient.bucket(bucketId).file(key).save(buf, {
+      contentType: kind === "webm" ? "video/webm" : kind === "mov" ? "video/quicktime" : "video/mp4",
+      metadata: { cacheControl: "public, max-age=31536000" },
+    });
+    res.json({ ok: true, url: `/api/media/${key}`, bytes: total });
+  } catch (err) {
+    logger.error({ err }, "reel-planner: upload finish failed");
+    res.status(500).json({ error: "Could not save your video. Please try again." });
+  } finally {
+    activeUploads = Math.max(0, activeUploads - 1);
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+});
+
 router.post("/reel-planner/client/:slug/submit", async (req: Request, res: Response) => {
   try {
     const preset = await findPreset(String(req.params.slug));
     if (!preset) { res.status(404).json({ error: "This link has not been set up yet." }); return; }
     const b = req.body as {
-      purpose?: string; topic?: string; lengthSecs?: number; area?: string; plan?: Generated; note?: string; submitterName?: string;
+      purpose?: string; topic?: string; lengthSecs?: number; area?: string; plan?: Generated; note?: string; submitterName?: string; rawVideoUrl?: string;
     };
+    // Only a video this link's own upload made is accepted, never a web address typed in by someone.
+    const rawVideoUrl = RAW_URL_RE.test(String(b.rawVideoUrl || "")) ? String(b.rawVideoUrl) : "";
     if (!PURPOSES.includes(b.purpose as Purpose) || !b.plan?.hook || !Array.isArray(b.plan.beats)) {
       res.status(400).json({ error: "Nothing to send yet." });
       return;
     }
     const plan = b.plan;
     const result = await db.execute(sql`
-      INSERT INTO reel_plans (preset_id, client_name, purpose, topic, length_secs, area, hook, hook_alternatives, second_hook, beats, caption, comment_word, hashtags, client_note, submitter_name)
+      INSERT INTO reel_plans (preset_id, client_name, purpose, topic, length_secs, area, hook, hook_alternatives, second_hook, beats, caption, comment_word, hashtags, client_note, submitter_name, raw_video_url)
       VALUES (${preset.id}, ${preset.name}, ${b.purpose}, ${(b.topic || "").slice(0, 300)}, ${Number(b.lengthSecs) || 30}, ${(b.area || "").slice(0, 80)},
         ${cleanText(plan.hook).slice(0, 300)}, ${JSON.stringify((plan.hookAlternatives || []).map(cleanText))}, ${cleanText(plan.secondHook).slice(0, 300)},
         ${JSON.stringify(plan.beats)}, ${String(plan.caption || "").slice(0, 4000)}, ${String(plan.commentWord || "").slice(0, 20)},
-        ${JSON.stringify((plan.hashtags || []).slice(0, 5))}, ${(b.note || "").trim().slice(0, 1000)}, ${(b.submitterName || "").trim().slice(0, 200)})
+        ${JSON.stringify((plan.hashtags || []).slice(0, 5))}, ${(b.note || "").trim().slice(0, 1000)}, ${(b.submitterName || "").trim().slice(0, 200)}, ${rawVideoUrl})
       RETURNING id
     `);
     const id = (result as unknown as { rows?: { id: number }[] }).rows?.[0]?.id;
@@ -268,6 +378,7 @@ router.post("/reel-planner/client/:slug/submit", async (req: Request, res: Respo
       caption: plan.caption,
       hashtags: plan.hashtags || [],
       note: b.note || "",
+      hasVideo: !!rawVideoUrl,
     });
     res.json({ ok: true });
   } catch (err) {
@@ -280,7 +391,7 @@ router.post("/reel-planner/client/:slug/submit", async (req: Request, res: Respo
 
 const COLS = sql`id, preset_id AS "presetId", client_name AS "clientName", purpose, topic, length_secs AS "lengthSecs", area, hook,
   hook_alternatives AS "hookAlternatives", second_hook AS "secondHook", beats, caption, comment_word AS "commentWord", hashtags,
-  client_note AS "clientNote", submitter_name AS "submitterName", status, video_url AS "videoUrl", seen, created_at AS "createdAt", updated_at AS "updatedAt"`;
+  client_note AS "clientNote", submitter_name AS "submitterName", status, video_url AS "videoUrl", raw_video_url AS "rawVideoUrl", seen, created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 router.get("/reel-plans", requireAuth, async (_req, res) => {
   try {
@@ -299,6 +410,19 @@ router.get("/reel-plans/unseen-count", requireAuth, async (_req, res) => {
     res.json({ count: (result as unknown as { rows?: { count: number }[] }).rows?.[0]?.count ?? 0 });
   } catch (err: any) {
     res.status(500).json({ error: err.message || "Failed to count" });
+  }
+});
+
+router.get("/reel-plans/:id", requireAuth, async (req, res) => {
+  try {
+    if (!Number.isFinite(Number(req.params.id))) { res.status(400).json({ error: "Invalid id" }); return; }
+    const result = await db.execute(sql`SELECT ${COLS} FROM reel_plans WHERE id = ${Number(req.params.id)}`);
+    const row = (result as { rows?: unknown[] }).rows?.[0];
+    if (!row) { res.status(404).json({ error: "Plan not found" }); return; }
+    res.set("Cache-Control", "no-store");
+    res.json(row);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to load" });
   }
 });
 

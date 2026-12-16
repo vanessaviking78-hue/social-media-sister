@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Send, CheckCircle2, Play, Pause, RotateCcw, X, FlipHorizontal, Users, MessageCircle, Bookmark, Send as SendIcon, Sparkles } from "lucide-react";
+import { Loader2, Send, CheckCircle2, Play, Pause, RotateCcw, X, FlipHorizontal, Users, MessageCircle, Bookmark, Send as SendIcon, Sparkles, Video } from "lucide-react";
 import { toast } from "sonner";
 
 const BASE = import.meta.env.BASE_URL || "/";
@@ -119,6 +119,9 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [prompter, setPrompter] = useState(false);
+  const [videoName, setVideoName] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoPct, setVideoPct] = useState<number | null>(null);
 
   useEffect(() => {
     fetch(`${BASE}api/reel-planner/client/${clientSlug}`)
@@ -158,14 +161,58 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
     setPlan({ ...plan, hook: h, beats, hookAlternatives: [plan.hook, ...plan.hookAlternatives.filter((x) => x !== h)].slice(0, 2) });
   };
 
+  // Sends the film in 5MB pieces so a patchy signal cannot drop the whole thing.
+  const uploadVideo = async (f: File) => {
+    if (f.size > 100 * 1024 * 1024) {
+      toast.error("That video is over 100MB. Try filming a slightly shorter one, or a lower quality setting on your camera.");
+      return;
+    }
+    setVideoUrl("");
+    setVideoName(f.name);
+    setVideoPct(0);
+    try {
+      const root = `${BASE}api/reel-planner/client/${clientSlug}/upload`;
+      const start = await fetch(`${root}/start`, { method: "POST" });
+      const sj = await start.json();
+      if (!start.ok) throw new Error(sj.error || "Could not start the upload.");
+      const SIZE = 5 * 1024 * 1024;
+      const count = Math.ceil(f.size / SIZE);
+      for (let i = 0; i < count; i++) {
+        let ok = false;
+        for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+          try {
+            const r = await fetch(`${root}/${sj.id}/chunk/${i}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: f.slice(i * SIZE, (i + 1) * SIZE) });
+            ok = r.ok;
+            if (!ok && r.status < 500) throw new Error((await r.json().catch(() => ({}))).error || "Could not send your video.");
+          } catch (e: any) {
+            if (attempt === 2 || /video|expired|link/i.test(e.message || "")) throw e;
+            await new Promise((res) => setTimeout(res, 1500));
+          }
+        }
+        if (!ok) throw new Error("Your signal dropped. Please try again.");
+        setVideoPct(Math.round(((i + 1) / count) * 100));
+      }
+      const fin = await fetch(`${root}/${sj.id}/finish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count }) });
+      const fj = await fin.json();
+      if (!fin.ok) throw new Error(fj.error || "Could not save your video.");
+      setVideoUrl(fj.url);
+    } catch (e: any) {
+      setVideoName("");
+      toast.error(e.message || "Could not send your video.");
+    } finally {
+      setVideoPct(null);
+    }
+  };
+
   const submit = async () => {
     if (!plan) return;
+    if (videoPct !== null) { toast.error("Your video is still sending. Give it a moment."); return; }
     setSending(true);
     try {
       const r = await fetch(`${BASE}api/reel-planner/client/${clientSlug}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose, topic, lengthSecs, area: usedArea, plan, note }),
+        body: JSON.stringify({ purpose, topic, lengthSecs, area: usedArea, plan, note, rawVideoUrl: videoUrl }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Could not send that.");
@@ -320,6 +367,22 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
                 className="w-full rounded-xl border-2 border-black/15 p-3 focus:outline-none focus:border-black"
               />
               <div className="text-sm text-black/60 mt-2 break-words">{plan.hashtags.join(" ")}</div>
+            </div>
+
+            <div>
+              <div className="text-xs font-bold tracking-widest text-black/50 mb-2">FILMED IT? ADD YOUR VIDEO</div>
+              <label className="w-full rounded-xl border-2 border-dashed border-black/30 p-4 flex items-center justify-center gap-2 font-bold cursor-pointer text-center">
+                <Video className="w-5 h-5" style={{ color: accent }} />
+                {videoPct !== null ? `Sending ${videoPct}%` : videoUrl ? `Added: ${videoName}` : "Choose your video"}
+                <input
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  disabled={videoPct !== null}
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadVideo(f); e.target.value = ""; }}
+                />
+              </label>
+              <div className="text-sm text-black/60 mt-2">I will edit it for you, so just film it and send it as it is. Not filmed yet? You can submit the plan now.</div>
             </div>
 
             <div>

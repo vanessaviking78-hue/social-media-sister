@@ -173,6 +173,14 @@ export default function ReelsOnWheels() {
   const [emoji, setEmoji] = useState<string[]>([]);
 
   const [resultUrl, setResultUrl] = useState("");
+  const [lastJob, setLastJob] = useState("");
+
+  // Opened from Reel Review: the client's filmed video and plan come across with it.
+  type PlanLink = { id: number; clientName: string; hook: string; caption: string; hashtags: string[]; commentWord: string; area: string; rawVideoUrl?: string; beats: { say: string }[] };
+  const [planLink, setPlanLink] = useState<PlanLink | null>(null);
+  const planRef = useRef<PlanLink | null>(null);
+  const [planSaved, setPlanSaved] = useState(false);
+  const [planSaving, setPlanSaving] = useState(false);
 
   const [brand, setBrand] = useState<"clinic" | "sms">("sms");
   const [area, setArea] = useState("");
@@ -344,7 +352,7 @@ export default function ReelsOnWheels() {
       setAnalysis(a);
       setDropped(Object.fromEntries(a.cuts.map((c) => [c.id, true])));
       setWallWord(a.wallWords[0] || "");
-      setHook(a.hooks[0] || "");
+      setHook(planRef.current?.hook || a.hooks[0] || "");
       setScreen("cut");
     } catch (e: any) {
       if (e.message === "__401__") {
@@ -418,10 +426,66 @@ export default function ReelsOnWheels() {
       const blob = await fr.blob();
       if (resultUrl) URL.revokeObjectURL(resultUrl);
       setResultUrl(URL.createObjectURL(blob));
+      setLastJob(jobId);
+      setPlanSaved(false);
       setScreen("done");
     } catch (e: any) {
       setError(e.message || "Could not make the reel");
       setScreen("caps");
+    }
+  }
+
+  useEffect(() => {
+    const planId = Number(new URLSearchParams(window.location.search).get("plan"));
+    if (!Number.isInteger(planId) || planId < 1) return;
+    (async () => {
+      setWorking("Opening your client's video");
+      setScreen("working");
+      try {
+        const pr = await fetch(`${BASE}/api/reel-plans/${planId}`, { headers: authHeaders() });
+        if (pr.status === 401) { setNeedCode(true); setScreen("home"); return; }
+        const p = (await readJson(pr)) as PlanLink;
+        if (!pr.ok) throw new Error((p as any).error || "Could not open that plan");
+        planRef.current = p;
+        setPlanLink(p);
+        const isSms = /social media sister/i.test(p.clientName);
+        setBrand(isSms ? "sms" : "clinic");
+        setArea(p.area || "");
+        setBusinessName(isSms ? "" : p.clientName);
+        setReplyWord((p.commentWord || "").toUpperCase());
+        setCaption([p.caption, (p.hashtags || []).join(" ")].filter(Boolean).join("\n\n"));
+        setScript((p.beats || []).map((b) => b.say).join("\n"));
+        if (!p.rawVideoUrl) {
+          setError("That client has not uploaded a video yet.");
+          setScreen("home");
+          return;
+        }
+        const vr = await fetch(p.rawVideoUrl);
+        if (!vr.ok) throw new Error("Could not load their video");
+        const blob = await vr.blob();
+        const ext = p.rawVideoUrl.split(".").pop() || "mp4";
+        await analyse(new File([blob], `client-reel.${ext}`, { type: blob.type || "video/mp4" }));
+      } catch (e: any) {
+        setError(e.message || "Could not open that plan");
+        setScreen("home");
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function saveToPlan() {
+    if (!planLink || !lastJob) return;
+    setPlanSaving(true);
+    setError("");
+    try {
+      const r = await fetch(`${API}/render/${lastJob}/save-to-plan`, { method: "POST", headers: authHeaders(true), body: JSON.stringify({ planId: planLink.id }) });
+      const j = await readJson(r);
+      if (!r.ok) throw new Error(j.error || "Could not save that to the plan");
+      setPlanSaved(true);
+    } catch (e: any) {
+      setError(e.message || "Could not save that to the plan");
+    } finally {
+      setPlanSaving(false);
     }
   }
 
@@ -728,6 +792,17 @@ export default function ReelsOnWheels() {
           <video src={resultUrl} controls playsInline />
           <a className="big pink" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} href={resultUrl} download="reel.mp4">Save to your phone</a>
           <button className="big line" onClick={share}>Share</button>
+          {planLink && (
+            <div style={{ borderTop: "2px solid #111", paddingTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="lbl">FOR {planLink.clientName.toUpperCase()}</div>
+              {planSaved ? (
+                <a className="big black" style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }} href={`${BASE}/reel-review`}>Saved. Back to Reel Review</a>
+              ) : (
+                <button className="big black" onClick={saveToPlan} disabled={planSaving}>{planSaving ? "Saving" : "Save to their reel plan"}</button>
+              )}
+              {errBox}
+            </div>
+          )}
 
           <div style={{ borderTop: "2px solid #111", paddingTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
             <h1 style={{ fontSize: 24 }}>Caption writer</h1>

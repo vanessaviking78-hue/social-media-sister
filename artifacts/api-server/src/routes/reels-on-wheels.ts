@@ -15,6 +15,9 @@ import { findCuts, suggestWallWords, suggestHooks, type Word } from "../lib/reel
 import { planSmart, smartAss, zoomExpr, makeSfx, fontsDir, type SmartPlan } from "../lib/reelsOnWheelsSmart";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
+import { objectStorageClient } from "../lib/objectStorage";
 
 const router: IRouter = Router();
 
@@ -254,6 +257,29 @@ router.get("/reels-on-wheels/render/:id/status", (req: Request, res: Response) =
     return;
   }
   res.json({ status: j.status, error: j.error, seconds: j.seconds });
+});
+
+// Saves a finished reel to permanent storage and attaches it to a Reel Planner plan, so Schedule has its video.
+router.post("/reels-on-wheels/render/:id/save-to-plan", async (req: Request, res: Response) => {
+  try {
+    const j = jobs.get(String(req.params.id));
+    const planId = Number((req.body || {}).planId);
+    if (!Number.isInteger(planId) || planId < 1) { res.status(400).json({ error: "Which plan is this reel for?" }); return; }
+    if (!j || j.status !== "done" || !j.path) { res.status(404).json({ error: "That reel is not ready or has expired. Please make it again." }); return; }
+    const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+    if (!bucketId) { res.status(500).json({ error: "Video storage is not set up yet." }); return; }
+    const exists = await db.execute(sql`SELECT id FROM reel_plans WHERE id = ${planId}`);
+    if (!(exists as unknown as { rows?: unknown[] }).rows?.length) { res.status(404).json({ error: "That plan no longer exists." }); return; }
+    const buf = await readFile(j.path);
+    const key = `reel-planner/finished-${randomUUID()}.mp4`;
+    await objectStorageClient.bucket(bucketId).file(key).save(buf, { contentType: "video/mp4", metadata: { cacheControl: "public, max-age=31536000" } });
+    const url = `/api/media/${key}`;
+    await db.execute(sql`UPDATE reel_plans SET video_url = ${url}, updated_at = NOW() WHERE id = ${planId}`);
+    res.json({ ok: true, url });
+  } catch (err: any) {
+    logger.error({ err }, "reels-on-wheels: save to plan failed");
+    res.status(500).json({ error: err.message || "Could not save that reel to the plan." });
+  }
 });
 
 router.get("/reels-on-wheels/render/:id/file", async (req: Request, res: Response) => {

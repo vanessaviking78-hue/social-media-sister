@@ -465,6 +465,7 @@ export async function notifyReelPlan(opts: {
   caption: string;
   hashtags: string[];
   note?: string;
+  hasVideo?: boolean;
 }): Promise<void> {
   const to = process.env.NOTIFY_EMAIL;
   if (!to) return;
@@ -481,6 +482,7 @@ export async function notifyReelPlan(opts: {
     `Topic: ${opts.topic}`,
     `Length: ${opts.lengthSecs} seconds`,
     opts.note ? `Their note: ${opts.note}` : "",
+    opts.hasVideo ? "They have filmed it and uploaded the video. Open it in Reel Review and press Edit in Reels on Wheels." : "",
     "",
     `HOOK: ${opts.hook}`,
     opts.secondHook ? `SECOND HOOK: ${opts.secondHook}` : "",

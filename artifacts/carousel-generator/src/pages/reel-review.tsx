@@ -31,6 +31,7 @@ type ReelPlan = {
   submitterName: string;
   status: "new" | "tweaked" | "scheduled" | "banked";
   videoUrl: string;
+  rawVideoUrl?: string;
   seen: boolean;
   createdAt: string;
 };
@@ -239,6 +240,20 @@ function Editor({ plan, onPatch, onChanged, onDeleted }: {
       <label className="block"><span className="text-xs font-bold text-white/50">HASHTAGS (5)</span>
         <input value={hashtags} onChange={(e) => setHashtags(e.target.value)} className={field} />
       </label>
+      {plan.rawVideoUrl && (
+        <div className="rounded-xl border border-border/50 bg-white/5 p-3 space-y-2">
+          <div className="text-xs font-bold text-white/50">THEIR FILMED VIDEO</div>
+          <video src={plan.rawVideoUrl} controls playsInline className="w-full max-h-72 rounded-lg bg-black" />
+          <a
+            href={`${import.meta.env.BASE_URL || "/"}reels-on-wheels?plan=${plan.id}`}
+            className="block text-center rounded-full py-2.5 font-black text-white"
+            style={{ background: "#ff208c" }}
+          >
+            Edit in Reels on Wheels
+          </a>
+          <div className="text-xs text-white/50">Carries across their hook, caption and reply word. Press Save to plan on the last step and the finished reel fills in the link below.</div>
+        </div>
+      )}
       <label className="block"><span className="text-xs font-bold text-white/50">FINISHED VIDEO LINK (needed to schedule)</span>
         <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="Paste the link once the reel is filmed and edited" className={field} />
       </label>

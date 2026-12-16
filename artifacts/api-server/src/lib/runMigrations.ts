@@ -867,4 +867,6 @@ async function createReelPlansTable(): Promise<void> {
     )
   `);
   await db.execute(sql`CREATE INDEX IF NOT EXISTS reel_plans_created_idx ON reel_plans (created_at DESC)`);
+  // The raw video a client filmed and uploaded on their reel link. video_url stays the finished edit.
+  await db.execute(sql`ALTER TABLE reel_plans ADD COLUMN IF NOT EXISTS raw_video_url TEXT NOT NULL DEFAULT ''`);
 }
