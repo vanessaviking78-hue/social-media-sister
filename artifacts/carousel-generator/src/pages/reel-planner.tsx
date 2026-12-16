@@ -114,6 +114,7 @@ function CameraStudio({ plan, lengthSecs, accent, onClose, onSendVideo }: { plan
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const posRef = useRef(0); // our own scroll position, because phones round tiny scrollTop steps to nothing
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [camError, setCamError] = useState("");
   const [countdown, setCountdown] = useState(0);
@@ -163,7 +164,8 @@ function CameraStudio({ plan, lengthSecs, accent, onClose, onSendVideo }: { plan
       last = t;
       if (el) {
         const total = el.scrollHeight - el.clientHeight;
-        el.scrollTop = Math.min(total, el.scrollTop + (total / (lengthSecs / pace)) * dt);
+        posRef.current = Math.min(total, posRef.current + (total / (lengthSecs / pace)) * dt);
+        el.scrollTop = posRef.current;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -179,6 +181,7 @@ function CameraStudio({ plan, lengthSecs, accent, onClose, onSendVideo }: { plan
 
   const begin = () => {
     if (!streamRef.current) return;
+    posRef.current = 0;
     if (boxRef.current) boxRef.current.scrollTop = 0;
     setCountdown(3);
     let n = 3;
