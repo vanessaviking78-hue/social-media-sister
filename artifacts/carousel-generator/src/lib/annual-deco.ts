@@ -12,6 +12,10 @@ export type Deco = {
   mc?: boolean; // Overlap and Mono giant: keep the photo in colour instead of toned or black and white
   ph?: number; // Colour panel and Side panel: how tall or wide the panel is, as a share of the slide
   sd?: "l" | "r"; // Side panel: which side
+  tc?: string; // the title words colour, picked on its own so the words never flip to the opposite of the panel colour
+  tt?: string; // the title typed in instead of the hook on the cover
+  st?: string; // a subtitle line on the cover
+  sc?: string; ss?: number; sy?: number; sa?: "l" | "c" | "r"; // subtitle colour, size, up or down, and which side
   bg?: string; // this post's own colour for the gradient, box, column or background, instead of the client's
 };
 export const NO_DECO: Deco = {};
