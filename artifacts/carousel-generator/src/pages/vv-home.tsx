@@ -17,27 +17,32 @@ export default function VeryVanessaHome() {
   const tileClass = "block rounded-lg border border-black p-6 text-black hover:bg-black hover:text-white transition-colors";
   return (
     <div className="min-h-screen bg-white text-black flex flex-col">
-      <section className="relative w-full overflow-hidden bg-black" style={{ height: "100vh", minHeight: 560 }}>
+      <section className="relative w-full overflow-hidden" style={{ height: "100vh", minHeight: 560, background: "#e1e1e1" }}>
         <img
-          src={`${BASE}vv-hero-bw.jpg`}
-          alt="Vanessa Wormald at her desk, Very Vanessa Media Group"
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{ objectPosition: "50% 15%" }}
+          src={`${BASE}vv-hero-drums.jpg`}
+          alt="Vanessa Wormald sitting on a bass drum checking her phone, Very Vanessa Media Group"
+          className="absolute right-0 top-0 w-full md:w-[58%] h-[72%] md:h-full object-contain"
+          style={{
+            objectPosition: "center bottom",
+            WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to bottom, transparent 0%, #000 10%)",
+            WebkitMaskComposite: "source-in",
+            maskImage: "linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to bottom, transparent 0%, #000 10%)",
+            maskComposite: "intersect",
+          }}
         />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 38%, rgba(0,0,0,0) 65%)" }} />
         <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 md:px-12 py-6">
-          <Link href="/choose" className="text-[11px] font-semibold uppercase text-white/85 hover:text-white" style={{ letterSpacing: "0.32em", fontFamily: "'Poppins', sans-serif" }}>The Cyber Suite</Link>
-          <span className="text-[11px] font-semibold uppercase text-white/85" style={{ letterSpacing: "0.32em", fontFamily: "'Poppins', sans-serif" }}>Business nine</span>
+          <Link href="/choose" className="text-[11px] font-semibold uppercase text-black/70 hover:text-black" style={{ letterSpacing: "0.32em", fontFamily: "'Poppins', sans-serif" }}>The Cyber Suite</Link>
+          <span className="text-[11px] font-semibold uppercase text-black/70" style={{ letterSpacing: "0.32em", fontFamily: "'Poppins', sans-serif" }}>Business nine</span>
         </div>
-        <div className="absolute left-0 right-0 bottom-0 px-6 md:px-12 pb-10 md:pb-14">
+        <div className="absolute left-0 bottom-0 px-6 md:px-12 pb-10 md:pb-14">
           <div className="h-[3px] w-20 mb-6" style={{ background: PINK }} />
           <h1
-            className="text-white uppercase m-0"
+            className="text-black uppercase m-0"
             style={{ fontFamily: "'Anton', 'Impact', sans-serif", fontWeight: 400, fontSize: "clamp(64px, 15vw, 230px)", lineHeight: 0.88, letterSpacing: "0.01em" }}
           >
             Very<br />Vanessa
           </h1>
-          <div className="mt-5 text-white/90 uppercase text-xs md:text-sm font-medium" style={{ letterSpacing: "0.5em", fontFamily: "'Poppins', sans-serif" }}>Media Group</div>
+          <div className="mt-5 text-black/80 uppercase text-xs md:text-sm font-medium" style={{ letterSpacing: "0.5em", fontFamily: "'Poppins', sans-serif" }}>Media Group</div>
         </div>
       </section>
 
