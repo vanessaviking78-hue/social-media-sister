@@ -38,9 +38,9 @@ type Look = {
 export const LOOKS: Look[] = [
   { name: "Word wall", bg: "#111111", wall: { mode: "grid", colour: "accent", alpha: 0x14, word: "USER" }, inset: { scale: 0.8, cy: 0.5 } },
   { name: "Magazine cover", bg: "#F4EEE8", wall: { mode: "big", colour: "#111111", alpha: 0, word: "USER" }, inset: { scale: 0.86, cy: 0.58 } },
-  { name: "Reel wall", bg: "accent", wall: { mode: "grid", colour: "#111111", alpha: 0x38, word: "REEL" }, inset: { scale: 0.74, cy: 0.5 } },
+  { name: "Reel wall", bg: "accent", wall: { mode: "grid", colour: "#111111", alpha: 0x38, word: "USER" }, inset: { scale: 0.74, cy: 0.5 } },
   { name: "Neon", bg: "#0B0B12", wall: { mode: "big", colour: "accent", alpha: 0, word: "USER" }, inset: { scale: 0.8, cy: 0.58, border: { px: 8, colour: "accent" } } },
-  { name: "Butter yellow", bg: "#FFE98A", wall: { mode: "big", colour: "#111111", alpha: 0, word: "HELLO" }, inset: { scale: 0.82, cy: 0.58 } },
+  { name: "Butter yellow", bg: "#FFE98A", wall: { mode: "big", colour: "#111111", alpha: 0, word: "USER" }, inset: { scale: 0.82, cy: 0.58 } },
   { name: "Polaroid", bg: "#EDE6DC", inset: { scale: 0.76, cy: 0.5, border: { px: 36, colour: "#FFFFFF", bottom: 120 } } },
   { name: "Colour block", bg: "accent", inset: { scale: 0.86, cy: 0.5 } },
   { name: "Spotlight", bg: "#050505", vignette: true },

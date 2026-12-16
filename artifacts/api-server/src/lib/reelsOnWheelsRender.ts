@@ -41,6 +41,7 @@ export type CapOpts = {
   size: number; // 0 medium, 1 large, 2 huge
   accent: string; // #RRGGBB
   sparkle?: "none" | "twinkle" | "glitter";
+  safeFrac?: number; // share of the frame width the captions may use (the inset video width)
 };
 
 const assColour = (hex: string, alpha = 0) => {
@@ -89,6 +90,12 @@ export function buildAss(words: Word[], segs: Seg[], o: CapOpts, width: number, 
   const align = ALIGN[Math.min(2, Math.max(0, o.pos))];
   const marginV = Math.round((o.pos === 2 ? 260 : o.pos === 0 ? 180 : 0) * (height / 1920));
   const borderStyle = look.box ? 3 : 1;
+  // captions stay inside the picture they sit on: side margins follow the visible video width
+  const frac = Math.min(0.94, Math.max(0.5, o.safeFrac ?? 0.9));
+  const pad = Math.round(look.outline * (width / 1080)) + Math.round(24 * (width / 1080));
+  const avail = Math.max(200, Math.round(width * frac) - pad * 2);
+  const sideMargin = Math.round((width - avail) / 2);
+  const charW = 0.74 * size; // League Spartan bold capitals, a little generous
   const back = look.box ? assColour(look.box) : assColour("#000000", 255);
 
   const lines: string[] = [
@@ -96,12 +103,12 @@ export function buildAss(words: Word[], segs: Seg[], o: CapOpts, width: number, 
     "ScriptType: v4.00+",
     `PlayResX: ${width}`,
     `PlayResY: ${height}`,
-    "WrapStyle: 2",
+    "WrapStyle: 0",
     "ScaledBorderAndShadow: yes",
     "",
     "[V4+ Styles]",
     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-    `Style: Cap,${o.style === 5 ? "DejaVu Sans Mono" : "League Spartan"},${Math.round(size)},${assColour(look.primary)},${assColour(look.primary)},${assColour(look.outlineColour)},${back},${look.bold ? -1 : 0},0,0,0,100,100,0,0,${borderStyle},${look.outline},0,${align},60,60,${marginV},1`,
+    `Style: Cap,${o.style === 5 ? "DejaVu Sans Mono" : "League Spartan"},${Math.round(size)},${assColour(look.primary)},${assColour(look.primary)},${assColour(look.outlineColour)},${back},${look.bold ? -1 : 0},0,0,0,100,100,0,0,${borderStyle},${look.outline},0,${align},${sideMargin},${sideMargin},${marginV},1`,
     "Style: Fx,DejaVu Sans,40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
     "",
     "[Events]",
@@ -120,9 +127,27 @@ export function buildAss(words: Word[], segs: Seg[], o: CapOpts, width: number, 
       if (!text) continue;
       kept.push({ text: look.upper ? text.toUpperCase() : look.lower ? text.toLowerCase() : text, start: s, end: Math.max(e, s + 0.12) });
     }
-    const perChunk = Math.max(2, look.perLine);
-    for (let i = 0; i < kept.length; i += perChunk) {
-      const chunk = kept.slice(i, i + perChunk);
+    const perLineChars = Math.max(6, Math.floor(avail / charW));
+    const chunks: (typeof kept)[] = [];
+    {
+      let cur: typeof kept = [];
+      let chars = 0;
+      for (const w of kept) {
+        const add = w.text.length + (cur.length ? 1 : 0);
+        if (cur.length && (cur.length >= Math.max(2, look.perLine) || chars + add > perLineChars * 2)) {
+          chunks.push(cur);
+          cur = [];
+          chars = 0;
+        }
+        cur.push(w);
+        chars += w.text.length + (cur.length > 1 ? 1 : 0);
+      }
+      if (cur.length) chunks.push(cur);
+    }
+    for (const chunk of chunks) {
+      const longest = Math.max(...chunk.map((c) => c.text.length));
+      const fit = longest * charW > avail ? Math.max(40, Math.floor(avail / (longest * 0.74))) : 0;
+      const fs = fit ? `{\\fs${fit}}` : "";
       for (let k = 0; k < chunk.length; k++) {
         const start = chunk[k].start;
         const end = k + 1 < chunk.length ? chunk[k + 1].start : chunk[k].end + 0.15;
@@ -133,7 +158,7 @@ export function buildAss(words: Word[], segs: Seg[], o: CapOpts, width: number, 
             return c.text;
           })
           .join(look.perLine === 2 && o.style === 4 ? "\\N" : " ");
-        lines.push(`Dialogue: 1,${tm(start)},${tm(end)},Cap,,0,0,0,,${body}`);
+        lines.push(`Dialogue: 1,${tm(start)},${tm(end)},Cap,,0,0,0,,${fs}${body}`);
       }
     }
   }

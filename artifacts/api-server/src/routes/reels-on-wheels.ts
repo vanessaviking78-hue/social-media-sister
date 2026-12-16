@@ -372,7 +372,8 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
       } else parts.push(part);
     }
 
-    const cap = { style: Number(body.capStyle ?? 0), pos: Number(body.capPos ?? 2), size: Number(body.capSize ?? 1), accent, sparkle } as any;
+    const safeFrac = haveMatte || !lookDef?.inset ? 0.9 : Math.min(0.9, lookDef.inset.scale - 0.02);
+    const cap = { style: Number(body.capStyle ?? 0), pos: Number(body.capPos ?? 2), size: Number(body.capSize ?? 1), accent, sparkle, safeFrac } as any;
     await writeFile(assPath, smartOut ? smartOut.ass : buildAss(words, segs, cap, g.w, g.h));
     let cur = g.out;
     const fd = fontsFolder ? `:fontsdir='${esc(fontsFolder)}'` : "";
