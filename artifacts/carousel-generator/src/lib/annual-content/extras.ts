@@ -1,6 +1,9 @@
 // The bigger bundle: 16 extra posts a month on top of the standard 16, so each client chooses 16 from 32.
-// Two Myths posts always count towards the 16. January is written first, February to December follow.
+// Two Myths posts always count towards the 16. Every month has its own 16.
 import { p, type Post } from "./types";
+import { FEB_EXTRA, MAR_EXTRA, APR_EXTRA } from "./extras-feb-apr";
+import { MAY_EXTRA, JUN_EXTRA, JUL_EXTRA, AUG_EXTRA } from "./extras-may-aug";
+import { SEP_EXTRA, OCT_EXTRA, NOV_EXTRA, DEC_EXTRA } from "./extras-sep-dec";
 
 const JAN_EXTRA: Post[] = [
   p("January lighting is unkind to everyone.", "Grey mornings, harsh bathroom bulbs and a phone camera held at chin height will make anyone look like a tired potato. Skin looks very different in good light, and a proper assessment is done in the sort of light that tells the truth kindly. Book the chat and see your face as it really is.", "What is the worst mirror in your house?", "LIGHT"),
@@ -21,4 +24,4 @@ const JAN_EXTRA: Post[] = [
   p("A clinic worth trusting says no sometimes.", "I will tell you honestly what I think will help and what can wait. Sometimes that means talking you out of something, and I am fine with that. Being straight with you is how I would want a clinic to treat me.", "What would you want a clinic to be honest about?", "HONEST", "Comment HONEST and tell me what matters most to you"),
 ];
 
-export const EXTRAS: Post[][] = [JAN_EXTRA, [], [], [], [], [], [], [], [], [], [], []];
+export const EXTRAS: Post[][] = [JAN_EXTRA, FEB_EXTRA, MAR_EXTRA, APR_EXTRA, MAY_EXTRA, JUN_EXTRA, JUL_EXTRA, AUG_EXTRA, SEP_EXTRA, OCT_EXTRA, NOV_EXTRA, DEC_EXTRA];
