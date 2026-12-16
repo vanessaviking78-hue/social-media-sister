@@ -241,6 +241,7 @@ function Editor({ plan, onPatch, onChanged, onDeleted }: {
       </label>
       <label className="block"><span className="text-xs font-bold text-white/50">FINISHED VIDEO LINK (needed to schedule)</span>
         <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="Paste the link once the reel is filmed and edited" className={field} />
+        {videoUrl ? <video src={videoUrl} controls playsInline className="mt-2 w-full max-h-[420px] rounded-xl bg-black" /> : null}
       </label>
 
       <div className="flex flex-wrap items-center gap-3">

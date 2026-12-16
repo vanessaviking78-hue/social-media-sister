@@ -218,6 +218,16 @@ async function makeMatte(src: string, out: string): Promise<{ ok: boolean; why?:
   }
 }
 
+// Logged once when the server starts, so a missing cut-out tool shows up in the logs straight away.
+void (async () => {
+  try {
+    const out = await run("python3", ["-c", "import cv2, numpy; from ai_edge_litert.interpreter import Interpreter; print('ok', cv2.__version__)"]);
+    logger.info({ out: out.trim() }, "Reels on Wheels cutout tools ready");
+  } catch (err: any) {
+    logger.warn({ err: String(err?.message || err).slice(-300) }, "Reels on Wheels cutout tools NOT ready: python3 cannot import cv2 or ai_edge_litert");
+  }
+})();
+
 function run(cmd: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args);
@@ -440,7 +450,7 @@ router.post("/reels-on-wheels/render", upload.single("video"), async (req: Reque
 
     args.push("-filter_complex", parts.join(";"), "-map", "[outv]");
     if (info.hasAudio) args.push("-map", audioLabel, "-c:a", "aac", "-b:a", "160k");
-    args.push("-c:v", "libx264", "-preset", "fast", "-crf", fx.grain ? "23" : "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", total.toFixed(2), outPath);
+    args.push("-c:v", "libx264", "-preset", "medium", "-crf", fx.grain ? "21" : "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", total.toFixed(2), outPath);
     try {
       await run("ffmpeg", args);
     } finally {

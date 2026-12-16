@@ -19,7 +19,7 @@ ok, frame = cap.read()
 if not ok:
     sys.exit("cannot read video")
 h, w = frame.shape[:2]
-scale = 640.0 / max(h, w)
+scale = 960.0 / max(h, w)
 ow, oh = max(2, int(w * scale) // 2 * 2), max(2, int(h * scale) // 2 * 2)
 
 it = Interpreter(model_path=model, num_threads=2)
@@ -34,6 +34,21 @@ enc = subprocess.Popen(
     stdin=subprocess.PIPE,
 )
 
+def box(x, r):
+    return cv2.blur(x, (2 * r + 1, 2 * r + 1))
+
+
+def guided(guide, p, r, eps):
+    """Edge-aware sharpening: pulls the soft model mask onto the real edges in the picture."""
+    mi, mp = box(guide, r), box(p, r)
+    var = box(guide * guide, r) - mi * mi
+    cov = box(guide * p, r) - mi * mp
+    a = cov / (var + eps)
+    b = mp - a * mi
+    return box(a, r) * guide + box(b, r)
+
+
+R = max(4, ow // 110)
 prev = None
 while ok:
     small = cv2.resize(frame, (S, S), interpolation=cv2.INTER_AREA)
@@ -45,9 +60,11 @@ while ok:
     m = cv2.resize(m, (ow, oh), interpolation=cv2.INTER_CUBIC)
     # steady between frames so the edge does not flicker
     prev = m if prev is None else 0.55 * m + 0.45 * prev
-    t = np.clip((prev - 0.38) / 0.34, 0, 1)
+    gray = cv2.cvtColor(cv2.resize(frame, (ow, oh), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+    q = np.clip(guided(gray, prev.astype(np.float32), R, 2e-3), 0, 1)
+    t = np.clip((q - 0.42) / 0.22, 0, 1)
     t = t * t * (3 - 2 * t)
-    t = cv2.GaussianBlur(t, (0, 0), 1.2)
+    t = cv2.GaussianBlur(t, (0, 0), 0.7)
     enc.stdin.write((t * 255).astype(np.uint8).tobytes())
     ok, frame = cap.read()
 enc.stdin.close()

@@ -107,7 +107,7 @@ function Teleprompter({ plan, lengthSecs, onClose }: { plan: Plan; lengthSecs: n
 
 
 // ---------- Camera with the teleprompter on screen ----------
-function CameraStudio({ plan, lengthSecs, accent, onClose }: { plan: Plan; lengthSecs: number; accent: string; onClose: () => void }) {
+function CameraStudio({ plan, lengthSecs, accent, onClose, onSendVideo }: { plan: Plan; lengthSecs: number; accent: string; onClose: () => void; onSendVideo: (f: File, progress: (pct: number) => void) => Promise<void> }) {
   const [, navigate] = useLocation();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -126,6 +126,9 @@ function CameraStudio({ plan, lengthSecs, accent, onClose }: { plan: Plan; lengt
   const [size, setSize] = useState(30);
   const [pace, setPace] = useState(1);
   const [mirrorText, setMirrorText] = useState(false);
+  const [sendState, setSendState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const [sendPct, setSendPct] = useState(0);
+  const [sendErr, setSendErr] = useState("");
 
   const script = useMemo(() => plan.beats.map((b) => b.say).join("\n\n"), [plan]);
 
@@ -203,7 +206,13 @@ function CameraStudio({ plan, lengthSecs, accent, onClose }: { plan: Plan; lengt
     }, 1000);
   };
   const stop = () => { recRef.current?.stop(); setRecording(false); stopStream(); };
-  const again = () => { if (takeUrl) URL.revokeObjectURL(takeUrl); setTake(null); setTakeUrl(""); setSecs(0); };
+  const again = () => { if (takeUrl) URL.revokeObjectURL(takeUrl); setTake(null); setTakeUrl(""); setSecs(0); setSendState("idle"); };
+  const sendToVanessa = async () => {
+    if (!take) return;
+    setSendState("sending"); setSendErr(""); setSendPct(0);
+    try { await onSendVideo(take, setSendPct); setSendState("sent"); }
+    catch (e: any) { setSendErr(e.message || "Could not send the video."); setSendState("failed"); }
+  };
 
   const share = async () => {
     if (!take) return;
@@ -294,7 +303,16 @@ function CameraStudio({ plan, lengthSecs, accent, onClose }: { plan: Plan; lengt
         </div>
       ) : (
         <div className="px-4 pt-3 pb-5 space-y-2 mx-auto w-full" style={{ maxWidth: 520 }}>
-          <button onClick={edit} className="w-full rounded-full py-3 font-black flex items-center justify-center gap-2" style={{ background: accent }}><Wand2 className="w-5 h-5" /> Make it look amazing</button>
+          <button
+            onClick={sendToVanessa}
+            disabled={sendState === "sending" || sendState === "sent"}
+            className="w-full rounded-full py-3 font-black flex items-center justify-center gap-2 disabled:opacity-70"
+            style={{ background: accent }}
+          >
+            {sendState === "sending" ? <><Loader2 className="w-5 h-5 animate-spin" /> Sending {sendPct}%</> : sendState === "sent" ? <><CheckCircle2 className="w-5 h-5" /> Sent to Vanessa</> : <><Send className="w-5 h-5" /> Send to Vanessa</>}
+          </button>
+          {sendState === "failed" && <p className="text-center text-sm" style={{ color: "#ffb3d6" }}>{sendErr} You can still use Save or Share below.</p>}
+          <button onClick={edit} className="w-full rounded-full py-3 font-black flex items-center justify-center gap-2 border-2 border-white/40"><Wand2 className="w-5 h-5" /> Make it look amazing</button>
           <div className="grid grid-cols-3 gap-2 text-sm font-bold">
             <a href={takeUrl} download={take.name} className="rounded-full border-2 border-white/40 py-2.5 flex items-center justify-center gap-1"><Download className="w-4 h-4" /> Save</a>
             <button onClick={share} className="rounded-full border-2 border-white/40 py-2.5 flex items-center justify-center gap-1"><Share2 className="w-4 h-4" /> Share</button>
@@ -323,6 +341,7 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
   const [sent, setSent] = useState(false);
   const [prompter, setPrompter] = useState(false);
   const [camera, setCamera] = useState(false);
+  const subRef = useRef<{ id: number; token: string } | null>(null);
 
   useEffect(() => {
     fetch(`${BASE}api/reel-planner/client/${clientSlug}`)
@@ -362,23 +381,56 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
     setPlan({ ...plan, hook: h, beats, hookAlternatives: [plan.hook, ...plan.hookAlternatives.filter((x) => x !== h)].slice(0, 2) });
   };
 
+  // Sends the plan to Vanessa once; later calls reuse the same submission.
+  const ensureSubmitted = async (): Promise<{ id: number; token: string }> => {
+    if (subRef.current) return subRef.current;
+    const r = await fetch(`${BASE}api/reel-planner/client/${clientSlug}/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ purpose, topic, lengthSecs, area: usedArea, plan, note }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Could not send that.");
+    subRef.current = { id: d.id, token: d.token };
+    return subRef.current;
+  };
+
   const submit = async () => {
     if (!plan) return;
     setSending(true);
     try {
-      const r = await fetch(`${BASE}api/reel-planner/client/${clientSlug}/submit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose, topic, lengthSecs, area: usedArea, plan, note }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Could not send that.");
+      await ensureSubmitted();
       setSent(true);
     } catch (e: any) {
       toast.error(e.message || "Could not send that.");
     } finally {
       setSending(false);
     }
+  };
+
+  // Sends the filmed video to Vanessa in 6MB pieces so a patchy signal cannot lose it all.
+  const sendVideo = async (file: File, progress: (pct: number) => void) => {
+    const { id, token } = await ensureSubmitted();
+    const SIZE = 6 * 1024 * 1024;
+    const count = Math.ceil(file.size / SIZE);
+    for (let i = 0; i < count; i++) {
+      progress(Math.round((i / count) * 100));
+      const r = await fetch(`${BASE}api/reel-planner/client/${clientSlug}/video/${id}/chunk/${i}?t=${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file.slice(i * SIZE, (i + 1) * SIZE),
+      });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not send the video.");
+    }
+    const ext = file.type.includes("mp4") ? "mp4" : "webm";
+    const fin = await fetch(`${BASE}api/reel-planner/client/${clientSlug}/video/${id}/finish?t=${token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ count, ext }),
+    });
+    if (!fin.ok) throw new Error((await fin.json().catch(() => ({}))).error || "Could not store the video.");
+    progress(100);
+    setSent(true);
   };
 
   if (missing) {
@@ -550,7 +602,7 @@ export default function ReelPlanner({ clientSlug }: { clientSlug: string }) {
         )}
       </main>
       <footer className="text-center text-xs text-black/50 py-6 border-t border-black/10">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>
-      {camera && plan && <CameraStudio plan={plan} lengthSecs={lengthSecs} accent={accent} onClose={() => setCamera(false)} />}
+      {camera && plan && <CameraStudio plan={plan} lengthSecs={lengthSecs} accent={accent} onClose={() => setCamera(false)} onSendVideo={sendVideo} />}
       {prompter && plan && <Teleprompter plan={plan} lengthSecs={lengthSecs} onClose={() => setPrompter(false)} />}
     </div>
   );

@@ -1,4 +1,9 @@
-import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import express, { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { createHmac, randomUUID } from "crypto";
+import { mkdir, writeFile, readFile, rm } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
+import { objectStorageClient } from "../lib/objectStorage";
 import { db } from "@workspace/db";
 import { clientPresetsTable, scheduledPostsTable } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
@@ -269,10 +274,75 @@ router.post("/reel-planner/client/:slug/submit", async (req: Request, res: Respo
       hashtags: plan.hashtags || [],
       note: b.note || "",
     });
-    res.json({ ok: true });
+    res.json({ ok: true, id, token: videoToken(id, String(req.params.slug)) });
   } catch (err) {
     logger.error({ err }, "reel-planner: submit failed");
     res.status(500).json({ error: "Could not send that to Vanessa. Please try again." });
+  }
+});
+
+
+// ---------- Client video: sent in pieces, stored, then linked to the plan ----------
+
+const VIDEO_DIR = join(tmpdir(), "reel-planner-video");
+const MAX_VIDEO = 150 * 1024 * 1024;
+function videoToken(id: number | undefined, slug: string): string {
+  return createHmac("sha256", process.env.APP_PASSWORD || process.env.IMAGEKIT_PRIVATE_KEY || "reel-planner").update(`${id}:${slug}`).digest("hex").slice(0, 24);
+}
+async function ownPlan(slug: string, idRaw: string, token: string) {
+  const id = Number(idRaw);
+  if (!Number.isInteger(id) || token !== videoToken(id, slug)) return null;
+  const preset = await findPreset(slug);
+  if (!preset) return null;
+  const r = await db.execute(sql`SELECT id, video_url AS "videoUrl", created_at AS "createdAt" FROM reel_plans WHERE id = ${id} AND preset_id = ${preset.id}`);
+  const row = (r as unknown as { rows?: { id: number; videoUrl: string | null; createdAt: string }[] }).rows?.[0];
+  if (!row || row.videoUrl) return null;
+  if (Date.now() - new Date(row.createdAt).getTime() > 6 * 3600 * 1000) return null; // links only attach within 6 hours of sending
+  return { id, preset };
+}
+
+router.post("/reel-planner/client/:slug/video/:id/chunk/:n", express.raw({ type: () => true, limit: "12mb" }), async (req: Request, res: Response) => {
+  try {
+    const own = await ownPlan(String(req.params.slug), String(req.params.id), String(req.query.t || ""));
+    const n = Number(req.params.n);
+    if (!own || !Number.isInteger(n) || n < 0 || n > 60 || !Buffer.isBuffer(req.body) || !req.body.length) { res.status(400).json({ error: "That video piece was not accepted." }); return; }
+    const dir = join(VIDEO_DIR, String(own.id));
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, `${String(n).padStart(3, "0")}.part`), req.body);
+    res.json({ ok: true });
+  } catch (err) {
+    logger.error({ err }, "reel-planner: video piece failed");
+    res.status(500).json({ error: "Could not save that piece." });
+  }
+});
+
+router.post("/reel-planner/client/:slug/video/:id/finish", async (req: Request, res: Response) => {
+  const slug = String(req.params.slug);
+  try {
+    const own = await ownPlan(slug, String(req.params.id), String(req.query.t || ""));
+    const count = Number(req.body?.count);
+    const ext = req.body?.ext === "webm" ? "webm" : "mp4";
+    if (!own || !Number.isInteger(count) || count < 1 || count > 60) { res.status(400).json({ error: "That video was not accepted." }); return; }
+    const dir = join(VIDEO_DIR, String(own.id));
+    const parts: Buffer[] = [];
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      const b = await readFile(join(dir, `${String(i).padStart(3, "0")}.part`)).catch(() => null);
+      if (!b) { res.status(400).json({ error: `Piece ${i + 1} of ${count} did not arrive. Please try again.` }); return; }
+      total += b.length;
+      if (total > MAX_VIDEO) { res.status(413).json({ error: "That video is too big to send. Use Save or Share instead." }); return; }
+      parts.push(b);
+    }
+    const key = `reel-planner/${slug}/${own.id}-${randomUUID().slice(0, 8)}.${ext}`;
+    await objectStorageClient.bucket(process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID || "imagekit").file(key).save(Buffer.concat(parts), { contentType: ext === "mp4" ? "video/mp4" : "video/webm" });
+    await rm(dir, { recursive: true, force: true });
+    const url = `${String(process.env.IMAGEKIT_URL_ENDPOINT || "").replace(/\/+$/, "")}/${key}`;
+    await db.execute(sql`UPDATE reel_plans SET video_url = ${url}, seen = FALSE, updated_at = NOW() WHERE id = ${own.id}`);
+    logger.info({ planId: own.id, bytes: total }, "reel-planner: client video stored");
+    res.json({ ok: true });
+  } catch (err) {
+    logger.error({ err }, "reel-planner: video finish failed");
+    res.status(500).json({ error: "Could not store that video. Use Save or Share instead." });
   }
 });
 
