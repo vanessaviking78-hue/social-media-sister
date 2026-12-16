@@ -448,3 +448,58 @@ export async function notifyInboxDigest(items: { clientName: string; kind: strin
     logger.warn({ err }, "Inbox digest email failed");
   }
 }
+
+/**
+ * Emails Vanessa when a client submits a Reel Planner plan from their own link.
+ * Fire-and-forget: never throws, never blocks the submit flow.
+ */
+export async function notifyReelPlan(opts: {
+  id?: number;
+  clientName: string;
+  purposeLabel: string;
+  topic: string;
+  lengthSecs: number;
+  hook: string;
+  secondHook?: string;
+  beats: { start: number; end: number; label: string; say: string; onScreen: string }[];
+  caption: string;
+  hashtags: string[];
+  note?: string;
+}): Promise<void> {
+  const to = process.env.NOTIFY_EMAIL;
+  if (!to) return;
+  const transporter = getTransporter();
+  if (!transporter) return;
+  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const base = (process.env.PUBLIC_APP_URL || "https://www.thecybersuite.com").replace(/\/$/, "");
+  const client = opts.clientName || "A client";
+  const subject = `New reel plan from ${client} (${opts.purposeLabel})`;
+  const lines = [
+    `${client} just sent you a reel plan.`,
+    "",
+    `Purpose: ${opts.purposeLabel}`,
+    `Topic: ${opts.topic}`,
+    `Length: ${opts.lengthSecs} seconds`,
+    opts.note ? `Their note: ${opts.note}` : "",
+    "",
+    `HOOK: ${opts.hook}`,
+    opts.secondHook ? `SECOND HOOK: ${opts.secondHook}` : "",
+    "",
+    "SCRIPT",
+    ...opts.beats.map((b) => `${b.start}-${b.end}s  ${b.label}: ${b.say}${b.onScreen ? `   [on screen: ${b.onScreen}]` : ""}`),
+    "",
+    "CAPTION",
+    opts.caption,
+    "",
+    opts.hashtags.join(" "),
+    "",
+    `Tweak it, then send it to the Client Bank or schedule it: ${base}/reel-review`,
+    "",
+    "The CyberSuite",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
+  try {
+    await transporter.sendMail({ from, to, subject, text: lines.join("\n") });
+  } catch (err) {
+    logger.warn({ err }, "Reel plan notification email failed");
+  }
+}

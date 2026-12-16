@@ -54,6 +54,7 @@ await createBroadcastDraftsTable();
     await createContentTicklistsTable();
     await createFreeSamplesTable();
     await createFreeSampleDraftsTable();
+    await createReelPlansTable();
   } catch (err) {
     logger.error({ err }, "Migration failed");
     throw err;
@@ -836,4 +837,34 @@ async function retryFailedPostsAtSevenOnce(): Promise<void> {
   } catch (err) {
     logger.error({ err }, `7am retry of failed posts did not run: ${err instanceof Error ? err.message : String(err)}`);
   }
+}
+
+// Reel Planner: plans clients submit from their own link, waiting in the Reel Review queue for Vanessa to tweak.
+async function createReelPlansTable(): Promise<void> {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS reel_plans (
+      id SERIAL PRIMARY KEY,
+      preset_id INTEGER NOT NULL,
+      client_name TEXT NOT NULL DEFAULT '',
+      purpose TEXT NOT NULL,
+      topic TEXT NOT NULL DEFAULT '',
+      length_secs INTEGER NOT NULL DEFAULT 30,
+      area TEXT NOT NULL DEFAULT '',
+      hook TEXT NOT NULL DEFAULT '',
+      hook_alternatives JSON NOT NULL DEFAULT '[]',
+      second_hook TEXT NOT NULL DEFAULT '',
+      beats JSON NOT NULL DEFAULT '[]',
+      caption TEXT NOT NULL DEFAULT '',
+      comment_word TEXT NOT NULL DEFAULT '',
+      hashtags JSON NOT NULL DEFAULT '[]',
+      client_note TEXT NOT NULL DEFAULT '',
+      submitter_name TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new',
+      video_url TEXT NOT NULL DEFAULT '',
+      seen BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.execute(sql`CREATE INDEX IF NOT EXISTS reel_plans_created_idx ON reel_plans (created_at DESC)`);
 }
