@@ -1458,7 +1458,7 @@ const [creditLow, setCreditLow] = useState(false);
 const [, navigate] = useLocation();
 const [query, setQuery] = useState("");
 const [showTucked, setShowTucked] = useState(false);
-const [activeGroup, setActiveGroup] = useState<"annual" | "notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">(vv ? "annual" : "notes");
+const [activeGroup, setActiveGroup] = useState<"annual" | "work" | "notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">(vv ? "annual" : "notes");
 useEffect(() => {
 const pw = localStorage.getItem("cybersuite-pw") || "";
 if (!pw) return;
@@ -1658,6 +1658,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
 {[
 { key: "annual", label: "Annual", icon: CalendarRange },
+{ key: "work", label: "VVMG Work", icon: Sparkles },
 { key: "notes", label: "Notes", icon: FileText },
 { key: "studio", label: "Studio", icon: Wand2, href: "/studio" },
 { key: "today", label: "Today & Clients" },
@@ -1669,7 +1670,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 { key: "xmasshoot", label: "Xmas Shoot", icon: TreePine },
 { key: "decbundle", label: "December Bundle", icon: Gift },
 { key: "photoshop", label: "Photo Shop", icon: Camera, href: "/photoshop" },
-].filter((tab) => !(vv && VV_HIDDEN_TABS.includes(tab.key)) && !(!vv && tab.key === "annual")).map((tab) => {
+].filter((tab) => vv ? (tab.key === "annual" || tab.key === "work") : (tab.key !== "annual" && tab.key !== "work")).map((tab) => {
 const on = activeGroup === tab.key;
 return (
 <button
@@ -1688,11 +1689,27 @@ style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), co
 })}
 </div>
 
+{vv && activeGroup === "work" && (() => {
+  const vvPreset = presets.find((p) => /very\s*vanessa/i.test(p.name));
+  const byName = (n: string) => TOOLS.find((t) => t.name === n)!;
+  const work: Tool[] = [
+    byName("VVMG Hook Bank"),
+    { ...byName("Daily Focus"), name: "Posts and tools", description: "Very Vanessa's own client page with all her tools.", href: vvPreset ? `/client/${vvPreset.id}` : "/client-bank" },
+    byName("Studio"),
+    byName("Reels on Wheels"),
+    byName("Client Bank"),
+    { ...byName("Posting Scheduler"), href: vvPreset ? `/scheduler?client=${encodeURIComponent(vvPreset.name)}` : "/scheduler" },
+    byName("Yet to post"),
+    byName("Today"),
+    { ...byName("Health Check"), name: "Audits", description: "Free VVMG audits for Jill's contacts: the queue and the audit tool.", href: "/vvaudits" },
+  ];
+  return <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{work.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} vv />)}</div>;
+})()}
 {activeGroup === "annual" && <div className="text-black"><AnnualGate sector="social" /></div>}
 {activeGroup === "notes" && <NotesWorkspace />}
 
 {/* Search */}
-{activeGroup !== "notes" && activeGroup !== "annual" && <input
+{!vv && activeGroup !== "notes" && activeGroup !== "annual" && <input
   value={query}
   onChange={(e) => setQuery(e.target.value)}
   placeholder="Search every tool..."
@@ -1701,7 +1718,7 @@ style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), co
 />}
 
 {/* Filtered grid */}
-{activeGroup !== "notes" && activeGroup !== "annual" && (() => {
+{!vv && activeGroup !== "notes" && activeGroup !== "annual" && (() => {
   const q = query.trim().toLowerCase();
   const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/reel-review" ? reelPlanCount : tool.href === "/client-chat" ? chatCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
   if (q) {
