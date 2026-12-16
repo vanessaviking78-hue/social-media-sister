@@ -145,6 +145,7 @@ RULES (all of them apply)
 - Include at least one genuinely funny line, dry and warm, never silly.
 - The hook must land inside 3 seconds when spoken (no more than 12 words) and must not be a rhetorical question.
 - The spoken script is about ${words} words in total for a ${lengthSecs} second reel (about 2.5 words a second), split into short beats. Change the visual or on screen text every 2 to 3 seconds. The final beat loops back to the hook so a replay feels natural.
+- HOW THE SCRIPT SOUNDS (this matters most). It is read off a teleprompter by a real person talking to one friend, so it must sound like speech, not like a caption or an advert. Write it the way someone chats to a mate she likes and trusts: contractions all the way (I'm, you've, it's, don't, can't), short sentences, a bit of chatty rhythm, and the odd little aside or reaction like 'honestly', 'right?', 'I know', 'bless you' or 'stay with me'. Talk straight to 'you'. Open beats the way people really start a thought ('So', 'Okay', 'Right', 'Can I just say') now and then, but never the same opener twice. Every sentence must be easy to say out loud in one breath. Warm, kind, a bit cheeky, never salesy, never lecturing, never a list of benefits. No marketing words (elevate, transform, journey, solution, bespoke, tailored, empower, radiant, glow up). No stiff phrases like 'it is important to', 'many people', 'ensure', 'furthermore' or 'in today's world'. Before you answer, read every beat aloud in your head: if it sounds like a brochure, rewrite it as something you would actually say over the garden fence.
 - Beat timings run from 0 to ${lengthSecs} seconds with no gaps. The first beat is the hook (0 to 3 seconds). The second beat is a second hook that gives her a reason to stay (roughly 3 to 6 seconds). The last beat is the closing line and call to action.
 - The reply word is ONE word in capitals that relates to the topic, easy to type (for example the treatment name or the subject).
 - The caption is written in the same voice, 3 to 5 short paragraphs, with the first line landing the hook. The final paragraph is ONE question that relates to the post, followed by a sentence starting 'Comment' and the reply word. The caption must not contain hashtags (they are added separately).
@@ -157,7 +158,7 @@ Return ONLY JSON with this exact shape:
   const completion = await openai.chat.completions.create({
     model: "gpt-4o",
     response_format: { type: "json_object" },
-    temperature: 0.9,
+    temperature: 0.85,
     max_tokens: 1800,
     messages: [
       { role: "system", content: system },
