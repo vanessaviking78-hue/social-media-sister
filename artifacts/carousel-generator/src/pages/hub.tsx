@@ -38,9 +38,20 @@ const AESTHETICS_ONLY = new Set<string>([
 "DECEMBER-NEW","DECEMBER-NEW Inbox","DECEMBER-NEW Order Form","December Bundle Inbox","December Bundle","Xmas Shoot Inbox","Xmas Shoot Page",
 "Club Build","Members and Billing","Welcome Page","Member Portals","Invitation Page",
 ]);
+const VV_ONLY = new Set<string>(["VVMG Hook Bank"]);
 const VV_HIDDEN_TABS = ["clients", "club", "xmasshoot", "decbundle"];
 
 const TOOLS = [
+{
+href: "/vvhooks",
+group: "today",
+icon: Megaphone,
+name: "VVMG Hook Bank",
+description: "126 hooks in my own voice: why I am so good at my job, feral, savage, whack and likeable. Tap one to copy it.",
+color: "from-pink-500/20 to-pink-500/5",
+border: "hover:border-pink-500/50",
+iconColor: "text-pink-400",
+},
 {
 href: "/reels-on-wheels",
 group: "today",
@@ -1673,11 +1684,11 @@ style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), co
   const q = query.trim().toLowerCase();
   const badgeFor = (tool: Tool) => tool.href === "/inbox" ? inboxCount : tool.href === "/submissions" ? newCount : tool.href === "/homework" ? hwCount : tool.href === "/reel-captioning" ? reelCaptionCount : tool.href === "/clientquestion" ? cqCount : tool.href === "/reel-review" ? reelPlanCount : tool.href === "/client-chat" ? chatCount : tool.href === "/10free-admin" || tool.href === "/10free-tracker" ? freeWaiting : 0;
   if (q) {
-    const found = TOOLS.filter((t) => !HIDDEN_TOOLS.has(t.name) && !(vv && AESTHETICS_ONLY.has(t.name)) && (t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)));
+    const found = TOOLS.filter((t) => !HIDDEN_TOOLS.has(t.name) && !(vv && AESTHETICS_ONLY.has(t.name)) && !(!vv && VV_ONLY.has(t.name)) && (t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q)));
     return found.length ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{found.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} badge={badgeFor(tool)} vv={vv} />)}</div> : <p style={{ fontWeight: 800 }}>Nothing matches that.</p>;
   }
   if (activeGroup === "clients") return <ClientsGrid />;
-  const inGroup = TOOLS.filter((tool) => tool.group === activeGroup && !(vv && AESTHETICS_ONLY.has(tool.name)));
+  const inGroup = TOOLS.filter((tool) => tool.group === activeGroup && !(vv && AESTHETICS_ONLY.has(tool.name)) && !(!vv && VV_ONLY.has(tool.name)));
   const live = inGroup.filter((tool) => !HIDDEN_TOOLS.has(tool.name));
   const tucked = inGroup.filter((tool) => HIDDEN_TOOLS.has(tool.name));
   return (
