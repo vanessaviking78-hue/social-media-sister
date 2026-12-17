@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { AnnualGate } from "@/components/annual-gate";
+import Annual from "@/pages/annual";
+import { ForcedClientContext } from "@/lib/forced-client";
 import { usePresets } from "@/lib/use-presets";
 
 const BASE = import.meta.env.BASE_URL;
@@ -58,7 +59,14 @@ export default function VeryVanessaHome() {
           <button onClick={() => setTab("annual")} className={`rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black ${tab === "annual" ? "bg-black text-white" : "text-black hover:bg-black hover:text-white transition-colors"}`} style={{ letterSpacing: "0.18em" }}>Annual</button>
           <Link href="/vvaudits" className="rounded-full px-6 py-2 text-sm font-semibold uppercase border border-black text-black hover:bg-black hover:text-white transition-colors" style={{ letterSpacing: "0.18em" }}>Audits</Link>
         </div>
-        {tab === "annual" && <div className="text-black"><AnnualGate sector="social" /></div>}
+        {tab === "annual" && (
+          <div className="vv-annual text-black mt-6" style={{ fontFamily: "'Poppins', sans-serif" }}>
+            <style>{`.vv-annual, .vv-annual * { color: #000 !important; -webkit-text-fill-color: #000 !important; text-shadow: none !important; } .vv-annual input::placeholder { color: #000 !important; opacity: .45; }`}</style>
+            <ForcedClientContext.Provider value={{ pattern: /very\s*vanessa/i }}>
+              <Annual />
+            </ForcedClientContext.Provider>
+          </div>
+        )}
         {tab === "tools" && (
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {preset ? (
