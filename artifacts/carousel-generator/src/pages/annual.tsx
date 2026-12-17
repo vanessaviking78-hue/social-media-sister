@@ -747,6 +747,46 @@ function drawMythFact(ctx: CanvasRenderingContext2D, post: DatedPost, b: Brand, 
   ctx.textAlign = "left";
 }
 
+
+// MYTH AND FACT, alternative: the photo left as it is, with a chalk drawn Myth bubble on the left and a Fact bubble on the right.
+function drawMythFactBubbles(ctx: CanvasRenderingContext2D, post: DatedPost, b: Brand, hf: string, bf: string, photo: HTMLImageElement | null, deco?: Deco) {
+  const [myth, fact] = post.mf as [string, string];
+  ctx.fillStyle = deco?.bg || b.page; ctx.fillRect(0, 0, W, H);
+  if (photo) drawCover(ctx, photo);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const chalk = (cx: number, cy: number, rx: number, ry: number, cloud: boolean, passes: number) => {
+    for (let p = 0; p < passes; p++) {
+      const wob = 2 + p * 2.5, ph = rnd() * 6, ox = (rnd() - 0.5) * 12, oy = (rnd() - 0.5) * 12;
+      for (let layer = 0; layer < 2; layer++) {
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const t = (i / 120) * Math.PI * 2 + 0.2 * p;
+          const bump = cloud ? 1 + 0.07 * Math.sin(6 * t + ph) : 1 + 0.015 * Math.sin(3 * t + ph);
+          const px = cx + ox + Math.cos(t) * (rx + wob * Math.sin(2 * t + ph)) * bump + (rnd() - 0.5) * 1.5;
+          const py = cy + oy + Math.sin(t) * (ry + wob * Math.cos(3 * t + ph)) * bump + (rnd() - 0.5) * 1.5;
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = layer ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.9)"; ctx.lineWidth = layer ? 10 : 5; ctx.lineJoin = "round"; ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 420; i++) { const t = rnd() * Math.PI * 2; ctx.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.5})`; ctx.fillRect(cx + Math.cos(t) * (rx + (rnd() - 0.5) * 22), cy + Math.sin(t) * (ry + (rnd() - 0.5) * 22), 2 + rnd() * 2, 2 + rnd() * 2); }
+  };
+  const words = (cx: number, top: number, head: string, text: string, maxW: number, maxH: number, headSize: number) => {
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = b.text;
+    ctx.font = `${headSize}px "${hf}", sans-serif`; ctx.fillText(head, cx, top + headSize * 0.8, maxW);
+    let size = 52, lines: string[] = [];
+    for (; size >= 28; size -= 2) { ctx.font = `${size}px "${bf}", sans-serif`; lines = wrapLines(ctx, text, maxW); if (lines.length * size * 1.3 <= maxH) break; }
+    ctx.font = `${size}px "${bf}", sans-serif`;
+    lines.forEach((ln, i) => ctx.fillText(ln, cx, top + headSize * 0.8 + 62 + i * size * 1.3, maxW));
+  };
+  chalk(795, 300, 255, 205, false, 2);
+  chalk(320, 400, 300, 165, true, 2);
+  words(795, 178, "FACT", fact, 350, 200, 92);
+  words(320, 296, "MYTH", myth, 390, 150, 84);
+  ctx.textAlign = "left";
+}
+
 // One slide: a full bleed photo with the words in a gradient, a floating box or a column.
 async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco, subj: Subj | null = null): Promise<void> {
   const hf = fontById(b.head).family;
@@ -766,7 +806,7 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
     const ft = ctx.fillText.bind(ctx);
     ctx.fillText = ((t: string, x: number, y: number, mw?: number) => { if (mText) ctx.fillStyle = mText; ft(t, x + tdx, y + tdy, mw); }) as typeof ctx.fillText;
   }
-  if (post.mf && kind === 0) { drawMythFact(ctx, post, b, hf, bf, photo, deco); return; } // the Myth and Fact template
+  if (post.mf && kind === 0) { (deco?.lay === "mfbubbles" ? drawMythFactBubbles : drawMythFact)(ctx, post, b, hf, bf, photo, deco); return; } // the Myth and Fact template
   const lay0 = layoutFor(b, post, deco);
   if ((lay0 === "overlap" || lay0 === "mono" || lay0 === "split")) {
     const st = slideText(post, kind);
@@ -1545,8 +1585,8 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="uppercase tracking-widest text-muted-foreground">This post</span>
-                  {([["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"], ["overlap", "Overlap"], ["mono", "Mono giant"], ["split", "Split column"], ["recap", "Recap"], ["blocks", "Highlight blocks"], ["band", "Title band"], ["sparkle", "Sparkle title"], ["tight", "Tight title"], ["speech", "Speech box"], ["closed", "Closed"], ["linequote", "Line quote"], ["silhouette", "Silhouette"], ["frame", "Frame"], ["serif", "Serif title"], ["panel", "Colour panel"], ["twoblock", "Two blocks"], ["behind", "Sparkle behind"], ["bigword", "Big word"], ["collage", "Collage"], ["sidepanel", "Side panel"], ["boldcaps", "Pill caption"]] as const).map(([id, label]) => {
-                    const cur = layoutFor(brand, x, decoOf(x.id));
+                  {((x.mf ? [["mfboxes", "Myth and Fact boxes"], ["mfbubbles", "Myth and Fact bubbles"]] : [["gradient", "Gradient"], ["box", "Floating box"], ["column", "Column"], ["overlap", "Overlap"], ["mono", "Mono giant"], ["split", "Split column"], ["recap", "Recap"], ["blocks", "Highlight blocks"], ["band", "Title band"], ["sparkle", "Sparkle title"], ["tight", "Tight title"], ["speech", "Speech box"], ["closed", "Closed"], ["linequote", "Line quote"], ["silhouette", "Silhouette"], ["frame", "Frame"], ["serif", "Serif title"], ["panel", "Colour panel"], ["twoblock", "Two blocks"], ["behind", "Sparkle behind"], ["bigword", "Big word"], ["collage", "Collage"], ["sidepanel", "Side panel"], ["boldcaps", "Pill caption"]]) as [AnnualLayout, string][]).map(([id, label]) => {
+                    const cur = x.mf ? (decoOf(x.id).lay === "mfbubbles" ? "mfbubbles" : "mfboxes") : layoutFor(brand, x, decoOf(x.id));
                     return <button key={id} disabled={!preset} onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: id })} className={`rounded-full border px-2 py-0.5 ${cur === id ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{label}</button>;
                   })}
                   {decoOf(x.id).lay && <button className="underline text-muted-foreground" onClick={() => setDeco(x.id, { ...decoOf(x.id), lay: undefined })}>Use client style</button>}
