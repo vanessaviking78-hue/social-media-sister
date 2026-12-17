@@ -5,9 +5,10 @@ import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { annualSector } from "@/lib/annual-content/sector";
 import { AnnualGate } from "@/components/annual-gate";
+import { VvHooksBody } from "@/pages/vv-hooks";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, isMaryClient, maryPosts, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, isMaryClient, maryPosts, isNewIdeasClient, newIdeasPosts, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
 import { authHeaders, sameClientName } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
@@ -1149,6 +1150,10 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
   const showMary = !!preset && isMaryClient(preset.name);
   const inMary = view === "mary" && showMary;
   const maryList = useMemo(() => (showMary ? maryPosts(YEAR).map(withDate) : []), [showMary, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showNew = !!preset && isNewIdeasClient(preset.name); // Social Media Sister and VVMG: the NEWIDEAS section
+  const newList = useMemo(() => (showNew ? newIdeasPosts(YEAR).map(withDate) : []), [showNew, YEAR, brand.dates]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inList = inMary || showNew;
+  const listPosts = showNew ? newList : maryList;
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
   // The month's bundle can be bigger than 16 (the standard 16 plus extras). Myths always count towards the 16 a client sends.
   const std = m.posts.length;
@@ -1161,9 +1166,9 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
   const calPosts = useMemo(() => customised ? picks.map((x) => ({ ...x, date: pickedDates[x.id] ?? x.date })) : stdYear.filter((x) => x.date.slice(0, 7) === monthKey), [customised, picks, pickedDates, stdYear, monthKey]);
   const scheduledYear = stdYear.filter((x) => sched[x.id]).length;
   const scheduledMonth = calPosts.filter((x) => sched[x.id]).length;
-  const chosen = inMary ? maryList.filter((x) => ticked.includes(x.id)) : picks.map((x) => ({ ...x, date: customised ? (pickedDates[x.id] ?? x.date) : x.date }));
+  const chosen = inList ? listPosts.filter((x) => ticked.includes(x.id)) : picks.map((x) => ({ ...x, date: customised ? (pickedDates[x.id] ?? x.date) : x.date }));
   const toggle = (id: string) => {
-    if (!inMary && !ticked.includes(id) && picks.length >= QUOTA) { toast.error(`That is your ${QUOTA} for ${m.name}. Untick one to swap it.`); return; }
+    if (!inList && !ticked.includes(id) && picks.length >= QUOTA) { toast.error(`That is your ${QUOTA} for ${m.name}. Untick one to swap it.`); return; }
     setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   };
   const slug = (preset?.name ?? "client").toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -1217,10 +1222,10 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
 
 
   function moveTo(id: string, date: string) {
-    const x = yearPosts.find((y) => y.id === id) ?? maryList.find((y) => y.id === id);
+    const x = yearPosts.find((y) => y.id === id) ?? listPosts.find((y) => y.id === id);
     if (!x || x.date === date) return;
     if (sched[id]) { toast.error("That one is already scheduled. Change it in the Scheduler."); return; }
-    const master = (id.startsWith("mary-") ? maryPosts(YEAR) : MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns, mode))).find((y) => y.id === id)?.date;
+    const master = (id.startsWith("newideas-") ? newIdeasPosts(YEAR) : id.startsWith("mary-") ? maryPosts(YEAR) : MONTHS.flatMap((mm) => monthPostsFor(mm, YEAR, preset?.name, personalAns, mode))).find((y) => y.id === id)?.date;
     const next = { ...moved };
     if (date === master) delete next[id]; else next[id] = date;
     setBrand({ dates: next });
@@ -1365,31 +1370,31 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
           <p className="text-xs text-muted-foreground">Fonts, colours, layout and photos start from the client's saved style, change any of them here and it is remembered for that client. {store.note}</p>
         </section>
 
-        <section className="flex flex-wrap gap-2">
+        {!showNew && <section className="flex flex-wrap gap-2">
           {MONTHS.map((mm) => (
             <button key={mm.n} onClick={() => setMonth(mm.n)} onDragOver={(e) => { if (dragId) { e.preventDefault(); setMonth(mm.n); } }} className={`rounded-full px-4 py-1.5 text-sm border ${month === mm.n ? "bg-pink-500 text-white border-pink-500" : "border-border/50 hover:border-pink-400"}`}>{mm.name.slice(0, 3)}</button>
           ))}
-        </section>
+        </section>}
 
         <section className="rounded-xl border border-border/40 p-4 flex flex-wrap items-center gap-3">
           <div className="mr-auto">
-            <div className="font-semibold">{m.name} {YEAR}</div>
-            <div className="text-sm text-muted-foreground">{m.theme}</div>
+            <div className="font-semibold">{showNew ? "NEWIDEAS" : `${m.name} ${YEAR}`}</div>
+            <div className="text-sm text-muted-foreground">{showNew ? "Hooks for Social Media Sister and VVMG. New ones are added here as they come." : m.theme}</div>
           </div>
-          <div className="inline-flex rounded-full border border-border/50 p-0.5">
+          {!showNew && <div className="inline-flex rounded-full border border-border/50 p-0.5">
             <button onClick={() => setView("posts")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "posts" ? "bg-pink-500 text-white" : ""}`}><LayoutGrid className="w-4 h-4" /> Posts</button>
             <button onClick={() => setView("calendar")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "calendar" ? "bg-pink-500 text-white" : ""}`}><CalendarDays className="w-4 h-4" /> Calendar</button>
             {showMary && <button onClick={() => setView("mary")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "mary" ? "bg-pink-500 text-white" : ""}`}><Package className="w-4 h-4" /> MARY 12 days</button>}
-          </div>
-          <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {stdYear.length} across the year</span>
-          {inMary ? <span className="text-sm font-semibold rounded-full px-3 py-1 bg-pink-500/15 text-pink-300">{chosen.length} of {maryList.length} ticked, 12 Days of Christmas for Taunton</span> : <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{mode === "national" ? `${picks.length} of ${bundle.length} ticked` : `${picks.length} of ${QUOTA} picked from ${bundle.length}, Myths count as ${bundle.filter((x) => x.myth).length}`}</span>}
-          {inMary && <button className="text-sm underline" onClick={() => setTicked(chosen.length === maryList.length ? [] : maryList.map((x) => x.id))}>{chosen.length === maryList.length ? "Untick all" : "Tick all 12"}</button>}
-          {inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(maryList, "MARY 12 days")} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50"><CalendarClock className="w-4 h-4" /> Schedule all 12</button>}
-          {!inMary && <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : mode === "national" ? "Tick both for me" : "Fill to 16 for me"}</button>}
-          {!inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
+          </div>}
+          {!showNew && <span className="text-xs text-muted-foreground">{scheduledMonth} scheduled this month, {scheduledYear} of {stdYear.length} across the year</span>}
+          {inList ? <span className="text-sm font-semibold rounded-full px-3 py-1 bg-pink-500/15 text-pink-300">{chosen.length} of {listPosts.length} ticked, {showNew ? "NEWIDEAS" : "12 Days of Christmas for Taunton"}</span> : <span className={`text-sm font-semibold rounded-full px-3 py-1 ${picks.length >= QUOTA ? "bg-pink-500 text-white" : "bg-pink-500/15 text-pink-300"}`}>{mode === "national" ? `${picks.length} of ${bundle.length} ticked` : `${picks.length} of ${QUOTA} picked from ${bundle.length}, Myths count as ${bundle.filter((x) => x.myth).length}`}</span>}
+          {inList && <button className="text-sm underline" onClick={() => setTicked(chosen.length === listPosts.length ? [] : listPosts.map((x) => x.id))}>{chosen.length === listPosts.length ? "Untick all" : `Tick all ${listPosts.length}`}</button>}
+          {inList && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(listPosts, showNew ? "NEWIDEAS" : "MARY 12 days")} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50"><CalendarClock className="w-4 h-4" /> Schedule all {listPosts.length}</button>}
+          {!inList && <button className="text-sm underline" onClick={() => setTicked(customised ? [] : bundle.filter((x) => !x.myth && x.idx < std).slice(0, QUOTA - bundle.filter((x) => x.myth).length).map((x) => x.id))}>{customised ? "Clear my picks" : mode === "national" ? "Tick both for me" : "Fill to 16 for me"}</button>}
+          {!inList && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(calPosts, m.name)} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule {m.name}
           </button>}
-          {!inMary && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(stdYear, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>}
+          {!inList && <button disabled={!!busy || !preset} onClick={() => void scheduleMany(stdYear, "the year")} className="inline-flex items-center gap-2 rounded-full border border-pink-500 text-pink-400 px-5 py-2 text-sm font-medium disabled:opacity-50">Schedule the year</button>}
           <button disabled={!!busy} onClick={toSchedule} className="inline-flex items-center gap-2 rounded-full bg-pink-500 text-white px-5 py-2 text-sm font-medium disabled:opacity-50">
             {busy === "schedule" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarClock className="w-4 h-4" />} Schedule ticked
           </button>
@@ -1477,8 +1482,8 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
             ); })}
           </div>
         </details>}
-        {(view === "posts" || inMary) && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {(inMary ? maryList : posts).map((x) => (
+        {(view === "posts" || inList) && <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {(inList ? listPosts : posts).map((x) => (
             <div key={x.id} className={`rounded-xl p-3 space-y-2 border ${ticked.includes(x.id) || x.myth ? "border-pink-500" : "border-border/40"}`}>
               <label className="block relative cursor-pointer">
                 <Thumb post={x} brand={brand} photoUrl={photoFor(x)} onDeco={(d) => setDeco(x.id, d)} />
@@ -1486,6 +1491,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
                 <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs border border-border/50">{sched[x.id] ? "Scheduled " : ""}{pretty(x.date)}</span>
               </label>
               {x.mary && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MARY 12 DAYS</div>}
+              {x.newideas && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">NEWIDEAS</div>}
               {x.myth && <div className="text-xs rounded-full bg-pink-500 text-white px-3 py-1 w-fit font-semibold tracking-widest">MYTH</div>}
               {x.personal && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PERSONAL</div>}
               {x.problem && <div className="text-xs rounded-full border border-pink-500 text-pink-300 px-3 py-1 w-fit font-semibold tracking-widest">PROBLEM</div>}
@@ -1499,7 +1505,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
               <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
               <div className="flex flex-wrap gap-3">
                 <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
-                {x.mary && !sched[x.id] && <input type="date" aria-label="Change day" className="rounded border border-border/50 bg-background px-1 text-xs" value={x.date} min={`${YEAR - 1}-12-01`} max={`${YEAR + 1}-01-31`} onChange={(e) => { if (e.target.value) moveTo(x.id, e.target.value); }} />}
+                {(x.mary || x.newideas) && !sched[x.id] && <input type="date" aria-label="Change day" className="rounded border border-border/50 bg-background px-1 text-xs" value={x.date} min={`${YEAR - 1}-12-01`} max={`${YEAR + 1}-01-31`} onChange={(e) => { if (e.target.value) moveTo(x.id, e.target.value); }} />}
                 {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
               </div>
               <div className="space-y-1.5">
@@ -1601,6 +1607,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
             </div>
           ))}
         </section>}
+        {showNew && <details className="rounded-xl border border-border/40 p-4"><summary className="cursor-pointer font-semibold">My VVMG voice hooks</summary><div className="mt-4"><VvHooksBody /></div></details>}
       </main>
 
       <footer className="text-center text-xs text-muted-foreground py-8">© 2026 Very Vanessa Media Group Ltd. All rights reserved.</footer>

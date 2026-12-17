@@ -13,6 +13,8 @@ import { personalForMonth, type PersonalAnswers } from "./personal";
 export { hasPersonal, type PersonalAnswers } from "./personal";
 export { isRyderClient } from "./ryder";
 export { MARY_12_DAYS, isMaryClient, maryPosts } from "./mary-12-days";
+export { NEWIDEAS, isNewIdeasClient, newIdeasPosts } from "./newideas";
+import { isNewIdeasClient } from "./newideas";
 import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";
@@ -101,6 +103,7 @@ const REBECCA_POSTS: DatedPost[] = DECFEB_ROWS.map((r, i) => ({
 
 /** monthPosts, except that a client with her own ready written posts for that month gets those instead. */
 export function monthPostsFor(m: Month, YEAR_: number, clientName?: string, personal?: PersonalAnswers | null, mode?: "national"): DatedPost[] {
+  if (clientName && isNewIdeasClient(clientName)) return []; // Social Media Sister and VVMG use the NEWIDEAS section, never the aesthetics year
   if (mode === "national") return datePosts(m, nationalMonth(m.n, YEAR_), YEAR_, "nat-"); // the NATIONAL DAYS tab: two posts a month, on their days
   if (clientName && isRyderClient(clientName)) return datePosts(m, ryderMonth(m.n, personal), YEAR_); // The Ryder Clinic has its own highbrow year, written by hand
   if (clientName && REBECCA.test(clientName)) {
@@ -127,7 +130,7 @@ export function ctaLine(x: Post): string {
 }
 
 export function buildCaption(x: Post, area: string): string {
-  const tags = hashtags(area, x.hair);
+  const tags = x.newideas ? "" : hashtags(area, x.hair);
   if (x.cap) return [x.cap, tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
   return [x.h, "", x.c, "", x.q, "", ctaLine(x), tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
 }
