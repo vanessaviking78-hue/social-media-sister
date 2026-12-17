@@ -1706,9 +1706,9 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
                       <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="font-semibold text-foreground">Subtitle</span>
                         <input type="text" placeholder="Add a subtitle under the title" value={d.st ?? ""} onChange={(e) => set({ st: e.target.value || undefined })} className="w-64 rounded border border-border/50 bg-transparent px-2 py-0.5" />
+                        <span className="inline-flex items-center gap-1 font-semibold text-foreground">Subtitle colour <input type="color" value={d.sc ?? "#ffffff"} onChange={(e) => set({ sc: e.target.value })} className="h-9 w-12 cursor-pointer rounded border border-border/50 bg-transparent p-0" /></span>
+                        {Array.from(new Set([...sw, "#4b2e83", "#1b2a4a", "#c9a24b", "#f4c6d7"])).map((c) => <button key={c} title={c} onClick={() => set({ sc: c })} className={`h-6 w-6 rounded-full border ${(d.sc ?? "#ffffff").toLowerCase() === c.toLowerCase() ? "ring-2 ring-pink-500" : "border-border/50"}`} style={{ background: c }} />)}
                         {d.st && <>
-                          Colour <input type="color" value={d.sc ?? "#ffffff"} onChange={(e) => set({ sc: e.target.value })} className="h-6 w-8 cursor-pointer rounded border border-border/50 bg-transparent p-0" />
-                          {swatchRow(d.sc ?? "#ffffff", (c) => set({ sc: c }))}
                           <span className="inline-flex items-center gap-1">Size <input type="range" min={28} max={90} step={2} value={d.ss ?? 48} onChange={(e) => set({ ss: Number(e.target.value) })} /></span>
                           <span className="inline-flex items-center gap-1">Up or down <input type="range" min={-900} max={300} step={10} value={d.sy ?? 0} onChange={(e) => set({ sy: Number(e.target.value) })} /></span>
                           {(["l", "c", "r"] as const).map((a) => <button key={a} className={`rounded-full border px-2 py-0.5 ${(d.sa ?? "c") === a ? "bg-pink-500 text-white border-pink-500" : "border-border/50"}`} onClick={() => set({ sa: a })}>{a === "l" ? "Left" : a === "c" ? "Middle" : "Right"}</button>)}
