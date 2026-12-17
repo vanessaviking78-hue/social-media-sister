@@ -115,7 +115,7 @@ export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }
   const isVvClient = hasVvHooks && VV_NEW_CLIENT.test(label);
   const isClinic = !isHammered && !isFreehouse && !isSms && !isVvClient;
   const vvHooksTab = useMemo(() => ({ id: "vvclienthooks", label: "Hooks", Comp: () => <VvClientHooksTab name={label} /> }), [label]);
-  const vvTabs = [vvHooksTab, ...TABS.filter((t) => t.id === "about")];
+  const vvTabs = [vvHooksTab, ...(/oneela/i.test(label) ? TABS.filter((t) => t.id === "annual") : []), ...TABS.filter((t) => t.id === "about")]; // Oneela Protects also gets the ANNUAL tab, which shows her own ONEELA mock up posts
   const allTabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : isVvClient ? vvTabs : hasVvHooks ? [vvHooksTab, ...clinicTabs] : clinicTabs;
   const tabs = isClinic && !showOld ? allTabs.filter((t) => KEEP_TABS.has(t.id)) : allTabs;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
