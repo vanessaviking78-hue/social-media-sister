@@ -3,7 +3,7 @@ import { usePresets } from "@/lib/use-presets";
 import { NotesWorkspace } from "@/pages/notes";
 import { WhatsAppChatBox } from "@/components/whatsapp-chat-box";
 import { AnnualGate } from "@/components/annual-gate";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Users, Image as ImageIcon, User, Grid, BookOpen, Film, Play, Palette, MessageSquareText, Library, CalendarDays, BarChart3, ShieldCheck, ImagePlus, Sparkles, Bot, Wand2, MessageSquare, ScrollText, Package, Inbox, UploadCloud, Layers, CalendarRange, TableProperties, Eye, Send, FileText, CalendarClock, Twitter, TrendingUp, Newspaper, Camera, Sun, ListChecks, AlertTriangle, Target, Activity, Gift, Smartphone, PenSquare, Megaphone, BookImage, Video, Clapperboard, Captions, Trophy, Rows3, RotateCw, Search, ClipboardCheck, Grid3x3, Mail, Star, Heart, CalendarCheck, PackageOpen, BatteryCharging } from "lucide-react";
 import { Flower2, Crown, Gem, LogOut, TreePine, Scissors, LayoutTemplate, Flame, Ghost, Syringe } from "lucide-react";
 import { AdventCalendarIcon } from "@/components/advent-icon";
@@ -1841,12 +1841,24 @@ const VV_INDUSTRIES: { industry: string; match: RegExp; own?: string }[] = [
   { industry: "Construction", match: /hammered/i, own: "/hammered" },
   { industry: "Pubs and bars", match: /free(house|hold)/i, own: "/freehouse" },
   { industry: "Solicitors", match: /suits/i, own: "/suits" },
+  { industry: "Will writing and legal", match: /oneela/i },
   { industry: "Hair, barbers and nails", match: /hair by leah|rebecca webster|cut\s*throat|nail corner/i },
   { industry: "Recruitment", match: /tailored recruitment/i, own: "/tailored" },
   { industry: "Social media and business", match: /media madhouse|tips and hacks/i },
 ];
+// Clients that must exist as presets. If one is missing it is created once, here, so it appears straight away.
+const VV_MUST_EXIST = ["Oneela Protects"];
 function VvClients() {
-  const { presets, loading } = usePresets();
+  const { presets, loading, fetchPresets } = usePresets();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (loading || asked.current) return;
+    const missing = VV_MUST_EXIST.filter((n) => !presets.some((p) => p.name.toLowerCase() === n.toLowerCase()));
+    if (!missing.length) return;
+    asked.current = true;
+    Promise.all(missing.map((name) => fetch(`${BASE}/api/presets`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null)))
+      .then(() => { fetchPresets(); });
+  }, [loading, presets, fetchPresets]);
   if (loading) return <p style={{ fontWeight: 800 }}>Loading...</p>;
   const sections = VV_INDUSTRIES.map((ind) => ({
     ...ind,

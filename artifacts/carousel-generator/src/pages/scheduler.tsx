@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { usePresets } from "@/lib/use-presets";
 
-type PostContent = { imageUrls?: string[]; videoUrl?: string; videoUrls?: string[]; caption: string; title: string };
+type PostContent = { imageUrls?: string[]; facebookImageUrls?: string[]; videoUrl?: string; videoUrls?: string[]; caption: string; title: string };
 
 type ScheduledPost = {
   id: number;
@@ -217,6 +217,7 @@ function ScheduleDialog({ presets, onClose, onSaved, editing }: ScheduleDialogPr
   const [title, setTitle] = useState(editing?.content.title ?? "");
   const [caption, setCaption] = useState(editing?.content.caption ?? "");
   const [imageUrls, setImageUrls] = useState(editing?.content.imageUrls?.join("\n") ?? "");
+  const [fbImageUrls, setFbImageUrls] = useState(editing?.content.facebookImageUrls?.join("\n") ?? "");
   const [videoUrl, setVideoUrl] = useState(editing?.content.videoUrl ?? "");
   const [scheduledAt, setScheduledAt] = useState(() => {
     // A draft's scheduledAt is just a placeholder (set to "now" when it was
@@ -243,6 +244,7 @@ function ScheduleDialog({ presets, onClose, onSaved, editing }: ScheduleDialogPr
       title: title.trim() || "Untitled",
       ...(postType === "reel" ? { videoUrl: videoUrl.trim() } : {
         imageUrls: imageUrls.split("\n").map((u) => u.trim()).filter(Boolean),
+        ...(fbImageUrls.trim() ? { facebookImageUrls: fbImageUrls.split("\n").map((u) => u.trim()).filter(Boolean) } : {}),
       }),
     };
   }
@@ -389,6 +391,15 @@ function ScheduleDialog({ presets, onClose, onSaved, editing }: ScheduleDialogPr
                 onChange={(e) => setImageUrls(e.target.value)}
                 placeholder={"https://storage.../image1.jpg\nhttps://storage.../image2.jpg"}
                 rows={4}
+                className="w-full bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-pink-500 resize-none font-mono text-xs"
+              />
+              <p className="text-xs text-zinc-500 mt-1">Instagram uses these (1080x1350).</p>
+              <Label className="text-zinc-300 text-sm mb-1.5 mt-3 block">Facebook image URLs (1200x630, optional, one per line)</Label>
+              <textarea
+                value={fbImageUrls}
+                onChange={(e) => setFbImageUrls(e.target.value)}
+                placeholder={"Leave empty to use the Instagram images on Facebook too"}
+                rows={3}
                 className="w-full bg-zinc-800 border border-zinc-700 rounded-md px-3 py-2 text-white text-sm placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-pink-500 resize-none font-mono text-xs"
               />
             </div>

@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import VvClientHooksTab from "./vv-client-hooks-tab";
+import { vvClientHooksFor } from "@/lib/vv-client-hooks";
 import { TabBoundary } from "@/components/tab-boundary";
 import { ForcedClientContext, type ForcedClient } from "@/lib/forced-client";
 import { U_TREATMENTS } from "@/lib/universal-treatments";
@@ -41,7 +43,9 @@ const TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
 const DECFEB_TAB = { id: "decfeb", label: "DEC TO FEB", Comp: lazyTab(() => import("./decfeb-tab")) };
 
 // The tabs a clinic sees by default. Every other tab is still there, tucked behind "Show old tabs", in case one is needed.
-const KEEP_TABS = new Set(["new", "annual", "national", "hooks", "about"]);
+const KEEP_TABS = new Set(["new", "annual", "national", "hooks", "about", "vvclienthooks"]);
+// New VVMG clients who are not aesthetics clinics get their own small tab set. Older clients keep every tab they had and gain the Hooks tab.
+const VV_NEW_CLIENT = /oneela|tailored|suits|cut\s*throat/i;
 
 // Social Media Sister (Vanessa herself) has three tabs only: Xmas, Feral and Black Friday. No other client gets them.
 const SMS_TABS: { id: string; label: string; Comp: React.ComponentType }[] = [
@@ -66,7 +70,7 @@ const FREEHOUSE_TABS: { id: string; label: string; Comp: React.ComponentType }[]
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }) {
-  const [tab, setTab] = useState(/hammered/i.test(label) ? "hammered" : /free(house|hold)/i.test(label) ? "freehouse" : "new");
+  const [tab, setTab] = useState(/hammered/i.test(label) ? "hammered" : /free(house|hold)/i.test(label) ? "freehouse" : vvClientHooksFor(label) ? "vvclienthooks" : "new");
   const [ids, setIds] = useState<string[] | undefined>(undefined);
   const [showOld, setShowOld] = useState(false);
   useEffect(() => {
@@ -107,8 +111,12 @@ export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }
   const isFreehouse = /free(house|hold)/i.test(label);
   const isRebecca = /rebecca\s*webster/i.test(label);
   const clinicTabs = isRebecca ? TABS.flatMap((t) => (t.id === "decembernew" ? [t, DECFEB_TAB] : [t])) : TABS;
-  const isClinic = !isHammered && !isFreehouse && !isSms;
-  const allTabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : clinicTabs;
+  const hasVvHooks = !isHammered && !isFreehouse && !isSms && !!vvClientHooksFor(label);
+  const isVvClient = hasVvHooks && VV_NEW_CLIENT.test(label);
+  const isClinic = !isHammered && !isFreehouse && !isSms && !isVvClient;
+  const vvHooksTab = useMemo(() => ({ id: "vvclienthooks", label: "Hooks", Comp: () => <VvClientHooksTab name={label} /> }), [label]);
+  const vvTabs = [vvHooksTab, ...TABS.filter((t) => t.id === "about")];
+  const allTabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : isVvClient ? vvTabs : hasVvHooks ? [vvHooksTab, ...clinicTabs] : clinicTabs;
   const tabs = isClinic && !showOld ? allTabs.filter((t) => KEEP_TABS.has(t.id)) : allTabs;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (

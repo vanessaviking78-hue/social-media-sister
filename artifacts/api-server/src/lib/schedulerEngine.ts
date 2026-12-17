@@ -438,7 +438,7 @@ async function igPostComment(igMediaId: string, token: string, commentText: stri
   }
 }
 
-type PostContent = { imageUrls?: string[]; coverVideoUrl?: string; videoUrl?: string; videoUrls?: string[]; caption: string; title: string; firstComment?: string; musicTrack?: { name: string; artist: string } | null; platforms?: string[] };
+type PostContent = { imageUrls?: string[]; facebookImageUrls?: string[]; coverVideoUrl?: string; videoUrl?: string; videoUrls?: string[]; caption: string; title: string; firstComment?: string; musicTrack?: { name: string; artist: string } | null; platforms?: string[] };
 
 async function fireMetaRail(post: typeof scheduledPostsTable.$inferSelect, preset: typeof clientPresetsTable.$inferSelect): Promise<{ igPostId?: string; fbPostId?: string }> {
   const token = preset.metaPageAccessToken;
@@ -574,7 +574,9 @@ async function fireMetaRail(post: typeof scheduledPostsTable.$inferSelect, prese
     catch (e: any) { errors.push(`IG: ${e.message}`); }
   }
   if (pageId && wantFB) {
-    try { result.fbPostId = await postCarouselToFB(pageId, token, content.imageUrls, caption); }
+    // A post can carry its own Facebook sized images (1200x630); Instagram always uses imageUrls (1080x1350).
+    const fbImages = content.facebookImageUrls?.length ? content.facebookImageUrls : content.imageUrls;
+    try { result.fbPostId = await postCarouselToFB(pageId, token, fbImages, caption); }
     catch (e: any) { errors.push(`FB: ${e.message}`); }
   }
   if (errors.length > 0) {
