@@ -70,7 +70,7 @@ const FREEHOUSE_TABS: { id: string; label: string; Comp: React.ComponentType }[]
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }) {
-  const [tab, setTab] = useState(/hammered/i.test(label) ? "hammered" : /free(house|hold)/i.test(label) ? "freehouse" : vvClientHooksFor(label) ? "vvclienthooks" : "new");
+  const [tab, setTab] = useState(/oneela/i.test(label) ? "annual" : /hammered/i.test(label) ? "hammered" : /free(house|hold)/i.test(label) ? "freehouse" : vvClientHooksFor(label) ? "vvclienthooks" : "new");
   const [ids, setIds] = useState<string[] | undefined>(undefined);
   const [showOld, setShowOld] = useState(false);
   useEffect(() => {
@@ -115,7 +115,7 @@ export function ClientHub({ label, pattern }: { label: string; pattern: RegExp }
   const isVvClient = hasVvHooks && VV_NEW_CLIENT.test(label);
   const isClinic = !isHammered && !isFreehouse && !isSms && !isVvClient;
   const vvHooksTab = useMemo(() => ({ id: "vvclienthooks", label: "Hooks", Comp: () => <VvClientHooksTab name={label} /> }), [label]);
-  const vvTabs = [vvHooksTab, ...(/oneela/i.test(label) ? TABS.filter((t) => t.id === "annual") : []), ...TABS.filter((t) => t.id === "about")]; // Oneela Protects also gets the ANNUAL tab, which shows her own ONEELA mock up posts
+  const vvTabs = [...(/oneela/i.test(label) ? TABS.filter((t) => t.id === "annual") : []), vvHooksTab, ...TABS.filter((t) => t.id === "about")]; // Oneela Protects also gets the ANNUAL tab, which shows her own ONEELA mock up posts
   const allTabs = isHammered ? HAMMERED_TABS : isFreehouse ? FREEHOUSE_TABS : isSms ? SMS_TABS : isVvClient ? vvTabs : hasVvHooks ? [vvHooksTab, ...clinicTabs] : clinicTabs;
   const tabs = isClinic && !showOld ? allTabs.filter((t) => KEEP_TABS.has(t.id)) : allTabs;
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
