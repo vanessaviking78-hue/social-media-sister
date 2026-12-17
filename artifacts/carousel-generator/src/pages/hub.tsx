@@ -1458,7 +1458,7 @@ const [creditLow, setCreditLow] = useState(false);
 const [, navigate] = useLocation();
 const [query, setQuery] = useState("");
 const [showTucked, setShowTucked] = useState(false);
-const [activeGroup, setActiveGroup] = useState<"annual" | "work" | "notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle">(vv ? "annual" : "notes");
+const [activeGroup, setActiveGroup] = useState<"annual" | "work" | "notes" | "today" | "admin" | "content" | "carousel" | "clients" | "club" | "xmasshoot" | "decbundle" | "vvclients">(vv ? "annual" : "notes");
 useEffect(() => {
 const pw = localStorage.getItem("cybersuite-pw") || "";
 if (!pw) return;
@@ -1659,6 +1659,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 {[
 { key: "annual", label: "Annual", icon: CalendarRange },
 { key: "work", label: "VVMG Work", icon: Sparkles },
+{ key: "vvclients", label: "Clients", icon: Users },
 { key: "notes", label: "Notes", icon: FileText },
 { key: "studio", label: "Studio", icon: Wand2, href: "/studio" },
 { key: "today", label: "Today & Clients" },
@@ -1670,7 +1671,7 @@ Your Google AI Studio credits look empty, so Studio portraits are failing. Top u
 { key: "xmasshoot", label: "Xmas Shoot", icon: TreePine },
 { key: "decbundle", label: "December Bundle", icon: Gift },
 { key: "photoshop", label: "Photo Shop", icon: Camera, href: "/photoshop" },
-].filter((tab) => vv ? (tab.key === "annual" || tab.key === "work") : (tab.key !== "annual" && tab.key !== "work")).map((tab) => {
+].filter((tab) => vv ? (tab.key === "annual" || tab.key === "work" || tab.key === "vvclients") : (tab.key !== "annual" && tab.key !== "work" && tab.key !== "vvclients")).map((tab) => {
 const on = activeGroup === tab.key;
 return (
 <button
@@ -1705,6 +1706,7 @@ style={{ background: vv ? (on ? "#fff" : "#000") : (on ? "#ff1f8e" : "#000"), co
   ];
   return <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">{work.map((tool, i) => <ToolCard key={tool.href + tool.name} idx={i} tool={tool} vv />)}</div>;
 })()}
+{vv && activeGroup === "vvclients" && <VvClients />}
 {activeGroup === "annual" && <div className="text-black"><AnnualGate sector="social" /></div>}
 {activeGroup === "notes" && <NotesWorkspace />}
 
@@ -1829,6 +1831,40 @@ function ClubMemberTiles() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+// VVMG CLIENTS: every client that is not an aesthetics clinic, one section per industry, each opening that client's own page or preset.
+// To add a new non aesthetics client, add its name pattern to the right industry below (or add a new industry).
+const VV_INDUSTRIES: { industry: string; match: RegExp; own?: string }[] = [
+  { industry: "Construction", match: /hammered/i, own: "/hammered" },
+  { industry: "Pubs and bars", match: /free(house|hold)/i, own: "/freehouse" },
+  { industry: "Solicitors", match: /suits/i, own: "/suits" },
+  { industry: "Hair, barbers and nails", match: /hair by leah|rebecca webster|cut\s*throat|nail corner/i },
+  { industry: "Recruitment", match: /tailored recruitment/i, own: "/tailored" },
+  { industry: "Social media and business", match: /media madhouse|tips and hacks/i },
+];
+function VvClients() {
+  const { presets, loading } = usePresets();
+  if (loading) return <p style={{ fontWeight: 800 }}>Loading...</p>;
+  const sections = VV_INDUSTRIES.map((ind) => ({
+    ...ind,
+    items: presets.filter((p) => ind.match.test(p.name)).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })),
+  })).filter((sec) => sec.items.length > 0);
+  if (!sections.length) return <p style={{ fontWeight: 800 }}>No non aesthetics clients found yet.</p>;
+  return (
+    <div className="space-y-10">
+      {sections.map((sec) => (
+        <div key={sec.industry}>
+          <h2 style={{ fontFamily: "'League Spartan', sans-serif", fontWeight: 900, fontSize: "1.4rem", textTransform: "uppercase", marginBottom: 12, color: "#000" }}>{sec.industry}</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+            {sec.items.map((p, i) => (
+              <ToolCard key={p.id} idx={i} vv tool={{ href: sec.own ?? `/client/${p.id}`, group: "clients", icon: Users, name: p.name, description: p.seoArea || sec.industry, color: "", border: "", iconColor: "" }} />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
