@@ -22,7 +22,7 @@ const W = 1080;
 const H = 1350;
 
 type Layout = AnnualLayout | "mix";
-type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; own?: string[]; deco: Record<string, Deco>; dates?: Record<string, string>; sched?: Record<string, string> };
+type Brand = { head: string; body: string; page: string; text: string; accent: string; area: string; clinic: string; layout: Layout; photos: string[]; photoClient: string; own?: string[]; deco: Record<string, Deco>; dates?: Record<string, string>; sched?: Record<string, string>; logo?: "off" | "br" | "bl" | "tr" | "tl"; logoSize?: number; metal?: "" | "gold" | "rose" | "silver"; logoUrl?: string };
 const FALLBACK: Brand = { head: "just-sans-semibold", body: "just-sans-regular", page: "#ffffff", text: "#1a1a1a", accent: "#e91e8c", area: "", clinic: "", layout: "gradient", photos: [], photoClient: "", deco: {}, dates: {}, sched: {} };
 const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "gradient", label: "Gradient" },
@@ -92,6 +92,7 @@ function startingBrand(p: ClientPreset): Brand {
     accent: hexOk(p.accentColor) ?? hexOk(p.overlayColor) ?? FALLBACK.accent,
     area: p.seoArea ?? "",
     clinic: p.name,
+    ...(/oneela/i.test(p.name) ? { logo: "br" as const, metal: "gold" as const } : {}), // Oneela Protects: her logo always bottom right and the writing in metallic gold
     layout: "gradient",
     photos: [],
     photoClient: "",
@@ -800,10 +801,37 @@ function layoutFor(b: Brand, post: DatedPost, deco?: Deco): Lay {
 }
 
 
+// The client's logo from their preset, kept in the same corner on every slide. Off unless the client has chosen a corner.
+const logoCache = new Map<string, Promise<HTMLImageElement | null>>();
+function loadLogo(url: string): Promise<HTMLImageElement | null> {
+  let hit = logoCache.get(url);
+  if (!hit) {
+    hit = new Promise((resolve) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = url; });
+    logoCache.set(url, hit);
+  }
+  return hit;
+}
+async function drawClientLogo(canvas: HTMLCanvasElement, b: Brand): Promise<void> {
+  if (!b.logo || b.logo === "off" || !b.logoUrl) return;
+  const img = await loadLogo(b.logoUrl);
+  if (!img) return;
+  const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.width / W, 0, 0);
+  const box = b.logoSize ?? 200, m = 48; // longest side in pixels on the 1080 wide slide, and the margin from the edge
+  const sc = Math.min(box / img.naturalWidth, box / img.naturalHeight);
+  const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+  const x = b.logo === "br" || b.logo === "tr" ? W - m - w : m;
+  const y = b.logo === "br" || b.logo === "bl" ? H - m - h : m;
+  ctx.save();
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+}
+
 // One slide: a full bleed photo with the words in a gradient, a floating box or a column.
 // Draws the slide, then her subtitle line on top if she wrote one.
 async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost, b: Brand, width: number, photo: HTMLImageElement | null, deco?: Deco, subj: Subj | null = null): Promise<void> {
   await drawSlideBase(canvas, kind, post, b, width, photo, deco, subj);
+  await drawClientLogo(canvas, b);
   const sub = deco?.st?.trim();
   if (!sub || kind !== 0) return;
   const ctx = canvas.getContext("2d")!;
@@ -829,9 +857,10 @@ async function drawSlideBase(canvas: HTMLCanvasElement, kind: Kind, post: DatedP
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   delete canvas.dataset.box;
-  const metal = deco?.mt ? metalGrad(ctx, deco.mt) : null;
+  const mtKind = deco?.mt ?? (b.metal || undefined); // a post's own finish wins, otherwise the client's writing finish
+  const metal = mtKind ? metalGrad(ctx, mtKind) : null;
   const mPanel = metal && deco?.mpn ? metal : null; // metallic bands, panels and backgrounds
-  const mText = metal && deco?.mtx ? metal : null; // metallic text
+  const mText = metal && (deco?.mt ? deco?.mtx : true) ? metal : null; // metallic text
   const tdx = deco?.tx?.dx ?? 0, tdy = deco?.tx?.dy ?? 0; // the words can be moved on every look
   if (mText || tdx || tdy) {
     const ft = ctx.fillText.bind(ctx);
@@ -1198,7 +1227,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
     return hasPersonal(f.answers) ? "ok" : "partial";
   };
   const personalAns: PersonalAnswers | null = useMemo(() => (preset && profiles ? (profileOf(preset.name)?.answers ?? {}) : null), [preset?.name, profiles]); // eslint-disable-line react-hooks/exhaustive-deps
-  const brand: Brand = useMemo(() => (preset ? { ...startingBrand(preset), ...(store.value[String(preset.id)] ?? {}) } : FALLBACK), [preset, store.value]);
+  const brand: Brand = useMemo(() => (preset ? { ...startingBrand(preset), ...(store.value[String(preset.id)] ?? {}), logoUrl: preset.logoUrl || undefined } : FALLBACK), [preset, store.value]);
   const setBrand = (patch: Partial<Brand>) => { if (preset) store.set({ ...store.value, [String(preset.id)]: { ...brand, ...patch } }); };
 
   useEffect(() => {
@@ -1446,6 +1475,30 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
                 </div>
               </label>
             ))}
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Logo on every post
+              <select className={inputCls} value={brand.logo ?? "off"} disabled={!preset} onChange={(e) => setBrand({ logo: e.target.value as Brand["logo"] })}>
+                <option value="off">Off</option>
+                <option value="br">Bottom right</option>
+                <option value="bl">Bottom left</option>
+                <option value="tr">Top right</option>
+                <option value="tl">Top left</option>
+              </select>
+              <span className="block normal-case tracking-normal text-[11px] text-muted-foreground">{preset?.logoUrl ? "Uses the logo saved on this client's preset." : "This client has no logo saved on their preset yet."}</span>
+            </label>
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Logo size
+              <input type="range" min={100} max={360} step={10} className="w-full" value={brand.logoSize ?? 200} disabled={!preset || !brand.logo || brand.logo === "off"} onChange={(e) => setBrand({ logoSize: Number(e.target.value) })} />
+            </label>
+            <label className="text-xs uppercase tracking-widest space-y-1 block">Writing finish
+              <select className={inputCls} value={brand.metal ?? ""} disabled={!preset} onChange={(e) => setBrand({ metal: e.target.value as Brand["metal"] })}>
+                <option value="">Plain colour</option>
+                <option value="gold">Metallic gold</option>
+                <option value="rose">Metallic rose gold</option>
+                <option value="silver">Metallic silver</option>
+              </select>
+              <span className="block normal-case tracking-normal text-[11px] text-muted-foreground">Applies to every post's words. A post's own Metallic choice still wins.</span>
+            </label>
           </div>
           <div className="space-y-2">
             <div className="text-xs uppercase tracking-widest">Where the words go</div>
