@@ -14,7 +14,9 @@ export { hasPersonal, type PersonalAnswers } from "./personal";
 export { isRyderClient } from "./ryder";
 export { MARY_12_DAYS, isMaryClient, maryPosts } from "./mary-12-days";
 export { NEWIDEAS, isNewIdeasClient, newIdeasPosts } from "./newideas";
+export { ONEELA, isOneelaClient, oneelaPosts } from "./oneela";
 import { isNewIdeasClient } from "./newideas";
+import { isOneelaClient } from "./oneela";
 import { DECFEB_ROWS } from "../decfeb";
 
 export type { Post, Month } from "./types";
@@ -103,6 +105,7 @@ const REBECCA_POSTS: DatedPost[] = DECFEB_ROWS.map((r, i) => ({
 
 /** monthPosts, except that a client with her own ready written posts for that month gets those instead. */
 export function monthPostsFor(m: Month, YEAR_: number, clientName?: string, personal?: PersonalAnswers | null, mode?: "national"): DatedPost[] {
+  if (clientName && isOneelaClient(clientName)) return []; // Oneela Protects has her own ONEELA section, never the aesthetics year
   if (clientName && isNewIdeasClient(clientName)) return []; // Social Media Sister and VVMG use the NEWIDEAS section, never the aesthetics year
   if (mode === "national") return datePosts(m, nationalMonth(m.n, YEAR_), YEAR_, "nat-"); // the NATIONAL DAYS tab: two posts a month, on their days
   if (clientName && isRyderClient(clientName)) return datePosts(m, ryderMonth(m.n, personal), YEAR_); // The Ryder Clinic has its own highbrow year, written by hand
@@ -125,12 +128,19 @@ export function hashtags(area: string, hair = false): string {
   return [`#${a}Aesthetics`, `#${a}Skincare`, `#${a}Beauty`, `#${a}Mums`, `#${a}Glow`].join(" ");
 }
 
+/** Oneela Protects: five hashtags from the area with wills, probate and family protection themes (nothing aesthetic). */
+export function oneelaHashtags(area: string): string {
+  const a = area.replace(/[^A-Za-z0-9]/g, "");
+  if (!a) return "";
+  return [`#${a}Wills`, `#${a}Probate`, `#${a}Solicitor`, `#${a}FamilyProtection`, `#${a}Mums`].join(" ");
+}
+
 export function ctaLine(x: Post): string {
   return x.x ?? `Comment ${x.w} for more info`;
 }
 
 export function buildCaption(x: Post, area: string): string {
-  const tags = x.newideas ? "" : hashtags(area, x.hair);
+  const tags = x.newideas ? "" : x.oneela ? oneelaHashtags(area) : hashtags(area, x.hair);
   if (x.cap) return [x.cap, tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
   return [x.h, "", x.c, "", x.q, "", ctaLine(x), tags ? "" : null, tags || null].filter((l) => l !== null).join("\n");
 }
