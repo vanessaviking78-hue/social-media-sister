@@ -14,7 +14,7 @@ export { hasPersonal, type PersonalAnswers } from "./personal";
 export { isRyderClient } from "./ryder";
 export { MARY_12_DAYS, isMaryClient, maryPosts } from "./mary-12-days";
 export { NEWIDEAS, isNewIdeasClient, newIdeasPosts } from "./newideas";
-export { ONEELA, isOneelaClient, oneelaPosts } from "./oneela";
+export { ONEELA, ONEELA_MONTHS, isOneelaClient, oneelaPosts } from "./oneela";
 import { isNewIdeasClient } from "./newideas";
 import { isOneelaClient } from "./oneela";
 import { DECFEB_ROWS } from "../decfeb";

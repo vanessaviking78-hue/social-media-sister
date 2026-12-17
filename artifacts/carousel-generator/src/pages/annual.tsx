@@ -10,7 +10,7 @@ import { AnnualGate } from "@/components/annual-gate";
 import { VvHooksBody } from "@/pages/vv-hooks";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
 import { SUITE_FONTS, fontById, injectSuiteFontCss } from "@/lib/suite-fonts";
-import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, isMaryClient, maryPosts, isNewIdeasClient, newIdeasPosts, isOneelaClient, oneelaPosts, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
+import { MONTHS, YEAR as DEFAULT_YEAR, buildCaption, ctaLine, monthPostsFor, monthSlots, QUOTA, hasPersonal, isMaryClient, maryPosts, isNewIdeasClient, newIdeasPosts, isOneelaClient, oneelaPosts, ONEELA_MONTHS, type DatedPost, type PersonalAnswers } from "@/lib/annual-content";
 import { authHeaders, sameClientName } from "@/lib/use-approval";
 import { NO_DECO, type AnnualLayout, type Deco } from "@/lib/annual-deco";
 import { cutoutUrl, findFaceBox, type Box } from "@/lib/studio-depth";
@@ -1317,7 +1317,8 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
   const showList = showNew || showOne;
   const listName = showOne ? "ONEELA" : "NEWIDEAS";
   const inList = inMary || showList;
-  const listPosts = showOne ? oneList : showNew ? newList : maryList;
+  const [oneMonth, setOneMonth] = useState(0); // 0 = the whole Oneela year
+  const listPosts = showOne ? (oneMonth ? oneList.filter((x) => x.date.slice(5, 7) === String(oneMonth).padStart(2, "0")) : oneList) : showNew ? newList : maryList;
   const monthKey = `${YEAR}-${String(month).padStart(2, "0")}`;
   // The month's bundle can be bigger than 16 (the standard 16 plus extras). Myths always count towards the 16 a client sends.
   const std = m.posts.length;
@@ -1347,7 +1348,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
   // Once a post is booked or banked, its hook is crossed out in the client's Hooks bank so it cannot be used twice.
   const markPosted = (x: DatedPost) => {
     if (!preset || !x.oneela) return;
-    const set = vvClientHooksFor(preset.name), h = vvHookMatching(preset.name, x.h);
+    const set = vvClientHooksFor(preset.name), h = vvHookMatching(preset.name, x.src ?? x.h);
     if (set && h) markHooksUsed(set.label, [h]);
   };
 
@@ -1587,8 +1588,12 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
         <section className="rounded-xl border border-border/40 p-4 flex flex-wrap items-center gap-3">
           <div className="mr-auto">
             <div className="font-semibold">{showList ? listName : `${m.name} ${YEAR}`}</div>
-            <div className="text-sm text-muted-foreground">{showOne ? "Mock up posts for Oneela Protects in four pillars: relatability, enquiries, education and myths." : showNew ? "Hooks for Social Media Sister and VVMG. New ones are added here as they come." : m.theme}</div>
+            <div className="text-sm text-muted-foreground">{showOne ? (oneMonth ? `${ONEELA_MONTHS[oneMonth - 1].name}: ${ONEELA_MONTHS[oneMonth - 1].theme}` : "A year of posts for Oneela Protects, month by month, in four pillars: relatability, enquiries, education and myths. Every hook from her Hooks bank is in here too.") : showNew ? "Hooks for Social Media Sister and VVMG. New ones are added here as they come." : m.theme}</div>
           </div>
+          {showOne && <select value={oneMonth} onChange={(e) => setOneMonth(Number(e.target.value))} className="rounded-full border border-pink-500 bg-background px-3 py-1 text-sm">
+            <option value={0}>Whole year ({oneList.length})</option>
+            {ONEELA_MONTHS.map((mo) => <option key={mo.n} value={mo.n}>{mo.name} ({oneList.filter((x) => x.date.slice(5, 7) === String(mo.n).padStart(2, "0")).length})</option>)}
+          </select>}
           {!showList && <div className="inline-flex rounded-full border border-border/50 p-0.5">
             <button onClick={() => setView("posts")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "posts" ? "bg-pink-500 text-white" : ""}`}><LayoutGrid className="w-4 h-4" /> Posts</button>
             <button onClick={() => setView("calendar")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${view === "calendar" ? "bg-pink-500 text-white" : ""}`}><CalendarDays className="w-4 h-4" /> Calendar</button>
