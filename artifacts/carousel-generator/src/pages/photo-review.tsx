@@ -77,7 +77,9 @@ export default function PhotoReview() {
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const clients = useMemo(() => Array.from(new Set(rows.map((r) => r.clientName || "No client"))).sort((a, b) => a.localeCompare(b)), [rows]);
+  // Clients with no photos yet are listed here so photos can be added to them (the list otherwise only shows clients that already have rows).
+const NEW_CLIENTS = ["Oneela Protects"];
+  const clients = useMemo(() => Array.from(new Set([...rows.map((r) => r.clientName || "No client"), ...NEW_CLIENTS])).sort((a, b) => a.localeCompare(b)), [rows]);
   const shown = rows.filter((r) => !client || (r.clientName || "No client") === client);
   const groups = useMemo(() => {
     const m = new Map<string, Row[]>();
