@@ -10,7 +10,7 @@ const o = (h: string, sl: [string, string, string], q: string, w: string, x: str
 
 // A static Myth and Fact post: one image with a Myth box and a Fact box.
 const mf = (myth: string, fact: string, q: string, w: string, x: string): Post => ({
-  h: `MYTH: ${myth}`, c: `${myth} ${fact}`, q, w, x, oneela: true, nov: true, s: fact, mf: [myth, fact],
+  h: `MYTH: ${myth}`, c: `${myth} ${fact}`, sl: [fact, fact, fact], q, w, x, oneela: true, nov: true, s: fact, mf: [myth, fact],
   cap: [`Myth: ${myth}`, `Fact: ${fact}`, q, x.endsWith(".") ? x : `${x}.`].join("\n\n"),
 });
 
