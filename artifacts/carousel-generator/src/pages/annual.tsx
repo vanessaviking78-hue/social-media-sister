@@ -4,6 +4,8 @@ import { ArrowLeft, CalendarClock, CalendarDays, CalendarRange, Copy, LayoutGrid
 import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { annualSector } from "@/lib/annual-content/sector";
+import { vvClientHooksFor, vvHookMatching } from "@/lib/vv-client-hooks";
+import { markHooksUsed } from "@/lib/hook-used";
 import { AnnualGate } from "@/components/annual-gate";
 import { VvHooksBody } from "@/pages/vv-hooks";
 import { ScheduleModal, type SchedulePostPayload } from "@/components/schedule-modal";
@@ -1253,6 +1255,13 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
   const needsClient = () => { if (!preset) { toast.error("Choose a client first"); return true; } return false; };
   const needsTicks = () => { if (chosen.length === 0) { toast.error("Tick the posts you want first"); return true; } return false; };
 
+  // Once a post is booked or banked, its hook is crossed out in the client's Hooks bank so it cannot be used twice.
+  const markPosted = (x: DatedPost) => {
+    if (!preset || !x.oneela) return;
+    const set = vvClientHooksFor(preset.name), h = vvHookMatching(preset.name, x.h);
+    if (set && h) markHooksUsed(set.label, [h]);
+  };
+
   async function toBank() {
     if (needsClient() || needsTicks() || !preset) return;
     setBusy("bank");
@@ -1264,6 +1273,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
         const content = { imageUrls, caption: captionOf(x), title: x.h, platforms: ["instagram", "facebook"], sourceTool: "annual" };
         const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: x.nov ? "single-image" : "carousel", content, status: "draft", presetId: preset.id }) });
         if (!r.ok) { const d = await r.json().catch(() => ({ error: "Failed" })); throw new Error(d.error || "Could not save to the Client Bank"); }
+        markPosted(x);
       }
       toast.success(`${chosen.length} post${chosen.length === 1 ? "" : "s"} added to the Client Bank`, { id });
       setTicked([]);
@@ -1337,6 +1347,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
         const content = { imageUrls, caption: captionOf(x), title: x.h, platforms: ["instagram", "facebook"], sourceTool: "annual" };
         const r = await fetch(`${BASE}/api/scheduler/posts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postType: x.nov ? "single-image" : "carousel", content, scheduledAt: at, isTrial: false, notes: "", presetId: preset.id }) });
         if (!r.ok) { const d = await r.json().catch(() => ({ error: "Failed" })); throw new Error(d.error || "Could not schedule that post"); }
+        markPosted(x);
         live = { ...live, [x.id]: at };
         done++;
         setBrand({ sched: live });
