@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, CalendarClock, CalendarDays, CalendarRange, Copy, LayoutGrid, Loader2, Package } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarDays, CalendarRange, Copy, Download, LayoutGrid, Loader2, Package } from "lucide-react";
 import { toast } from "sonner";
 import { usePresets, type ClientPreset } from "@/lib/use-presets";
 import { annualSector } from "@/lib/annual-content/sector";
@@ -815,7 +815,7 @@ async function drawSlide(canvas: HTMLCanvasElement, kind: Kind, post: DatedPost,
   const toks: Tok[] = sub.split(/\s+/).map((t) => ({ t, it: false }));
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 14;
-  mixedBlock(ctx, toks, family, { w: W - 200, maxH: 300, max: size, min: Math.min(size, 28), lh: 1.25, x, top: H - 400 + (deco?.sy ?? 0), align: al === "l" ? "left" : al === "r" ? "right" : "center", colour: () => deco?.sc ?? "#ffffff" });
+  mixedBlock(ctx, toks, family, { w: W - 200, maxH: 300, max: size, min: Math.min(size, 28), lh: 1.25, x, top: H - 400 + (deco?.sy ?? 0), align: al === "l" ? "left" : al === "r" ? "right" : "center", colour: () => ((deco?.mt && deco?.mtx ? metalGrad(ctx, deco.mt) : deco?.sc ?? "#ffffff") as unknown as string) });
   ctx.restore();
 }
 
@@ -905,7 +905,13 @@ async function drawSlideBase(canvas: HTMLCanvasElement, kind: Kind, post: DatedP
     stackDraw(ctx, st, 90, top);
     name(90, H - 90);
   } else if (lay === "box") {
-    const bw = Math.min(W - 40, Math.max(360, deco?.box?.w ?? W - 180));
+    let bw = Math.min(W - 40, Math.max(360, deco?.box?.w ?? W - 180));
+    if (deco?.box?.w === undefined) { // until she drags the edges, the box wraps snugly round the words and their font
+      const st0 = stackMeasure(ctx, items(999, 600), W - 180 - 88, gap);
+      let mw = 0;
+      for (const p of st0.parts) { ctx.font = `${p.m.size}px "${p.it.family}", sans-serif`; for (const ln of p.m.lines) mw = Math.max(mw, ctx.measureText(ln).width); }
+      bw = Math.min(W - 180, Math.max(360, Math.ceil(mw) + (mw + 88 < 600 ? 88 : 120) + 8));
+    }
     const pad = bw < 600 ? 44 : 60;
     const st = stackMeasure(ctx, items(999, 600), bw - pad * 2, gap);
     const auto = st.total + 220; // as tall as its words need, or taller if she has stretched it
@@ -1069,6 +1075,31 @@ async function renderAndUpload(post: DatedPost, brand: Brand, slug: string, phot
     try { shots.push(c.toDataURL("image/png")); } catch { throw new Error("A photo would not export. Pick a different approved photo."); }
   }
   return uploadPngs(shots, shots.map((_, n) => `annual-${slug}-${post.id}-${n + 1}-${Date.now()}.png`));
+}
+
+// Downloads one post's slides as PNG files, exactly as they are drawn on screen.
+async function downloadPost(post: DatedPost, brand: Brand, photoUrl: string) {
+  const id = toast.loading("Getting your download ready");
+  try {
+    const im = await loadPhoto(photoUrl);
+    const sj = im && needsCut(layoutFor(brand, post, brand.deco[post.id])) && !brand.deco[post.id]?.nc ? await subjectFor(photoUrl, im) : null;
+    const kinds = post.nov ? [0 as Kind] : KINDS;
+    for (const [n, kind] of kinds.entries()) {
+      const c = document.createElement("canvas");
+      await drawSlide(c, kind, post, brand, W, im, brand.deco[post.id], sj);
+      const blob: Blob | null = await new Promise((res) => { try { c.toBlob(res, "image/png"); } catch { res(null); } });
+      if (!blob) throw new Error("A photo would not export. Pick a different approved photo.");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${post.id}-${n + 1}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      await new Promise((r) => setTimeout(r, 350)); // browsers drop downloads fired too close together
+    }
+    toast.success(kinds.length === 1 ? "Downloaded" : `Downloaded ${kinds.length} slides`, { id });
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : "Could not download", { id });
+  }
 }
 
 const pretty = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -1438,6 +1469,17 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
           <div className="grid gap-4 md:grid-cols-5">
             <div className="text-xs uppercase tracking-widest space-y-1 block">Headline font<FontPick value={brand.head} disabled={!preset} onChange={(v) => setBrand({ head: v })} /></div>
             <div className="text-xs uppercase tracking-widest space-y-1 block">Subtitle font<FontPick value={brand.body} disabled={!preset} onChange={(v) => setBrand({ body: v })} /></div>
+            <div className="text-xs uppercase tracking-widest space-y-1 block">Metallic on every post
+              <select className={inputCls} disabled={!preset} value="" onChange={(e) => {
+                const m = e.target.value as "" | "gold" | "rose" | "silver" | "off"; if (!m) return;
+                const ids = Array.from(new Set([...yearPosts, ...listPosts].map((p) => p.id)));
+                const next = { ...brand.deco };
+                for (const id of ids) { const d = next[id] ?? NO_DECO; next[id] = m === "off" ? { ...d, mt: undefined, mtx: undefined, mpn: undefined } : { ...d, mt: m, mtx: true, mpn: true }; }
+                setBrand({ deco: next }); toast.success(m === "off" ? "Metallic switched off everywhere" : `Metallic ${m === "rose" ? "rose gold" : m} on every post`);
+              }}>
+                <option value="">Choose a finish</option><option value="gold">Metallic gold throughout</option><option value="rose">Rose gold throughout</option><option value="silver">Silver throughout</option><option value="off">Metallic off everywhere</option>
+              </select>
+            </div>
             {([["page", "Page colour"], ["text", "Writing colour"], ["accent", "Accent colour"]] as const).map(([key, label]) => (
               <label key={key} className="text-xs uppercase tracking-widest space-y-1 block">{label}
                 <div className="flex gap-2 items-center">
@@ -1540,6 +1582,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
               <div className="font-medium">{x.h.slice(0, 56)}{x.h.length > 56 ? "..." : ""}</div>
               <div className="flex items-center gap-2 mt-1">
                 <button className="underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}>Copy caption</button>
+                <button className="inline-flex items-center gap-1 underline text-pink-400" onClick={() => void downloadPost(x, brand, photoFor(x))}><Download className="w-3 h-3" /> Download</button>
                 {!sched[x.id] && <input type="date" aria-label="Change day" className="ml-auto w-[104px] rounded border border-border/50 bg-background px-1 text-[10px]" value={x.date} min={`${YEAR - 1}-12-01`} max={`${YEAR + 1}-01-31`} onChange={(e) => { if (e.target.value) moveTo(x.id, e.target.value); }} />}
               </div>
             </div>
@@ -1619,6 +1662,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
               <p className="text-xs text-muted-foreground line-clamp-3">{x.c}</p>
               <div className="flex flex-wrap gap-3">
                 <button className="inline-flex items-center gap-1 text-sm underline text-pink-400" onClick={() => { void navigator.clipboard.writeText(captionOf(x)); toast.success("Caption copied"); }}><Copy className="w-3.5 h-3.5" /> Copy caption</button>
+                <button className="inline-flex items-center gap-1 text-sm rounded-full border border-pink-500 text-pink-400 px-3 py-0.5 ml-2" onClick={() => void downloadPost(x, brand, photoFor(x))}><Download className="w-4 h-4" /> Download</button>
                 {(x.mary || x.newideas || x.oneela) && !sched[x.id] && <input type="date" aria-label="Change day" className="rounded border border-border/50 bg-background px-1 text-xs" value={x.date} min={`${YEAR - 1}-12-01`} max={`${YEAR + 1}-01-31`} onChange={(e) => { if (e.target.value) moveTo(x.id, e.target.value); }} />}
                 {pool.length > 1 && <button className="text-sm underline text-muted-foreground" onClick={() => setShift({ ...shift, [x.id]: (shift[x.id] ?? 0) + 1 })}>Swap photo</button>}
               </div>
