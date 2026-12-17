@@ -47,6 +47,7 @@ const LAYOUTS: { id: Layout; label: string }[] = [
   { id: "collage", label: "Collage" },
   { id: "sidepanel", label: "Side panel" },
   { id: "boldcaps", label: "Pill caption" },
+  { id: "mythfact", label: "Myth and Fact" },
   { id: "mix", label: "Mix of all" },
 ];
 type Row = { id: number; imageUrl: string; status: string; clientName: string };
@@ -67,7 +68,7 @@ function panelColour(lay: AnnualLayout, b: { page: string; text: string; accent?
   if (lay === "mono") return "#0b0b0c";
   if (lay === "recap" || lay === "blocks" || lay === "band" || lay === "sparkle" || lay === "tight") return (b as { accent?: string }).accent ?? b.page;
   if (lay === "collage") return paleOf((b as { accent?: string }).accent ?? b.page);
-  if ((["speech", "closed", "linequote", "silhouette", "frame", "serif", "panel", "twoblock", "behind", "bigword", "sidepanel", "boldcaps"] as string[]).includes(lay)) return (b as { accent?: string }).accent ?? b.page; // the title, highlight or sparkle colour
+  if ((["speech", "closed", "linequote", "silhouette", "frame", "serif", "panel", "twoblock", "behind", "bigword", "sidepanel", "boldcaps", "mythfact"] as string[]).includes(lay)) return (b as { accent?: string }).accent ?? b.page; // the title, highlight or sparkle colour
   return b.page;
 }
 
@@ -500,7 +501,7 @@ function putSubject(ctx: CanvasRenderingContext2D, subj: Subj, kind: Kind, fadeT
 }
 
 type MoreLay = "speech" | "closed" | "linequote" | "serif" | "twoblock" | "behind" | "bigword" | "boldcaps";
-type CustomLay = "silhouette" | "frame" | "panel" | "sidepanel" | "collage";
+type CustomLay = "silhouette" | "frame" | "panel" | "sidepanel" | "collage" | "mythfact";
 
 // The looks that go on top of her photo, which is already drawn and faded.
 function drawMore(ctx: CanvasRenderingContext2D, lay: MoreLay, kind: Kind, text: string, body: boolean, b: Brand, hf: string, bf: string, photo: HTMLImageElement | null, subj: Subj | null, deco: Deco | undefined, fadeTo: string, mp: CanvasGradient | null) {
@@ -622,7 +623,37 @@ function drawCustom(ctx: CanvasRenderingContext2D, lay: CustomLay, kind: Kind, t
   const fade = (x: number, y: number, w: number, h: number) => { if (FADE[kind] > 0) { ctx.fillStyle = rgba(fadeTo, FADE[kind]); ctx.fillRect(x, y, w, h); } };
   const panelInk = mp ? METAL_INK : deco?.tc ?? (lum(col) > 0.6 ? "#1a1a1a" : paleOf(col));
 
-  if (lay === "silhouette") {
+  if (lay === "mythfact") {
+    // Her Myth and Fact template: the photo under a tint of the clinic's page colour, a Myth box and a Fact box, each with a hand drawn mark.
+    const tint = deco?.bg ?? b.page;
+    if (photo) { const r0 = bandCover(photo.naturalWidth, photo.naturalHeight, deco); ctx.drawImage(photo, r0.x, r0.y, r0.w, r0.h); } else { ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); }
+    ctx.fillStyle = rgba(tint, photo ? 0.74 : 1); ctx.fillRect(0, 0, W, H);
+    const ink = mp ? METAL_INK : deco?.tc ?? onColour(tint);
+    const mythText = text.replace(/^\s*myth\s*[:\-]\s*/i, "").trim();
+    const fs = sentences(post.sl?.[0] ?? post.c);
+    const factText = (fs[0] && fs[0].length > 190 ? fs[0] : fs.slice(0, 2).join(" ").length > 190 ? fs[0] : fs.slice(0, 2).join(" ")) || post.q;
+    const box = (y: number, h: number, head: string, body: string, mark: "x" | "tick") => {
+      ctx.save(); ctx.strokeStyle = rgba(ink, 0.75); ctx.lineWidth = 3; roundRect(ctx, 170, y, 740, h, 40); ctx.stroke(); ctx.restore();
+      const hf2 = mixedFit(ctx, [{ t: head, it: false }], hf, { w: 640, maxH: 130, max: sz(112), min: sz(112), lh: 1 });
+      mixedDraw(ctx, hf2, hf, { lh: 1, x: W / 2, top: y + 62, align: "center", colour: () => ink });
+      const tk: Tok[] = body.split(/\s+/).filter(Boolean).map((t) => ({ t, it: false }));
+      mixedBlock(ctx, tk, bf, { w: 650, maxH: h - 270, max: sz(46), min: lo(46, 24), lh: 1.25, x: W / 2, top: y + 215, align: "center", colour: () => ink });
+      // The hand drawn mark on the corner: two rough brush strokes for the cross, a tick for the fact.
+      ctx.save(); ctx.strokeStyle = mp ?? ink; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const mx = 262, my = y - 8;
+      if (mark === "x") {
+        ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(mx - 36, my - 40); ctx.quadraticCurveTo(mx, my, mx + 40, my + 42); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx + 38, my - 42); ctx.quadraticCurveTo(mx + 4, my + 2, mx - 40, my + 40); ctx.stroke();
+        ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(mx - 30, my - 34); ctx.lineTo(mx + 34, my + 36); ctx.stroke();
+      } else {
+        ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(mx - 44, my + 4); ctx.lineTo(mx - 8, my + 44); ctx.lineTo(mx + 56, my - 44); ctx.stroke();
+        ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(mx - 36, my - 4); ctx.lineTo(mx - 6, my + 30); ctx.lineTo(mx + 50, my - 36); ctx.stroke();
+      }
+      ctx.restore();
+    };
+    box(200, 435, "Myth", mythText, "x");
+    box(712, 436, "Fact", factText, "tick");
+  } else if (lay === "silhouette") {
     // A soft glow behind a dark silhouette, small words at the top.
     const base = ctx.createLinearGradient(0, 0, 0, H); base.addColorStop(0, "#b4b4b4"); base.addColorStop(1, "#141414");
     ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
@@ -714,11 +745,12 @@ type Lay = AnnualLayout;
 const ALL_LAYS: Lay[] = ["gradient", "box", "column", "overlap", "mono", "split", "recap", "blocks", "band", "sparkle", "tight", "speech", "closed", "linequote", "silhouette", "frame", "serif", "panel", "twoblock", "behind", "bigword", "collage", "sidepanel", "boldcaps"];
 const needsCut = (l: Lay) => l === "overlap" || l === "mono" || l === "split" || l === "band" || l === "silhouette" || l === "behind" || l === "bigword";
 const MORE: Lay[] = ["speech", "closed", "linequote", "serif", "twoblock", "behind", "bigword", "boldcaps"];
-const CUSTOM: Lay[] = ["silhouette", "frame", "panel", "sidepanel", "collage"];
+const CUSTOM: Lay[] = ["silhouette", "frame", "panel", "sidepanel", "collage", "mythfact"];
 const STYLED: Lay[] = ["recap", "blocks", "band", "sparkle", "tight"];
 
 function layoutFor(b: Brand, post: DatedPost, deco?: Deco): Lay {
   if (deco?.lay) return deco.lay; // a layout picked on the post itself beats the client's style
+  if (post.myth) return "mythfact"; // every Myths post opens on the Myth and Fact template unless she picks another
   if (b.layout !== "mix") return b.layout;
   return ALL_LAYS[(post.month + post.idx) % ALL_LAYS.length];
 }
@@ -760,7 +792,8 @@ async function drawSlideBase(canvas: HTMLCanvasElement, kind: Kind, post: DatedP
     const ft = ctx.fillText.bind(ctx);
     ctx.fillText = ((t: string, x: number, y: number, mw?: number) => { if (mText) ctx.fillStyle = mText; ft(t, x + tdx, y + tdy, mw); }) as typeof ctx.fillText;
   }
-  const lay0 = layoutFor(b, post, deco);
+  let lay0 = layoutFor(b, post, deco);
+  if (lay0 === "mythfact" && kind !== 0) lay0 = b.layout === "mix" || b.layout === "mythfact" ? "gradient" : (b.layout as Lay); // only the cover is Myth and Fact, the other slides use the client's own look
   if ((lay0 === "overlap" || lay0 === "mono" || lay0 === "split")) {
     const st = slideTextFor(post, kind, deco);
     drawLook(ctx, canvas, lay0 as "overlap" | "mono" | "split", kind, st.text, st.body, b, hf, bf, photo, subj, deco, mPanel);
@@ -1566,7 +1599,7 @@ export default function Annual({ mode }: { mode?: "national"; params?: unknown }
                   const d = decoOf(x.id);
                   if (["closed", "serif", "bigword", "boldcaps"].includes(lay)) return null; // these four have no panel, so the Title colour below is the only colour that counts
                   const cur = lay === "behind" && !d.bg ? paleOf(brand.accent) : panelColour(lay, brand, d); // the colour the look really paints with, so the picker starts on what she sees
-                  const what = lay === "gradient" ? "Gradient colour" : lay === "box" ? "Box colour" : lay === "overlap" || lay === "mono" ? "Background colour" : lay === "blocks" ? "Highlight colour" : lay === "sparkle" ? "Title and sparkle colour" : lay === "recap" || lay === "band" || lay === "tight" ? "Title colour" : lay === "speech" ? "Speech box colour" : lay === "linequote" ? "Line colour" : lay === "silhouette" ? "Glow colour (tick Keep the photo in colour)" : lay === "frame" ? "Frame colour" : lay === "panel" || lay === "sidepanel" ? "Panel colour" : lay === "collage" ? "Page colour" : lay === "twoblock" ? "Highlight colour" : lay === "behind" ? "Words colour" : "Colour";
+                  const what = lay === "gradient" ? "Gradient colour" : lay === "box" ? "Box colour" : lay === "overlap" || lay === "mono" ? "Background colour" : lay === "blocks" ? "Highlight colour" : lay === "sparkle" ? "Title and sparkle colour" : lay === "recap" || lay === "band" || lay === "tight" ? "Title colour" : lay === "speech" ? "Speech box colour" : lay === "linequote" ? "Line colour" : lay === "silhouette" ? "Glow colour (tick Keep the photo in colour)" : lay === "frame" ? "Frame colour" : lay === "panel" || lay === "sidepanel" ? "Panel colour" : lay === "collage" ? "Page colour" : lay === "mythfact" ? "Page colour (tints the photo)" : lay === "twoblock" ? "Highlight colour" : lay === "behind" ? "Words colour" : "Colour";
                   const swatches = Array.from(new Set([brand.page, brand.text, brand.accent, "#ffffff", "#111111"].filter((c) => /^#[0-9a-f]{6}$/i.test(c))));
                   return (
                     <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-2">
