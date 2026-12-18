@@ -55,6 +55,18 @@
   force = true
 
 [[redirects]]
+  from = "/quizzes"
+  to = "/quizzes/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/quizzes/"
+  to = "/quizzes/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
