@@ -24,7 +24,7 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
 const rowsOf = (r: unknown): any[] => ((r as any)?.rows ?? r ?? []) as any[];
 
 let ready: Promise<void> | null = null;
-function ensureTable(): Promise<void> {
+export function ensureTable(): Promise<void> {
   if (ready) return ready;
   const p: Promise<void> = db
     .execute(sql`CREATE TABLE IF NOT EXISTS post_metrics (

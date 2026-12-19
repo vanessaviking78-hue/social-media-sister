@@ -223,6 +223,7 @@ import HammeredSales from "@/pages/hammered-sales";
 import HammeredProposal18 from "@/pages/hammered-proposal18";
 import HammeredProposal from "@/pages/hammered-proposal";
 import SmsPerformance from "@/pages/sms-performance";
+import PostPlan from "@/pages/post-plan";
 import FreehouseFreebies from "@/pages/freehouse-freebies";
 import FreehouseHome from "@/pages/freehouse-home";
 import SuitsHome from "@/pages/suits-home";
@@ -323,6 +324,7 @@ function ProtectedRouter() {
       <Route path="/magazinepost" component={MagazinePost} />
       <Route path="/monthstart" component={MonthStart} />
       <Route path="/daily-focus" component={DailyFocus} />
+      <Route path="/post-plan" component={PostPlan} />
       <Route path="/four-weeks" component={FourWeeks} />
       <Route path="/nail-salons" component={NailSalons} />
       <Route path="/hairdressers" component={Hairdressers} />
